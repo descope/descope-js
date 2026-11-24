@@ -61,6 +61,7 @@ export const RESPONSE_ACTIONS = {
   poll: 'poll',
   webauthnCreate: 'webauthnCreate',
   webauthnGet: 'webauthnGet',
+  walletGet: 'walletGet',
   nativeBridge: 'nativeBridge',
   loadForm: 'loadForm',
 };
