@@ -178,3 +178,31 @@ it('redacts URLs without relying on the URL API (React Native)', async () => {
   );
   expect(requestLog).not.toMatch(/user|pass|otp-value|frag/);
 });
+
+it('redacts the TOTP seed and QR code from a totp signUp response', async () => {
+  const logger = createLogger();
+  const response = new Response(
+    JSON.stringify({
+      provisioningURL:
+        'otpauth://totp/Descope:user?secret=SEEDVALUE&issuer=Descope',
+      image: 'QRIMAGEDATA',
+      key: 'SEEDVALUE',
+    }),
+  );
+  Object.defineProperty(response, 'url', {
+    value: 'https://api.descope.com/v1/auth/totp/signup?secret=SEEDVALUE',
+  });
+  const loggedFetch = createFetchLogger(
+    logger,
+    jest.fn().mockResolvedValue(response),
+  );
+
+  await loggedFetch('https://api.descope.com/v1/auth/totp/signup', {
+    method: 'POST',
+    body: JSON.stringify({ loginId: 'user' }),
+  });
+
+  for (const log of logger.log.mock.calls.map(([message]) => message)) {
+    expect(log).not.toMatch(/SEEDVALUE|QRIMAGEDATA/);
+  }
+});

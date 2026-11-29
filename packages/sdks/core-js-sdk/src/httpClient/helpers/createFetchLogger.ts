@@ -5,8 +5,8 @@ const REDACTED = '[REDACTED]';
 const sensitiveHeader =
   /^(authorization|cookie|set-cookie|x-descope-.*-token)$/i;
 const sensitiveBodyKey =
-  /jwts?$|token|secret|cleartext|password|key|authorization|cookie|pendingref|^code$/i;
-const sensitiveQueryKey = /^(t|token|code)$/i;
+  /jwts?$|token|secret|cleartext|password|key|authorization|cookie|pendingref|^code$|^provisioningurl$|^image$/i;
+const sensitiveQueryKey = /^(t|token|code|secret)$/i;
 const jwtValue = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 
 const redactJson = (value: unknown): unknown => {
