@@ -82,7 +82,7 @@
     "@descope/sdk-helpers": "workspace:*",
     "@descope/sdk-mixins": "workspace:*",
     "@descope/web-js-sdk": "workspace:*",
-    "@fingerprintjs/fingerprintjs-pro": "3.11.6",
+    "@fingerprint/agent": "4.1.8",
     "@descope/escape-markdown": "workspace:*"
   },
   "overrides": {
