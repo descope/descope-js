@@ -523,8 +523,11 @@ class DescopeWc extends BaseDescopeWc {
   #subscribeStepState() {
     this.stepState?.subscribe(
       this.onStepChange.bind(this),
+      // direction only picks the transition animation - on its own it must not re-render the
+      // screen, e.g. a failed verify returning the same step would restart the screen's timers
       ({
         screenState: { errorText, errorType, ...screenState } = {},
+        direction,
         ...state
       }) => ({ ...state, screenState }),
     );
@@ -1907,14 +1910,10 @@ class DescopeWc extends BaseDescopeWc {
   }
 
   async onStepChange(currentState: StepState, prevState: StepState) {
-    const {
-      htmlFilename,
-      htmlLocaleFilename,
-      direction,
-      next,
-      screenState,
-      screenId,
-    } = currentState;
+    const { htmlFilename, htmlLocaleFilename, next, screenState, screenId } =
+      currentState;
+    // left out of the subscription selector, so read it from the full state
+    const { direction } = this.stepState.current;
 
     this.loggerWrapper.debug('Rendering a flow screen');
 
