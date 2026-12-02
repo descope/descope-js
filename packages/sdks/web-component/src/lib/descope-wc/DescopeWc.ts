@@ -373,7 +373,7 @@ class DescopeWc extends BaseDescopeWc {
         }
         const download = this.injectNpmLib(
           '@descope/flow-scripts',
-          '1.0.23', // currently using a fixed version when loading scripts
+          '1.0.24', // currently using a fixed version when loading scripts
           `dist/${script.id}.js`,
         );
         this.#sdkScriptDownloads.set(script.id, download);
