@@ -91,7 +91,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Build
-        run: pnpm run build:ci
+        # affected:ci diffs against the tags release-build just pushed, so build everything here
+        run: pnpm nx run-many --target build --parallel 1
       - name: Publish to npm
         run: pnpm -r publish --access=public --no-git-checks --provenance
 
