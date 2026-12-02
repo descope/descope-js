@@ -1213,8 +1213,8 @@ importers:
         specifier: workspace:*
         version: link:../..
       next:
-        specifier: 15.5.10
-        version: 15.5.10(@babel/core@7.29.6)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.83.1)
+        specifier: 15.5.29
+        version: 15.5.29(@babel/core@7.29.6)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.83.1)
       react:
         specifier: ^18.2.0
         version: 18.3.1
@@ -1228,8 +1228,8 @@ importers:
         specifier: workspace:*
         version: link:../..
       next:
-        specifier: 15.5.10
-        version: 15.5.10(@babel/core@7.29.6)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.83.1)
+        specifier: 15.5.29
+        version: 15.5.29(@babel/core@7.29.6)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.83.1)
       react:
         specifier: ^18.2.0
         version: 18.3.1
@@ -1652,7 +1652,7 @@ importers:
     devDependencies:
       '@descope/web-components-ui':
         specifier: latest
-        version: 3.27.8
+        version: 3.27.10
       '@open-wc/rollup-plugin-html':
         specifier: 1.2.5
         version: 1.2.5
@@ -1975,7 +1975,7 @@ importers:
         version: link:../../libs/e2e-helpers
       '@descope/web-components-ui':
         specifier: latest
-        version: 3.27.8
+        version: 3.27.10
       '@open-wc/rollup-plugin-html':
         specifier: 1.2.5
         version: 1.2.5
@@ -2156,7 +2156,7 @@ importers:
         version: link:../../libs/e2e-helpers
       '@descope/web-components-ui':
         specifier: latest
-        version: 3.27.8
+        version: 3.27.10
       '@open-wc/rollup-plugin-html':
         specifier: 1.2.5
         version: 1.2.5
@@ -2337,7 +2337,7 @@ importers:
         version: link:../../libs/e2e-helpers
       '@descope/web-components-ui':
         specifier: latest
-        version: 3.27.8
+        version: 3.27.10
       '@open-wc/rollup-plugin-html':
         specifier: 1.2.5
         version: 1.2.5
@@ -2521,7 +2521,7 @@ importers:
         version: link:../../libs/e2e-helpers
       '@descope/web-components-ui':
         specifier: latest
-        version: 3.27.8
+        version: 3.27.10
       '@open-wc/rollup-plugin-html':
         specifier: 1.2.5
         version: 1.2.5
@@ -2702,7 +2702,7 @@ importers:
         version: link:../../libs/e2e-helpers
       '@descope/web-components-ui':
         specifier: latest
-        version: 3.27.8
+        version: 3.27.10
       '@open-wc/rollup-plugin-html':
         specifier: 1.2.5
         version: 1.2.5
@@ -2886,7 +2886,7 @@ importers:
         version: link:../../libs/e2e-helpers
       '@descope/web-components-ui':
         specifier: latest
-        version: 3.27.8
+        version: 3.27.10
       '@open-wc/rollup-plugin-html':
         specifier: 1.2.5
         version: 1.2.5
@@ -3077,7 +3077,7 @@ importers:
         version: link:../../libs/e2e-helpers
       '@descope/web-components-ui':
         specifier: latest
-        version: 3.27.8
+        version: 3.27.10
       '@open-wc/rollup-plugin-html':
         specifier: 1.2.5
         version: 1.2.5
@@ -3261,7 +3261,7 @@ importers:
         version: link:../../libs/e2e-helpers
       '@descope/web-components-ui':
         specifier: latest
-        version: 3.27.8
+        version: 3.27.10
       '@open-wc/rollup-plugin-html':
         specifier: 1.2.5
         version: 1.2.5
@@ -4580,128 +4580,128 @@ packages:
     resolution: {integrity: sha512-IchNf6dN4tHoMFIn/7OE8LWZ19Y6q/67Bmf6vnGREv8RSbBVb9LPJxEcnwrcwX6ixSvaiGoomAUvu4YSxXrVgw==}
     engines: {node: '>=12'}
 
-  '@descope-ui/common@3.27.8':
-    resolution: {integrity: sha512-72z5cI3JN8ukzT6dMbRvzmo43F4uQyiedxfyhRz0YNecVNQqKttNKaoDwn/AOLGRTO9ovLtDzXjim6n75upIEg==}
+  '@descope-ui/common@3.27.10':
+    resolution: {integrity: sha512-27in+G5Z4bnBptza7fR52wRZ0N0mNb5EfjASn00xvebt2CNYYViCTio1XUqUqeFyRIb51LHBxf5jGH4Qs4qnfQ==}
 
-  '@descope-ui/descope-active-sessions@3.27.8':
-    resolution: {integrity: sha512-8wdFC3I3czBg3eex+4yRjoUfbo3SHD8C603+aZLVJWeZXrQS/EuXrbBMJNzp5KxY0p0uqEcDX89R7IVCr8qLzA==}
+  '@descope-ui/descope-active-sessions@3.27.10':
+    resolution: {integrity: sha512-U+VxebjEbec55roG4JjfTpRldKe24WPaLQbaW8ipdLToXF3QcGqhxouKcxgwEYgpwuQgyhSGQgumQ+5pCvXEvQ==}
 
-  '@descope-ui/descope-address-field@3.27.8':
-    resolution: {integrity: sha512-Aa99PNfbvywgj2ams/Ot3ZP4HBlJtaVErkigUq/IV9YqXGEcHzTxeOdzdiBpQ/I2gGxVeei0p35kKHZ2A9dReg==}
+  '@descope-ui/descope-address-field@3.27.10':
+    resolution: {integrity: sha512-u5TgJw158UoPyzQjark/7U/uutQEV+wk5StPYcDiqQIvHS/gQfGNddDsFEbJHAytXHWAsJY6ImIkhZqY+JricQ==}
 
-  '@descope-ui/descope-anchored@3.27.8':
-    resolution: {integrity: sha512-2rofxUXcWkGKapEMHmanmwURjTqqMVHHT+UvECGKUI1qWJKBJTsmCdC82CxHOSSuQ/36tWsbBqJKEjvB2+DBQg==}
+  '@descope-ui/descope-anchored@3.27.10':
+    resolution: {integrity: sha512-U3n8P4bcg18Zh5NbQX9o1qi5g8oI81Ym7U4xWPK5g/hJgEPDzm6joCWmq3UjCp98PJ6F/Vcov/x8BGhQspKEVA==}
 
-  '@descope-ui/descope-apps-list@3.27.8':
-    resolution: {integrity: sha512-bOr2CBhXAjoQ9mMzhRrpAf+mla0rgJPrxrWCuH3zdvNt9Lg2ZmCcuN02UuXgfZg2tpKa0TtI+ymPqWV+wDoazw==}
+  '@descope-ui/descope-apps-list@3.27.10':
+    resolution: {integrity: sha512-zHFT3xV35BTOyAw7ScfchMISxSOxg6mkBqjRj1dZlmBS1jOk9t5uQn5C071KKhWJa+nxTELhoPeVyOAOqH83JQ==}
 
-  '@descope-ui/descope-attachment@3.27.8':
-    resolution: {integrity: sha512-y1nlE2IsjT4CO9N3pgJX3YoWPiZXEtrglTvk7U2iO5SJfE3piPoQ2ARRtGpBtZOcsxXwpp2dwv1Yviu6NnRWsQ==}
+  '@descope-ui/descope-attachment@3.27.10':
+    resolution: {integrity: sha512-AbJvqR7DAz1PkGA9WmdeSu/4A3P9Ct38nMK2HN5JPzsDHccgVl0G70HRDaTEZWyqVxuZFZlG73ix9qC2FKWWkQ==}
 
-  '@descope-ui/descope-autocomplete-field@3.27.8':
-    resolution: {integrity: sha512-c0xSl18HpUfOejbhE38AlltMnquGwB98fiZfamJ0zoyrWp3tGwsycfdKgTQy84lJ+UFCt4wHQwS33zrgx6Yzeg==}
+  '@descope-ui/descope-autocomplete-field@3.27.10':
+    resolution: {integrity: sha512-v9S6pwHIiJ6dWhqdgjY6IMBd4vPAbA98US402liq0m0M6YSEdYJhWTfFMmAFxluMMo0eNqiuyQjpSQAGx7f1AQ==}
 
-  '@descope-ui/descope-avatar@3.27.8':
-    resolution: {integrity: sha512-pxwZc+F7e7KfFFEnpL4tKmEcEVWO3BFitFsufO9UZzPQ/x1aNH9G+MJSmt0b3OF5L+qFeUEwwP+5cwOgF503jg==}
+  '@descope-ui/descope-avatar@3.27.10':
+    resolution: {integrity: sha512-TQ9ClGI3yLC+6OJ/JfVytYk69MQ/umad3sT66RQ7ZA6C9JQz66fR4NCgA08CY9PYtoZYVUXW96OMwoawV9ePlg==}
 
-  '@descope-ui/descope-badge@3.27.8':
-    resolution: {integrity: sha512-6fQ9lwS/WV5lvCO0cGToP+PdrhyymUljxPngMlQsZQVn40fqB5OmGf35hL3K6D4+1PMliyV6PZkb3RZNJEw1qA==}
+  '@descope-ui/descope-badge@3.27.10':
+    resolution: {integrity: sha512-Az2aElcFhTPHnYjYVjw/7szj8e92pbu9qgczCsvyXdtom5yuHYdW9+ahptsjJ36j8r05qnbZDuBKsFUY8YXl/w==}
 
-  '@descope-ui/descope-button@3.27.8':
-    resolution: {integrity: sha512-nY7j8sOealA32KhWgt81eEQmGjOfkmQqQNvbRMJ5vN00Wrh/0OGhwcdQipnEQFw3bHsEQpEEoch8OKjfjB3FZQ==}
+  '@descope-ui/descope-button@3.27.10':
+    resolution: {integrity: sha512-5Ycjbkl25HYSS9df39SYIDeaOKe6qcsA5S0OZwdnfHbVvQIrF25ag35P7t2633ovk1DsCYnXFjHeytP4iVjA6Q==}
 
-  '@descope-ui/descope-collapsible-container@3.27.8':
-    resolution: {integrity: sha512-m0b6cWq0RqyUeFPMeLkjwycByU5rRaPqp3laK4KG+rrsYlQ4OFXQ8I4/D8rZNGwcOSi2YvhvGdksNP642ZclCA==}
+  '@descope-ui/descope-collapsible-container@3.27.10':
+    resolution: {integrity: sha512-cimvbKLNR1Tov0ee/yylexvJ7gFd6pxGjPLZ0wgPD6NNGlqJmbEIJo0IkPfNY/ZMxS+SQ5X68v4AG98chGW8Ig==}
 
-  '@descope-ui/descope-combo-box@3.27.8':
-    resolution: {integrity: sha512-QdEizMt+g4FaxloyRUwmZXf51L1qWcejS+5oDQs+Uy8tKa42SJG/9CLTE/4BQnD+u2U7M88ARsQ/Wt0QS1gu6Q==}
+  '@descope-ui/descope-combo-box@3.27.10':
+    resolution: {integrity: sha512-9yPYGnw6QTFdfldImXCujbXdSqKNZE75k9roUSR0Cgi1bhvF8odmuc6MGUZGlO0rOiNDLN0yM7I4E8hcKroDOw==}
 
-  '@descope-ui/descope-country-subdivision-city-field@3.27.8':
-    resolution: {integrity: sha512-Yh2sScHrVVMH6+ttq7zO0Q268bQthqGZtegBAIr0Bdc+1lImRaBMdZW2qC2pkWM0VK8oduC8iqvmlTsjR8dxdg==}
+  '@descope-ui/descope-country-subdivision-city-field@3.27.10':
+    resolution: {integrity: sha512-qr7M4qQRLrEz/aj/F6wZo1jvwwGbmJdRTu8zzQjRqVsiJK+nKSC2tJxPlB/BmcmMDBODJbmvaa7HTs0AbgwaaA==}
 
-  '@descope-ui/descope-email-field@3.27.8':
-    resolution: {integrity: sha512-WQjC7Baqi0VBMWvDtxIDrPZRkkpbi0JnBDYwQ3TR95IIgBbxjgXAAjGCu+nWwqXrGDx9+d2C8DQWAOD+mnAMPA==}
+  '@descope-ui/descope-email-field@3.27.10':
+    resolution: {integrity: sha512-gtOusyfd4yaoB/cK9yOfR43HMAleJG+YMwtZG/jgKxRfMl08K2I5VB7ZNCSLyNRIEdTmaUc1ROLw1VA8oZq6Ew==}
 
-  '@descope-ui/descope-enriched-text@3.27.8':
-    resolution: {integrity: sha512-ML3UhyqzgbvFzz604pRexGvW1hozRamW/9VYaxoxdipgNyC9FrYlR7PdZ2CdW4JrCqksuINgHiiHs6U0Hfl7tA==}
+  '@descope-ui/descope-enriched-text@3.27.10':
+    resolution: {integrity: sha512-JR2TMSKXsZAecOTyoiTW2dRz1Em8yF/SaOkmBzMi1gUj3ggCO678GEZAd0tABRkO4dlIplgoN+6NvGQ9eE2NFA==}
 
-  '@descope-ui/descope-filter@3.27.8':
-    resolution: {integrity: sha512-x2A7CPEIzyvf2GL5atTRDGyGvmSi8eUh9Gstd0rScfyq9onNk+QPRTQs6FsMgvlRuGAWORgp5DfPTPisd2JJzg==}
+  '@descope-ui/descope-filter@3.27.10':
+    resolution: {integrity: sha512-Vb3P1K+b4Yxlzud8cTdI7ED/sBpM6bCmLrkgAgOphXmYhKuoHOrLR4pFR+zYzcz/8zxoGEJWGTCvjGgTVkE5rA==}
 
-  '@descope-ui/descope-icon@3.27.8':
-    resolution: {integrity: sha512-7ROvGNd6tbzJTH3lZcL4/bacyjwc/fklLl8Vp3LQSZD5CZB0g2qCvOvz1zlg1rLPnZUH0qpr72ZR7EXG1ZtQVQ==}
+  '@descope-ui/descope-icon@3.27.10':
+    resolution: {integrity: sha512-fxBRROA3Qaide+LbUzA67ugcCW1DKaQCCFeckOM8MjgafFPFxkWtbYbPAjOUltOvaLBaebaADubL11MZTe9++Q==}
 
-  '@descope-ui/descope-image@3.27.8':
-    resolution: {integrity: sha512-pZOI48NQ44L8q5eGA69cAMnRe+NpcRsVWMpABApbB/rbzmh2BmpizJYn1oooDsWFbX8ZBcdgQ29JWbuL5uw4Eg==}
+  '@descope-ui/descope-image@3.27.10':
+    resolution: {integrity: sha512-NNAwxOnyolpcKYbND9BScLwHnYYsuStJjIJLtJdJhpPKAd3YvkA0NSzfvlCwGuNfbqO2BVPQ8g4QBYlIRvXXFA==}
 
-  '@descope-ui/descope-link@3.27.8':
-    resolution: {integrity: sha512-xSaU8OSJxtTHcoEq+g6+dZCXYqVMCtNP2gt2KahNOHhEQniirzmSQxM5QbCuOH8JObPj+P2PZAc/VsUoLdMjqQ==}
+  '@descope-ui/descope-link@3.27.10':
+    resolution: {integrity: sha512-hdmyDkS6YgooRDcyS6OX6cql/Cm7OfsFiWsgNV6pYzbwAuDQwNlI9jQP5Z2Pxr36ztsIyuqmSfgClh/MmsKSsw==}
 
-  '@descope-ui/descope-list-item@3.27.8':
-    resolution: {integrity: sha512-Vl2pZ+AyhzMOpJVPdmQqRGsIePwAAFCyfpDFdJL3ZF0JcYHiocpsIq4MprvYb1nAO+YYuv4J7Q859F/+oGNHog==}
+  '@descope-ui/descope-list-item@3.27.10':
+    resolution: {integrity: sha512-XhftOZpqoBrR10PeqO4yMyOkj9KSe2cdwoa/Z+X6Nv0LOJqA2RGEE/nYVjskpTrprAQDIdkqCXJlDWSrOe3boA==}
 
-  '@descope-ui/descope-list@3.27.8':
-    resolution: {integrity: sha512-N8nRzdCJnsc+WmWxo7EOspRPFKL7Jqs/KVRA79ei8oelUkNxOVE/rJHpPc8vy5c1nMBCgCYjoFykHAIwm1lQDQ==}
+  '@descope-ui/descope-list@3.27.10':
+    resolution: {integrity: sha512-mlwEZsZIYT+m9GcAgVD8M3Fm7eUao4WMBP2RxZaii3Wzg3Jg9SfOALEROYnrkAeumMQcQTVAbAwxGF1kaoeW4w==}
 
-  '@descope-ui/descope-month-day-field-picker@3.27.8':
-    resolution: {integrity: sha512-MKJpYm0Cs55kwatXY3egdDD/L28RINlJuoi/2jhqK+YjIpvFeJWE3v2cX9o6H03N1nUYA/Mdwaob0dk2GhpkNQ==}
+  '@descope-ui/descope-month-day-field-picker@3.27.10':
+    resolution: {integrity: sha512-OSy9VVDLg5zAAA3EVjHmsE/MYn43JI3qqlcJNaYgigyRrGIrC1OcvD50iROe57Yxyi7YgWs3NjeTRg89FikCYg==}
 
-  '@descope-ui/descope-month-day-field@3.27.8':
-    resolution: {integrity: sha512-G1vOKdg1pzR3zkNcPMJh0PVJWQKGmQEAGq7sDXn5N8K7wWEaoL4G/Kup/KoBhV6YBxkgWqPy7dNdfPAB+b97gw==}
+  '@descope-ui/descope-month-day-field@3.27.10':
+    resolution: {integrity: sha512-S+uIwACnxOmVeAK5mFOIoNwJ4o0ggKZ5NA+xGLfF/NomOPdwQtT/aKxGEZ/SAcM7zmf0Yr6Cs+PIG4XyE/joyw==}
 
-  '@descope-ui/descope-multi-line-mappings@3.27.8':
-    resolution: {integrity: sha512-io3H/bT4p2cgcNNzNKzK95+5NTbNo1mmcgPABmVZn3XUcPjlJIo1oPCf8sDYl2mzwC3B3pQ2ACl9o6MTHaQvbg==}
+  '@descope-ui/descope-multi-line-mappings@3.27.10':
+    resolution: {integrity: sha512-ylLPFeEmdWQOzRvOUSp9qENJQbMEEO/olCsQkfC4DYXIIolOYz02AkfSDOiuZPyyRl1AfD3Otg4uAiaaleO1qA==}
 
-  '@descope-ui/descope-multi-select-combo-box@3.27.8':
-    resolution: {integrity: sha512-VX/0cMFUOQDfDWe2vQuJ/Yx/11C5imBtpvu8xHTPRzQcpc3sUeV0erjvcqmT4AGFTyFD7TaQJ7bbQ5bZK7p5VQ==}
+  '@descope-ui/descope-multi-select-combo-box@3.27.10':
+    resolution: {integrity: sha512-dnZH+jgzpNtmSky6U3bwRyPg3RLXR8Br4Rk5V6rLGpYFJhCSV1OJ5jh7Syh2MDjo4Xrfk2wHy3XQ0lW1iKogrA==}
 
-  '@descope-ui/descope-multi-sso@3.27.8':
-    resolution: {integrity: sha512-eK8U9dh/K0l9qAkrabzIpw8ed6+a3JcXEZqFsNkW+7UMP8+EqyosAk4KYGbbIGPlpYilfg+tlHD2HBPFjpl6Hg==}
+  '@descope-ui/descope-multi-sso@3.27.10':
+    resolution: {integrity: sha512-SjxKtJ5mMp2UdWBoA8lAqF+dd3uy1zpgMB/yTf9Ex77LrjB11JdBTV/4dDYn5eFSBOCAffUuewTmKMmM0OCsow==}
 
-  '@descope-ui/descope-new-email@3.27.8':
-    resolution: {integrity: sha512-sDC/eVfOpGXllDoviVh7LZlCBEvrOA2KpDHzWBHHxuEI7ydm6ZQUwtxsk2g/lFSJC9qtfaNSI7z68s5hcDpukw==}
+  '@descope-ui/descope-new-email@3.27.10':
+    resolution: {integrity: sha512-7N3zsNq2E6CMNZ/2mi9VVOHoUAgm0HyKlGDW2eq7BvvVUO51KLKHuqr8M0uKyfui3R7lW1R2jNSEZnd4+th0yw==}
 
-  '@descope-ui/descope-outbound-app-button@3.27.8':
-    resolution: {integrity: sha512-UGeIRdav2Tw3QxCUFWqMdDdnvunW0lMEPTpkw+5k1dAMV15+1eb9iYWs9mLdGIMxNAsGvWWwb5Wv+c6gbwwGdA==}
+  '@descope-ui/descope-outbound-app-button@3.27.10':
+    resolution: {integrity: sha512-d3lq9Sdg+UDxiwy7XWvf/9DdUdWyn1gOi4ojqHijgtyry/k+/0tm6JgA4YBBgawirl0T3frDDrVJ6yV0eY/KUQ==}
 
-  '@descope-ui/descope-outbound-apps@3.27.8':
-    resolution: {integrity: sha512-atpYdmbtAqHFV/Y0mZjOo6W/AGW1lB7uKNykzj9HwAto1N1cCi7cj8aSE5qyF6Opx+pnGyFfztR56K7qSdf37w==}
+  '@descope-ui/descope-outbound-apps@3.27.10':
+    resolution: {integrity: sha512-EchUL3WMiZHpibafAXGq6GAfjXNtOUDYnNkDApkIsVcgGtpqE0vIV+K/MAaDiUKDXT6cgsB/yVujLi56Hgxfzg==}
 
-  '@descope-ui/descope-password-strength@3.27.8':
-    resolution: {integrity: sha512-3zsx0A4aQfAFp8pxrPnZiGJbbEpSQ7sZKVMV90/c/6XSOSPvQRUYn+1A+P+2y+/YEMdniJrjf+CjlwiHH4wPKA==}
+  '@descope-ui/descope-password-strength@3.27.10':
+    resolution: {integrity: sha512-mWNkWF8vzyFopHKamfQxRBeD1zm2TText1vQqwErNS2XMFZ0y1j8up8q7Img7pNQZ+pdR0Z3JDv4oJwdDH3XSg==}
 
-  '@descope-ui/descope-ponyhot@3.27.8':
-    resolution: {integrity: sha512-OzfgGPbJFfHhDMsqZE+FFS1+Opj8CKjjhLQ4lyV4MZZ2iuFdpZWbHXgFqFcTrPdcWg2zluz4h9UGlsumrKpTlQ==}
+  '@descope-ui/descope-ponyhot@3.27.10':
+    resolution: {integrity: sha512-Z6CkUNCTELfQoJNiu1GHT3NU6fFHsPrYYLXcHbtB0nbOH1taHj3TK7nl7/RJUe0Gp3TN1QmVXC8ZjkxbY8X7HA==}
 
-  '@descope-ui/descope-recovery-codes@3.27.8':
-    resolution: {integrity: sha512-3WhfxoimULD9VYD+sQew+zJGbz2DFL7pQ+jYnoD28c3iXXGW5VXEoJVtHrRulmxm/M4BArP+8NihIloeTTG7Cw==}
+  '@descope-ui/descope-recovery-codes@3.27.10':
+    resolution: {integrity: sha512-By2SLxT7tt7gxkRXiCh6daEOS6oVfUkpG0atNYW4Y6ud1NNHXxB86mSH09iRug5eQr5l85/TzD0bnHIUpKQU7g==}
 
-  '@descope-ui/descope-text-field@3.27.8':
-    resolution: {integrity: sha512-0s/g6zFL2kivmqe/bVA7scwM4zX8lSTJAEnnRyfW28dOvtb9tK4QnwBUA8PiIep3xkfGuKS9NvEa9eaVMrI3og==}
+  '@descope-ui/descope-text-field@3.27.10':
+    resolution: {integrity: sha512-PdRguOEP444vnbyW8JXFTisvYnl95ukaXmPSJgr74kV9q/7TzxEZTymMEzCjtmoq1V/t42xxzl9TuhScsKxVrw==}
 
-  '@descope-ui/descope-text@3.27.8':
-    resolution: {integrity: sha512-XbvgBXeQIbQY7yKwt64spqnew2QIMiwQru/2ci318wCsNBd2Pb0pppv2c/AYKFccUvw/bvwK7ioy+4zCzPyUKw==}
+  '@descope-ui/descope-text@3.27.10':
+    resolution: {integrity: sha512-V2IApikK9gV7pNLBM7LznxNOPKLqBUc/Aj+JgDHN+E5CvIjO5J/SA0JiXoltuZXhjkgauw8i5eEC002AWTCkQQ==}
 
-  '@descope-ui/descope-timer-button@3.27.8':
-    resolution: {integrity: sha512-5diknzMdJp8sQQ4M/40e38WS1iPyxncGs9I6OKdyuScDd48OmIDxOE3Sctc+IW/pQIct90YLEi02K6pW6F/2jQ==}
+  '@descope-ui/descope-timer-button@3.27.10':
+    resolution: {integrity: sha512-GsgrwwEcYmmSb3zSLt5y5DlKYUk9NlQ85QQNveFLxt0xTfmr3dRs0lRstO6zats4k0ByEXaT24rWA11LbuETjA==}
 
-  '@descope-ui/descope-timer@3.27.8':
-    resolution: {integrity: sha512-EYmGlWi6YVSPyY5iTvZncYHMJx4akOoZtdeQneNvNpnOYC0Hjy37w3uH31oiH4NI6DYpz9Pkseg4iiRTVsXohA==}
+  '@descope-ui/descope-timer@3.27.10':
+    resolution: {integrity: sha512-h2cgKT8QIHQAil1p2Rh8iCgDpisuiK552EDQwrmTPgEvvppf2qsgl2oXlbGA9EDEtkF2ksWG3+2ibtOZTb4laQ==}
 
-  '@descope-ui/descope-tooltip@3.27.8':
-    resolution: {integrity: sha512-Ho6dEpnjVTAplVWbE+yLdIR6PPEcPoWrH6dYYx9Gf4eUEVsaEyWhbOpqf3Qq8Xcj2o1pD4KCu/vqEQ3km7CA0A==}
+  '@descope-ui/descope-tooltip@3.27.10':
+    resolution: {integrity: sha512-pxkCD6Re9u8pwKHgiaxvQfBGTf80DOphmEB4QT9fCLn2vO8BAgFx9g9dXluET9LsRYO3aU6Qr4vEOarnJ9u8nA==}
 
-  '@descope-ui/descope-trusted-devices@3.27.8':
-    resolution: {integrity: sha512-ToS1Rcaxq+mu7qpLL6+FaLcnes8cEuuGXP5Vjkdd2ZOdbtgpcGz6xD2ksFmzFgevr771NC44rQnVaRUPu+AeeA==}
+  '@descope-ui/descope-trusted-devices@3.27.10':
+    resolution: {integrity: sha512-tLuPmVMB3/DEcE2IcAuXWqoOSiO4nJdCEeSEcN/RvtJ4oh0PzeUGDzT3TvH/LijngFKIxmumHSs51tYs/qYHvQ==}
 
-  '@descope-ui/descope-user-passkeys@3.27.8':
-    resolution: {integrity: sha512-xe41kJe9LLJv4I0YgzfPa45SQX8Y1+8xioGnATz4KAqmrClzvtVcvWi75hM7sPBOlVzDP3twjMFyFS355ijNYA==}
+  '@descope-ui/descope-user-passkeys@3.27.10':
+    resolution: {integrity: sha512-fWx5HFrX9ZPaFCwQQwt7Tj/toasVlVuAgDo3+WYSzxV7GCnYwt7/RD7Z8TcH4xPHow9i9b73YyBYK60vCfVdow==}
 
-  '@descope-ui/theme-globals@3.27.8':
-    resolution: {integrity: sha512-NId0JyCd1ut0seC8mh73Mj9fhZGkqWVgeVAgWcMhslKf8JyuGavdf0XE+X3crCBw1+zC4cF/MF9/wYRhH8UjWg==}
+  '@descope-ui/theme-globals@3.27.10':
+    resolution: {integrity: sha512-GSeV1gXhFjLifLmD9twLRQBoIx1ck67QZWUHQ3D6tDxf8N867SeIEGO/Hk+R4z8PSnJMx+xH1vM5lQbL7Y8Uiw==}
 
-  '@descope-ui/theme-input-wrapper@3.27.8':
-    resolution: {integrity: sha512-JmLE1iFZ0MvjBlySt77XPGNy4ADtNEGfAJaasXMiGpulw86gRYw4r2eiG0ckPk/tU7sjTybzAtp1eQk8BWNiNQ==}
+  '@descope-ui/theme-input-wrapper@3.27.10':
+    resolution: {integrity: sha512-U8xnAqhqlUzJs3f30NPQ3aCkVy5DBRxY2JrMoRTL4RXJ9a96RVBXUpDeCmOCH38UCGrOVIdycRmkF6ENAT3U3w==}
 
   '@descope/core-js-sdk@2.40.0':
     resolution: {integrity: sha512-hFr/SzQO0QbyDaI1LlN//HKi3hXNJAnU0lFUpsqwo92YmCvYzhSZ7r6aBvT0DU2jaXmvt/0Y9TyNQuEKsGpT/A==}
@@ -4713,8 +4713,8 @@ packages:
     resolution: {integrity: sha512-+FM75wTRU0ND6EZJJ4f+d0Fi6OiU/+N/PWiQ5bMr1UrL1xOmNxyPWGrN65Cens22dfEb3//uh7Lo4ZBSM67BnA==}
     engines: {node: '>= 16.0.0'}
 
-  '@descope/web-components-ui@3.27.8':
-    resolution: {integrity: sha512-HvxBnFDNRhbXlJhKoRHfL7+qP/sSPh82ET255Tq8Z/lQNmeZwKvqrrJNNJAadFRpmAX/01gIGvflTOUaRir6vw==}
+  '@descope/web-components-ui@3.27.10':
+    resolution: {integrity: sha512-MIUMBPDwTfeLp3P5tBIBH7MzuNMPEnJbEFnjG3GNgnXAlaOzqgTIiCePi3qCnMwU58lEQB5d/+/Cx+laKbC5zA==}
 
   '@descope/web-js-sdk@1.29.1':
     resolution: {integrity: sha512-YUMJQ9TrEhp8SDtOcERF4tr7IguBt5//0sm8k8/tFc/9qb1uZ9Hz1z2+1NX8cnni+tMpOUH7tRFEoprpKayPEw==}
@@ -6148,8 +6148,8 @@ packages:
   '@next/env@15.2.6':
     resolution: {integrity: sha512-kp1Mpm4K1IzSSJ5ZALfek0JBD2jBw9VGMXR/aT7ykcA2q/ieDARyBzg+e8J1TkeIb5AFj/YjtZdoajdy5uNy6w==}
 
-  '@next/env@15.5.10':
-    resolution: {integrity: sha512-plg+9A/KoZcTS26fe15LHg+QxReTazrIOoKKUC3Uz4leGGeNPgLHdevVraAAOX0snnUs3WkRx3eUQpj9mreG6A==}
+  '@next/env@15.5.29':
+    resolution: {integrity: sha512-9SrTiTsgORa+KfhlXXAGC1eSs847E+d2MQTPUX+n7R5XA8g/B6ZitfL6GoYHNMLwG3Hzs1wjDH0/ME5WrGMqBQ==}
 
   '@next/swc-darwin-arm64@15.2.5':
     resolution: {integrity: sha512-4OimvVlFTbgzPdA0kh8A1ih6FN9pQkL4nPXGqemEYgk+e7eQhsst/p35siNNqA49eQA6bvKZ1ASsDtu9gtXuog==}
@@ -6157,8 +6157,8 @@ packages:
     cpu: [arm64]
     os: [darwin]
 
-  '@next/swc-darwin-arm64@15.5.7':
-    resolution: {integrity: sha512-IZwtxCEpI91HVU/rAUOOobWSZv4P2DeTtNaCdHqLcTJU4wdNXgAySvKa/qJCgR5m6KI8UsKDXtO2B31jcaw1Yw==}
+  '@next/swc-darwin-arm64@15.5.29':
+    resolution: {integrity: sha512-vozRDuM23T0faRR0O3oN1eRqjEqUue4Eljhkb9f7urQgzmyzve7j3atzTv3Z1AnjQ9IeVY0X3aS1/an56TOiTg==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [darwin]
@@ -6169,8 +6169,8 @@ packages:
     cpu: [x64]
     os: [darwin]
 
-  '@next/swc-darwin-x64@15.5.7':
-    resolution: {integrity: sha512-UP6CaDBcqaCBuiq/gfCEJw7sPEoX1aIjZHnBWN9v9qYHQdMKvCKcAVs4OX1vIjeE+tC5EIuwDTVIoXpUes29lg==}
+  '@next/swc-darwin-x64@15.5.29':
+    resolution: {integrity: sha512-FzrcEzMZVcp/SqFXCW5SXyPil10bB9l5wpTBapEs9ZMqke3W+hyC5mNAdAa1divn+4SZ7LD5BtK67XvK7SucWQ==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [darwin]
@@ -6181,8 +6181,8 @@ packages:
     cpu: [arm64]
     os: [linux]
 
-  '@next/swc-linux-arm64-gnu@15.5.7':
-    resolution: {integrity: sha512-NCslw3GrNIw7OgmRBxHtdWFQYhexoUCq+0oS2ccjyYLtcn1SzGzeM54jpTFonIMUjNbHmpKpziXnpxhSWLcmBA==}
+  '@next/swc-linux-arm64-gnu@15.5.29':
+    resolution: {integrity: sha512-FWbWE5P313Yy5062vgY9UspNz/t6Ve/s35X9v6YU7ilsbhqKGabPBPIWcMEPhyomeRdwfv19NAITkU2FFIhGwA==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [linux]
@@ -6193,8 +6193,8 @@ packages:
     cpu: [arm64]
     os: [linux]
 
-  '@next/swc-linux-arm64-musl@15.5.7':
-    resolution: {integrity: sha512-nfymt+SE5cvtTrG9u1wdoxBr9bVB7mtKTcj0ltRn6gkP/2Nu1zM5ei8rwP9qKQP0Y//umK+TtkKgNtfboBxRrw==}
+  '@next/swc-linux-arm64-musl@15.5.29':
+    resolution: {integrity: sha512-xjTHrVisb9GeDSNFOwJI+4UJrKdwlpjz95q8sEvQh46yUp3+JikNcf26pode/HlHktSdJwcHx3iVMCjfPcnU+A==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [linux]
@@ -6205,8 +6205,8 @@ packages:
     cpu: [x64]
     os: [linux]
 
-  '@next/swc-linux-x64-gnu@15.5.7':
-    resolution: {integrity: sha512-hvXcZvCaaEbCZcVzcY7E1uXN9xWZfFvkNHwbe/n4OkRhFWrs1J1QV+4U1BN06tXLdaS4DazEGXwgqnu/VMcmqw==}
+  '@next/swc-linux-x64-gnu@15.5.29':
+    resolution: {integrity: sha512-5WqW7kHscT02wyF8TlbYv9+zx3KhnQeZwk+FkTCr1r7TuvMrqqOZ3RDkdDKl3O0M0Er3VuQEzoEIrj8VX5fjaw==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [linux]
@@ -6217,8 +6217,8 @@ packages:
     cpu: [x64]
     os: [linux]
 
-  '@next/swc-linux-x64-musl@15.5.7':
-    resolution: {integrity: sha512-4IUO539b8FmF0odY6/SqANJdgwn1xs1GkPO5doZugwZ3ETF6JUdckk7RGmsfSf7ws8Qb2YB5It33mvNL/0acqA==}
+  '@next/swc-linux-x64-musl@15.5.29':
+    resolution: {integrity: sha512-I0QJ1Be9vtdq5FABhNcSbkELllA91WnhG+m4BjJHCn1bXAIL8AuDABIKIJ7Bz84T/sIkZP6TvOEWJcKckrX3yQ==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [linux]
@@ -6229,8 +6229,8 @@ packages:
     cpu: [arm64]
     os: [win32]
 
-  '@next/swc-win32-arm64-msvc@15.5.7':
-    resolution: {integrity: sha512-CpJVTkYI3ZajQkC5vajM7/ApKJUOlm6uP4BknM3XKvJ7VXAvCqSjSLmM0LKdYzn6nBJVSjdclx8nYJSa3xlTgQ==}
+  '@next/swc-win32-arm64-msvc@15.5.29':
+    resolution: {integrity: sha512-q4fQFWtR7nH7ZDhU8RIvwNW0S/nHImaZkoOSw7rOXFgoP51HTesm8/8P/w3ACjc9GxqytXj0LZZesykK3arFBw==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [win32]
@@ -6241,8 +6241,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@next/swc-win32-x64-msvc@15.5.7':
-    resolution: {integrity: sha512-gMzgBX164I6DN+9/PGA+9dQiwmTkE4TloBNx8Kv9UiGARsr9Nba7IpcBRA1iTV9vwlYnrE3Uy6I7Aj6qLjQuqw==}
+  '@next/swc-win32-x64-msvc@15.5.29':
+    resolution: {integrity: sha512-putWQ+CTEJunAPIPDPfb06Kc4emhYpdM5FoCDHSkC/ym7Dy2xOBMPgBjBbRkw2Hp5/550ACYxCmUtV4k4ui3Iw==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [win32]
@@ -10036,9 +10036,6 @@ packages:
     resolution: {integrity: sha512-cgwlv/1iFQiFnU96XXgROh8xTeetsnJiDsTc7TYCLFd9+/WNkIqPTxiM/8pSd8VIrhXGTf1Ny1q1hquVqDJB5w==}
     engines: {node: '>= 4'}
 
-  dompurify@3.4.12:
-    resolution: {integrity: sha512-zQvGet8Z2sWbQhCmfFz/T5QWH2oBmjnqK3qvOjaqaNLrLEF912WamU+ohnTp0TCep/MFVHpdJuCZEdFOdTnEFg==}
-
   dompurify@3.5.0:
     resolution: {integrity: sha512-LYC0ZkE8P1V42JsRYTwMdme/2ET8SpOc5AA2eOFjP/IadvRd2fwiT4TVz5vkfy0XUx12aS2UaRkTnfVPNOv9vw==}
 
@@ -12907,8 +12904,8 @@ packages:
       sass:
         optional: true
 
-  next@15.5.10:
-    resolution: {integrity: sha512-r0X65PNwyDDyOrWNKpQoZvOatw7BcsTPRKdwEqtc9cj3wv7mbBIk9tKed4klRaFXJdX0rugpuMTHslDrAU1bBg==}
+  next@15.5.29:
+    resolution: {integrity: sha512-93AMszTCdi9Az7fD5VzcWy46SHCdQF45+i53K0LpDc4dDXCwB9P1SxP1wBYZKW6dF3HJnz41jyEni1vmgCluiw==}
     engines: {node: ^18.18.0 || ^19.8.0 || >= 20.0.0}
     hasBin: true
     peerDependencies:
@@ -18323,316 +18320,316 @@ snapshots:
     dependencies:
       '@jridgewell/trace-mapping': 0.3.9
 
-  '@descope-ui/common@3.27.8':
+  '@descope-ui/common@3.27.10':
     dependencies:
       color: 4.2.3
       element-internals-polyfill: 1.3.11
       lodash.debounce: 4.0.8
       lodash.merge: 4.6.2
 
-  '@descope-ui/descope-active-sessions@3.27.8':
+  '@descope-ui/descope-active-sessions@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/descope-icon': 3.27.8
-      '@descope-ui/descope-multi-select-combo-box': 3.27.8
-      '@descope-ui/descope-text': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
-      '@descope-ui/theme-input-wrapper': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/descope-icon': 3.27.10
+      '@descope-ui/descope-multi-select-combo-box': 3.27.10
+      '@descope-ui/descope-text': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
+      '@descope-ui/theme-input-wrapper': 3.27.10
 
-  '@descope-ui/descope-address-field@3.27.8':
+  '@descope-ui/descope-address-field@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/descope-autocomplete-field': 3.27.8
-      '@descope-ui/theme-input-wrapper': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/descope-autocomplete-field': 3.27.10
+      '@descope-ui/theme-input-wrapper': 3.27.10
       '@vaadin/custom-field': 24.3.4
 
-  '@descope-ui/descope-anchored@3.27.8':
+  '@descope-ui/descope-anchored@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
 
-  '@descope-ui/descope-apps-list@3.27.8':
+  '@descope-ui/descope-apps-list@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/descope-avatar': 3.27.8
-      '@descope-ui/descope-list': 3.27.8
-      '@descope-ui/descope-list-item': 3.27.8
-      '@descope-ui/descope-text': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/descope-avatar': 3.27.10
+      '@descope-ui/descope-list': 3.27.10
+      '@descope-ui/descope-list-item': 3.27.10
+      '@descope-ui/descope-text': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
 
-  '@descope-ui/descope-attachment@3.27.8':
+  '@descope-ui/descope-attachment@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/descope-anchored': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/descope-anchored': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
 
-  '@descope-ui/descope-autocomplete-field@3.27.8':
+  '@descope-ui/descope-autocomplete-field@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/descope-combo-box': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
-      '@descope-ui/theme-input-wrapper': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/descope-combo-box': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
+      '@descope-ui/theme-input-wrapper': 3.27.10
       '@vaadin/custom-field': 24.3.4
 
-  '@descope-ui/descope-avatar@3.27.8':
+  '@descope-ui/descope-avatar@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
       '@vaadin/avatar': 24.3.4
       '@vaadin/icon': 24.3.4
       '@vaadin/icons': 24.3.4
 
-  '@descope-ui/descope-badge@3.27.8':
+  '@descope-ui/descope-badge@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
 
-  '@descope-ui/descope-button@3.27.8':
+  '@descope-ui/descope-button@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/descope-icon': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/descope-icon': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
       '@vaadin/button': 24.3.4
 
-  '@descope-ui/descope-collapsible-container@3.27.8':
+  '@descope-ui/descope-collapsible-container@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/descope-icon': 3.27.8
-      '@descope-ui/descope-text': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/descope-icon': 3.27.10
+      '@descope-ui/descope-text': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
 
-  '@descope-ui/descope-combo-box@3.27.8':
+  '@descope-ui/descope-combo-box@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
-      '@descope-ui/theme-input-wrapper': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
+      '@descope-ui/theme-input-wrapper': 3.27.10
       '@vaadin/combo-box': 24.3.4
 
-  '@descope-ui/descope-country-subdivision-city-field@3.27.8':
+  '@descope-ui/descope-country-subdivision-city-field@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/descope-combo-box': 3.27.8
-      '@descope-ui/theme-input-wrapper': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/descope-combo-box': 3.27.10
+      '@descope-ui/theme-input-wrapper': 3.27.10
       '@vaadin/custom-field': 24.3.4
 
-  '@descope-ui/descope-email-field@3.27.8':
+  '@descope-ui/descope-email-field@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/theme-input-wrapper': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/theme-input-wrapper': 3.27.10
       '@vaadin/email-field': 24.3.4
 
-  '@descope-ui/descope-enriched-text@3.27.8':
+  '@descope-ui/descope-enriched-text@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/descope-link': 3.27.8
-      '@descope-ui/descope-text': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/descope-link': 3.27.10
+      '@descope-ui/descope-text': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
       dompurify: 3.5.0
       markdown-it: 14.3.3
 
-  '@descope-ui/descope-filter@3.27.8':
+  '@descope-ui/descope-filter@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/descope-attachment': 3.27.8
-      '@descope-ui/descope-badge': 3.27.8
-      '@descope-ui/descope-button': 3.27.8
-      '@descope-ui/descope-combo-box': 3.27.8
-      '@descope-ui/descope-icon': 3.27.8
-      '@descope-ui/descope-multi-select-combo-box': 3.27.8
-      '@descope-ui/descope-text-field': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/descope-attachment': 3.27.10
+      '@descope-ui/descope-badge': 3.27.10
+      '@descope-ui/descope-button': 3.27.10
+      '@descope-ui/descope-combo-box': 3.27.10
+      '@descope-ui/descope-icon': 3.27.10
+      '@descope-ui/descope-multi-select-combo-box': 3.27.10
+      '@descope-ui/descope-text-field': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
       '@vaadin/popover': 24.5.3
 
-  '@descope-ui/descope-icon@3.27.8':
+  '@descope-ui/descope-icon@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/descope-image': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/descope-image': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
       '@vaadin/icon': 24.3.4
-      dompurify: 3.4.12
+      dompurify: 3.5.0
 
-  '@descope-ui/descope-image@3.27.8':
+  '@descope-ui/descope-image@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
-      dompurify: 3.4.12
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
+      dompurify: 3.5.0
 
-  '@descope-ui/descope-link@3.27.8':
+  '@descope-ui/descope-link@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
 
-  '@descope-ui/descope-list-item@3.27.8':
+  '@descope-ui/descope-list-item@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
 
-  '@descope-ui/descope-list@3.27.8':
+  '@descope-ui/descope-list@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/descope-list-item': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/descope-list-item': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
 
-  '@descope-ui/descope-month-day-field-picker@3.27.8':
+  '@descope-ui/descope-month-day-field-picker@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/descope-combo-box': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
-      '@descope-ui/theme-input-wrapper': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/descope-combo-box': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
+      '@descope-ui/theme-input-wrapper': 3.27.10
 
-  '@descope-ui/descope-month-day-field@3.27.8':
+  '@descope-ui/descope-month-day-field@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/descope-button': 3.27.8
-      '@descope-ui/descope-combo-box': 3.27.8
-      '@descope-ui/descope-icon': 3.27.8
-      '@descope-ui/descope-month-day-field-picker': 3.27.8
-      '@descope-ui/descope-text-field': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
-      '@descope-ui/theme-input-wrapper': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/descope-button': 3.27.10
+      '@descope-ui/descope-combo-box': 3.27.10
+      '@descope-ui/descope-icon': 3.27.10
+      '@descope-ui/descope-month-day-field-picker': 3.27.10
+      '@descope-ui/descope-text-field': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
+      '@descope-ui/theme-input-wrapper': 3.27.10
       '@vaadin/popover': 24.5.3
 
-  '@descope-ui/descope-multi-line-mappings@3.27.8':
+  '@descope-ui/descope-multi-line-mappings@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/descope-button': 3.27.8
-      '@descope-ui/descope-multi-select-combo-box': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
-      '@descope-ui/theme-input-wrapper': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/descope-button': 3.27.10
+      '@descope-ui/descope-multi-select-combo-box': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
+      '@descope-ui/theme-input-wrapper': 3.27.10
 
-  '@descope-ui/descope-multi-select-combo-box@3.27.8':
+  '@descope-ui/descope-multi-select-combo-box@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
-      '@descope-ui/theme-input-wrapper': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
+      '@descope-ui/theme-input-wrapper': 3.27.10
       '@vaadin/multi-select-combo-box': 24.3.4
 
-  '@descope-ui/descope-multi-sso@3.27.8':
+  '@descope-ui/descope-multi-sso@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/descope-badge': 3.27.8
-      '@descope-ui/descope-button': 3.27.8
-      '@descope-ui/descope-icon': 3.27.8
-      '@descope-ui/descope-list': 3.27.8
-      '@descope-ui/descope-list-item': 3.27.8
-      '@descope-ui/descope-text': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/descope-badge': 3.27.10
+      '@descope-ui/descope-button': 3.27.10
+      '@descope-ui/descope-icon': 3.27.10
+      '@descope-ui/descope-list': 3.27.10
+      '@descope-ui/descope-list-item': 3.27.10
+      '@descope-ui/descope-text': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
 
-  '@descope-ui/descope-new-email@3.27.8':
+  '@descope-ui/descope-new-email@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/descope-email-field': 3.27.8
-      '@descope-ui/theme-input-wrapper': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/descope-email-field': 3.27.10
+      '@descope-ui/theme-input-wrapper': 3.27.10
       '@vaadin/text-field': 24.3.4
 
-  '@descope-ui/descope-outbound-app-button@3.27.8':
+  '@descope-ui/descope-outbound-app-button@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/descope-button': 3.27.8
-      '@descope-ui/descope-icon': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/descope-button': 3.27.10
+      '@descope-ui/descope-icon': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
 
-  '@descope-ui/descope-outbound-apps@3.27.8':
+  '@descope-ui/descope-outbound-apps@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/descope-avatar': 3.27.8
-      '@descope-ui/descope-button': 3.27.8
-      '@descope-ui/descope-icon': 3.27.8
-      '@descope-ui/descope-list': 3.27.8
-      '@descope-ui/descope-list-item': 3.27.8
-      '@descope-ui/descope-text': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/descope-avatar': 3.27.10
+      '@descope-ui/descope-button': 3.27.10
+      '@descope-ui/descope-icon': 3.27.10
+      '@descope-ui/descope-list': 3.27.10
+      '@descope-ui/descope-list-item': 3.27.10
+      '@descope-ui/descope-text': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
 
-  '@descope-ui/descope-password-strength@3.27.8':
+  '@descope-ui/descope-password-strength@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
-      '@descope-ui/theme-input-wrapper': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
+      '@descope-ui/theme-input-wrapper': 3.27.10
       '@zxcvbn-ts/core': 4.3.0
       '@zxcvbn-ts/language-common': 4.2.0
       '@zxcvbn-ts/language-en': 4.1.2
 
-  '@descope-ui/descope-ponyhot@3.27.8':
+  '@descope-ui/descope-ponyhot@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
 
-  '@descope-ui/descope-recovery-codes@3.27.8':
+  '@descope-ui/descope-recovery-codes@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/descope-button': 3.27.8
-      '@descope-ui/descope-icon': 3.27.8
-      '@descope-ui/descope-text': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
-      '@descope-ui/theme-input-wrapper': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/descope-button': 3.27.10
+      '@descope-ui/descope-icon': 3.27.10
+      '@descope-ui/descope-text': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
+      '@descope-ui/theme-input-wrapper': 3.27.10
       '@vaadin/icon': 24.3.4
       '@vaadin/icons': 24.3.4
 
-  '@descope-ui/descope-text-field@3.27.8':
+  '@descope-ui/descope-text-field@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
-      '@descope-ui/theme-input-wrapper': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
+      '@descope-ui/theme-input-wrapper': 3.27.10
       '@vaadin/icon': 24.3.4
       '@vaadin/icons': 24.3.4
       '@vaadin/text-field': 24.3.4
 
-  '@descope-ui/descope-text@3.27.8':
+  '@descope-ui/descope-text@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
 
-  '@descope-ui/descope-timer-button@3.27.8':
+  '@descope-ui/descope-timer-button@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/descope-button': 3.27.8
-      '@descope-ui/descope-timer': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/descope-button': 3.27.10
+      '@descope-ui/descope-timer': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
 
-  '@descope-ui/descope-timer@3.27.8':
+  '@descope-ui/descope-timer@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/descope-icon': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/descope-icon': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
 
-  '@descope-ui/descope-tooltip@3.27.8':
+  '@descope-ui/descope-tooltip@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/descope-anchored': 3.27.8
-      '@descope-ui/descope-enriched-text': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/descope-anchored': 3.27.10
+      '@descope-ui/descope-enriched-text': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
       '@vaadin/tooltip': 24.3.4
 
-  '@descope-ui/descope-trusted-devices@3.27.8':
+  '@descope-ui/descope-trusted-devices@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/descope-badge': 3.27.8
-      '@descope-ui/descope-icon': 3.27.8
-      '@descope-ui/descope-link': 3.27.8
-      '@descope-ui/descope-list': 3.27.8
-      '@descope-ui/descope-list-item': 3.27.8
-      '@descope-ui/descope-text': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/descope-badge': 3.27.10
+      '@descope-ui/descope-icon': 3.27.10
+      '@descope-ui/descope-link': 3.27.10
+      '@descope-ui/descope-list': 3.27.10
+      '@descope-ui/descope-list-item': 3.27.10
+      '@descope-ui/descope-text': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
 
-  '@descope-ui/descope-user-passkeys@3.27.8':
+  '@descope-ui/descope-user-passkeys@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/descope-button': 3.27.8
-      '@descope-ui/descope-icon': 3.27.8
-      '@descope-ui/descope-link': 3.27.8
-      '@descope-ui/descope-list': 3.27.8
-      '@descope-ui/descope-list-item': 3.27.8
-      '@descope-ui/descope-text': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/descope-button': 3.27.10
+      '@descope-ui/descope-icon': 3.27.10
+      '@descope-ui/descope-link': 3.27.10
+      '@descope-ui/descope-list': 3.27.10
+      '@descope-ui/descope-list-item': 3.27.10
+      '@descope-ui/descope-text': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
 
-  '@descope-ui/theme-globals@3.27.8':
+  '@descope-ui/theme-globals@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
+      '@descope-ui/common': 3.27.10
 
-  '@descope-ui/theme-input-wrapper@3.27.8':
+  '@descope-ui/theme-input-wrapper@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/theme-globals': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/theme-globals': 3.27.10
 
   '@descope/core-js-sdk@2.40.0':
     dependencies:
@@ -18653,47 +18650,47 @@ snapshots:
     transitivePeerDependencies:
       - encoding
 
-  '@descope/web-components-ui@3.27.8':
+  '@descope/web-components-ui@3.27.10':
     dependencies:
-      '@descope-ui/common': 3.27.8
-      '@descope-ui/descope-active-sessions': 3.27.8
-      '@descope-ui/descope-address-field': 3.27.8
-      '@descope-ui/descope-anchored': 3.27.8
-      '@descope-ui/descope-apps-list': 3.27.8
-      '@descope-ui/descope-attachment': 3.27.8
-      '@descope-ui/descope-autocomplete-field': 3.27.8
-      '@descope-ui/descope-avatar': 3.27.8
-      '@descope-ui/descope-badge': 3.27.8
-      '@descope-ui/descope-button': 3.27.8
-      '@descope-ui/descope-collapsible-container': 3.27.8
-      '@descope-ui/descope-combo-box': 3.27.8
-      '@descope-ui/descope-country-subdivision-city-field': 3.27.8
-      '@descope-ui/descope-email-field': 3.27.8
-      '@descope-ui/descope-enriched-text': 3.27.8
-      '@descope-ui/descope-filter': 3.27.8
-      '@descope-ui/descope-icon': 3.27.8
-      '@descope-ui/descope-image': 3.27.8
-      '@descope-ui/descope-link': 3.27.8
-      '@descope-ui/descope-list': 3.27.8
-      '@descope-ui/descope-list-item': 3.27.8
-      '@descope-ui/descope-month-day-field': 3.27.8
-      '@descope-ui/descope-month-day-field-picker': 3.27.8
-      '@descope-ui/descope-multi-line-mappings': 3.27.8
-      '@descope-ui/descope-multi-select-combo-box': 3.27.8
-      '@descope-ui/descope-multi-sso': 3.27.8
-      '@descope-ui/descope-new-email': 3.27.8
-      '@descope-ui/descope-outbound-app-button': 3.27.8
-      '@descope-ui/descope-outbound-apps': 3.27.8
-      '@descope-ui/descope-password-strength': 3.27.8
-      '@descope-ui/descope-ponyhot': 3.27.8
-      '@descope-ui/descope-recovery-codes': 3.27.8
-      '@descope-ui/descope-text': 3.27.8
-      '@descope-ui/descope-text-field': 3.27.8
-      '@descope-ui/descope-timer': 3.27.8
-      '@descope-ui/descope-timer-button': 3.27.8
-      '@descope-ui/descope-tooltip': 3.27.8
-      '@descope-ui/descope-trusted-devices': 3.27.8
-      '@descope-ui/descope-user-passkeys': 3.27.8
+      '@descope-ui/common': 3.27.10
+      '@descope-ui/descope-active-sessions': 3.27.10
+      '@descope-ui/descope-address-field': 3.27.10
+      '@descope-ui/descope-anchored': 3.27.10
+      '@descope-ui/descope-apps-list': 3.27.10
+      '@descope-ui/descope-attachment': 3.27.10
+      '@descope-ui/descope-autocomplete-field': 3.27.10
+      '@descope-ui/descope-avatar': 3.27.10
+      '@descope-ui/descope-badge': 3.27.10
+      '@descope-ui/descope-button': 3.27.10
+      '@descope-ui/descope-collapsible-container': 3.27.10
+      '@descope-ui/descope-combo-box': 3.27.10
+      '@descope-ui/descope-country-subdivision-city-field': 3.27.10
+      '@descope-ui/descope-email-field': 3.27.10
+      '@descope-ui/descope-enriched-text': 3.27.10
+      '@descope-ui/descope-filter': 3.27.10
+      '@descope-ui/descope-icon': 3.27.10
+      '@descope-ui/descope-image': 3.27.10
+      '@descope-ui/descope-link': 3.27.10
+      '@descope-ui/descope-list': 3.27.10
+      '@descope-ui/descope-list-item': 3.27.10
+      '@descope-ui/descope-month-day-field': 3.27.10
+      '@descope-ui/descope-month-day-field-picker': 3.27.10
+      '@descope-ui/descope-multi-line-mappings': 3.27.10
+      '@descope-ui/descope-multi-select-combo-box': 3.27.10
+      '@descope-ui/descope-multi-sso': 3.27.10
+      '@descope-ui/descope-new-email': 3.27.10
+      '@descope-ui/descope-outbound-app-button': 3.27.10
+      '@descope-ui/descope-outbound-apps': 3.27.10
+      '@descope-ui/descope-password-strength': 3.27.10
+      '@descope-ui/descope-ponyhot': 3.27.10
+      '@descope-ui/descope-recovery-codes': 3.27.10
+      '@descope-ui/descope-text': 3.27.10
+      '@descope-ui/descope-text-field': 3.27.10
+      '@descope-ui/descope-timer': 3.27.10
+      '@descope-ui/descope-timer-button': 3.27.10
+      '@descope-ui/descope-tooltip': 3.27.10
+      '@descope-ui/descope-trusted-devices': 3.27.10
+      '@descope-ui/descope-user-passkeys': 3.27.10
       '@vaadin/checkbox': 24.3.4
       '@vaadin/custom-field': 24.3.4
       '@vaadin/dialog': 24.3.4
@@ -20156,54 +20153,54 @@ snapshots:
 
   '@next/env@15.2.6': {}
 
-  '@next/env@15.5.10': {}
+  '@next/env@15.5.29': {}
 
   '@next/swc-darwin-arm64@15.2.5':
     optional: true
 
-  '@next/swc-darwin-arm64@15.5.7':
+  '@next/swc-darwin-arm64@15.5.29':
     optional: true
 
   '@next/swc-darwin-x64@15.2.5':
     optional: true
 
-  '@next/swc-darwin-x64@15.5.7':
+  '@next/swc-darwin-x64@15.5.29':
     optional: true
 
   '@next/swc-linux-arm64-gnu@15.2.5':
     optional: true
 
-  '@next/swc-linux-arm64-gnu@15.5.7':
+  '@next/swc-linux-arm64-gnu@15.5.29':
     optional: true
 
   '@next/swc-linux-arm64-musl@15.2.5':
     optional: true
 
-  '@next/swc-linux-arm64-musl@15.5.7':
+  '@next/swc-linux-arm64-musl@15.5.29':
     optional: true
 
   '@next/swc-linux-x64-gnu@15.2.5':
     optional: true
 
-  '@next/swc-linux-x64-gnu@15.5.7':
+  '@next/swc-linux-x64-gnu@15.5.29':
     optional: true
 
   '@next/swc-linux-x64-musl@15.2.5':
     optional: true
 
-  '@next/swc-linux-x64-musl@15.5.7':
+  '@next/swc-linux-x64-musl@15.5.29':
     optional: true
 
   '@next/swc-win32-arm64-msvc@15.2.5':
     optional: true
 
-  '@next/swc-win32-arm64-msvc@15.5.7':
+  '@next/swc-win32-arm64-msvc@15.5.29':
     optional: true
 
   '@next/swc-win32-x64-msvc@15.2.5':
     optional: true
 
-  '@next/swc-win32-x64-msvc@15.5.7':
+  '@next/swc-win32-x64-msvc@15.5.29':
     optional: true
 
   '@ngtools/webpack@19.1.6(@angular/compiler-cli@19.2.25(@angular/compiler@19.2.25)(typescript@5.7.3))(typescript@5.7.3)(webpack@5.97.1(esbuild@0.24.2))':
@@ -25567,10 +25564,6 @@ snapshots:
     dependencies:
       domelementtype: 2.3.0
 
-  dompurify@3.4.12:
-    optionalDependencies:
-      '@types/trusted-types': 2.0.7
-
   dompurify@3.5.0:
     optionalDependencies:
       '@types/trusted-types': 2.0.7
@@ -30224,9 +30217,9 @@ snapshots:
       - '@babel/core'
       - babel-plugin-macros
 
-  next@15.5.10(@babel/core@7.29.6)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.83.1):
+  next@15.5.29(@babel/core@7.29.6)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(sass@1.83.1):
     dependencies:
-      '@next/env': 15.5.10
+      '@next/env': 15.5.29
       '@swc/helpers': 0.5.15
       caniuse-lite: 1.0.30001810
       postcss: 8.4.31
@@ -30234,14 +30227,14 @@ snapshots:
       react-dom: 18.3.1(react@18.3.1)
       styled-jsx: 5.1.6(@babel/core@7.29.6)(react@18.3.1)
     optionalDependencies:
-      '@next/swc-darwin-arm64': 15.5.7
-      '@next/swc-darwin-x64': 15.5.7
-      '@next/swc-linux-arm64-gnu': 15.5.7
-      '@next/swc-linux-arm64-musl': 15.5.7
-      '@next/swc-linux-x64-gnu': 15.5.7
-      '@next/swc-linux-x64-musl': 15.5.7
-      '@next/swc-win32-arm64-msvc': 15.5.7
-      '@next/swc-win32-x64-msvc': 15.5.7
+      '@next/swc-darwin-arm64': 15.5.29
+      '@next/swc-darwin-x64': 15.5.29
+      '@next/swc-linux-arm64-gnu': 15.5.29
+      '@next/swc-linux-arm64-musl': 15.5.29
+      '@next/swc-linux-x64-gnu': 15.5.29
+      '@next/swc-linux-x64-musl': 15.5.29
+      '@next/swc-win32-arm64-msvc': 15.5.29
+      '@next/swc-win32-x64-msvc': 15.5.29
       sass: 1.83.1
       sharp: 0.34.5
     transitivePeerDependencies:
@@ -30311,7 +30304,7 @@ snapshots:
 
   node-gyp-build-optional-packages@5.2.2:
     dependencies:
-      detect-libc: 2.0.3
+      detect-libc: 2.1.2
     optional: true
 
   node-gyp@11.0.0:
