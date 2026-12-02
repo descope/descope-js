@@ -39,7 +39,7 @@ jobs:
       - name: Use Latest Corepack
         run: |
           echo "Before: corepack version => $(corepack --version || echo 'not installed')"
-          npm install -g corepack@latest
+          npm install -g corepack@latest --ignore-scripts
           echo "After : corepack version => $(corepack --version)"
           corepack enable
           pnpm --version
@@ -78,7 +78,7 @@ jobs:
           ref: ${{ needs.release-build.outputs.sha }}
       - name: Use Latest Corepack
         run: |
-          npm install -g corepack@latest
+          npm install -g corepack@latest --ignore-scripts
           corepack enable
       - name: Setup Node
         uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
@@ -86,6 +86,8 @@ jobs:
           cache: 'pnpm'
           node-version-file: package.json
           registry-url: https://registry.npmjs.org/
+      - name: Use npm with trusted publishing support
+        run: npm install -g npm@^11.5.1 --ignore-scripts
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Build
@@ -98,6 +100,8 @@ jobs:
   # ============================================
   release-next-publish:
     name: Release Next - Publish to npm
+    needs: release-publish
+    if: ${{ !cancelled() && (needs.release-publish.result == 'success' || needs.release-publish.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -110,7 +114,7 @@ jobs:
           ref: ${{ github.sha }}
       - name: Use Latest Corepack
         run: |
-          npm install -g corepack@latest
+          npm install -g corepack@latest --ignore-scripts
           corepack enable
       - name: Setup Node
         uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
@@ -118,6 +122,8 @@ jobs:
           cache: 'pnpm'
           node-version-file: package.json
           registry-url: https://registry.npmjs.org/
+      - name: Use npm with trusted publishing support
+        run: npm install -g npm@^11.5.1 --ignore-scripts
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
         env:
