@@ -2,6 +2,13 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [4.8.2](https://github.com/descope/descope-js/compare/web-component-4.8.1...web-component-4.8.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* **web-component:** bump @descope/flow-scripts to 1.0.24 RELEASE ([#1579](https://github.com/descope/descope-js/issues/1579)) ([f49ed75](https://github.com/descope/descope-js/commit/f49ed75c4fee03ac148b86947fc35669c27cf81d)), closes [descope/etc#21061](https://github.com/descope/etc/issues/21061) [descope/content#2634](https://github.com/descope/content/issues/2634) [descope/descope-js#1574](https://github.com/descope/descope-js/issues/1574)
+
 ## [4.8.1](https://github.com/descope/descope-js/compare/web-component-4.8.0...web-component-4.8.1) (2026-11-30)
 
 
