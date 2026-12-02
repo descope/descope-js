@@ -145,6 +145,15 @@ describe('resolveUserLocale', () => {
     );
   });
 
+  it('matches the source language before a later entry when only a regional source translation exists', () => {
+    expect(resolveUserLocale('', 'en,fr', ['en-US', 'fr'])).toEqual(
+      resolved('en', false),
+    );
+    expect(resolveUserLocale('', 'en-GB,fr', ['en-US', 'fr'])).toEqual(
+      resolved('en-gb', false),
+    );
+  });
+
   it('returns the most preferred entry as unavailable when none is available', () => {
     expect(resolveUserLocale('', 'pt-BR,it', ['de'])).toEqual(
       resolved('pt-br', false),

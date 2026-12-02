@@ -66,7 +66,7 @@ export function getUserLocale(locale: string): Locale {
  *  - it is in `availableLocales`
  *  - only for a `locales` entry: its language part is (e.g. 'fr-ca' matches 'fr'). `locale` is then
  *    the available locale, and `requestedLocale` keeps the entry
- *  - the source language has no translation in `availableLocales`, and the candidate is in it
+ *  - the source language ('en') is not in `availableLocales`, and the candidate is in it
  *    (e.g. 'en', 'en-us'). Its content is the default content, so it is returned with
  *    `available: false`
  * When none matches, returns the most preferred candidate with `available: false`, so callers
@@ -87,10 +87,9 @@ export function resolveUserLocale(
   // before `locales` was added (e.g. locale 'fr-CA' does not match 'fr')
   const matchLanguage = list.length > 0;
   const getLanguage = (l: string) => l.split('-')[0];
-  // when the source language also has a translation, match it like any other target locale
-  const matchSourceLanguage = !available.some(
-    (l) => getLanguage(l) === SOURCE_LANGUAGE,
-  );
+  // when the source language itself has a translation, match it like any other target locale.
+  // A regional one only ('en-us') does not count, so 'en' still matches the default content
+  const matchSourceLanguage = !available.includes(SOURCE_LANGUAGE);
 
   // the locale that a candidate matches, if any
   const matchCandidate = (c: string): string | undefined => {
