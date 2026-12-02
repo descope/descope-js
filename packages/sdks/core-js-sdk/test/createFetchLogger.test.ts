@@ -206,3 +206,24 @@ it('redacts the TOTP seed and QR code from a totp signUp response', async () => 
     expect(log).not.toMatch(/SEEDVALUE|QRIMAGEDATA/);
   }
 });
+
+it('redacts SAML and WS-Fed assertions from flow responses', async () => {
+  const logger = createLogger();
+  const response = new Response(
+    JSON.stringify({
+      samlIdpResponse: { url: 'https://sp/acs', samlResponse: 'SAMLASSERTION' },
+      wsFedIdpResponse: { url: 'https://rp/', wresult: 'WSFEDRESULT' },
+    }),
+  );
+  Object.defineProperty(response, 'url', { value: 'https://api.descope.com/' });
+  const loggedFetch = createFetchLogger(
+    logger,
+    jest.fn().mockResolvedValue(response),
+  );
+
+  await loggedFetch('https://api.descope.com/v1/flow/next', { method: 'POST' });
+
+  const responseLog = logger.log.mock.calls[1][0];
+  expect(responseLog).toContain('"url":"https://sp/acs"');
+  expect(responseLog).not.toMatch(/SAMLASSERTION|WSFEDRESULT/);
+});
