@@ -17,13 +17,13 @@ export type ResolvedLocale = {
 };
 
 /**
- * Splits an explicit locale value into its lowercased entries, in preference order.
- * Accepts a single locale ('en-US') or a list separated by commas and/or whitespace
- * ('fr-CA,fr,en', or an OIDC ui_locales value 'fr-CA fr en'). Quality values copied from an
- * Accept-Language header ('fr;q=0.9') are ignored, so the order of the entries is what counts.
+ * Splits a `locales` preference list into its lowercased entries, in preference order.
+ * Entries are separated by commas and/or whitespace ('fr-CA,fr,en', or an OIDC ui_locales value
+ * 'fr-CA fr en'). Quality values copied from an Accept-Language header ('fr;q=0.9') are ignored,
+ * so the order of the entries is what counts.
  */
-export function parseLocales(locale: string): string[] {
-  const entries = (locale || '')
+export function parseLocales(locales: string): string[] {
+  const entries = (locales || '')
     .split(/[\s,]+/)
     .map((entry) => entry.split(';')[0].trim().toLowerCase())
     .filter(Boolean);
@@ -35,15 +35,13 @@ export function parseLocales(locale: string): string[] {
  * so both resolve locale identically.
  *
  * Order:
- *  1. Explicit locale argument (lowercased), used as its own fallback. When it is a list, its
- *     first entry is used
+ *  1. Explicit locale argument (lowercased), used as its own fallback
  *  2. navigator.language (lowercased), with the language part as fallback for 'xx-YY' forms
  *  3. Empty strings
  */
 export function getUserLocale(locale: string): Locale {
-  const [explicit] = parseLocales(locale);
-  if (explicit) {
-    return { locale: explicit, fallback: explicit };
+  if (locale) {
+    return { locale: locale.toLowerCase(), fallback: locale.toLowerCase() };
   }
   const nl = navigator.language;
   if (!nl) {
@@ -61,26 +59,13 @@ export function getUserLocale(locale: string): Locale {
 }
 
 /**
- * Returns the lowercased locales to try, most preferred first:
- *  - every entry of an explicit locale value, as given (`resolveUserLocale` tries the language
- *    part of each entry of a list)
- *  - otherwise navigator.language and its language-only fallback (e.g. 'en-us' then 'en')
- */
-export function getUserLocaleCandidates(locale: string): string[] {
-  const explicit = parseLocales(locale);
-  if (explicit.length) {
-    return explicit;
-  }
-  const { locale: nl, fallback } = getUserLocale('');
-  return [...new Set([nl, fallback].filter(Boolean))];
-}
-
-/**
- * Picks the most preferred candidate that matches `availableLocales` (case-insensitive). Each
- * candidate is tried in order, and matches when:
+ * Picks the most preferred candidate that matches `availableLocales` (case-insensitive).
+ * The candidates are every entry of the `locales` preference list, or, when it is empty, the
+ * `locale` and its fallback from `getUserLocale` (e.g. navigator.language 'en-us' then 'en').
+ * Each candidate is tried in order, and matches when:
  *  - it is in `availableLocales`
- *  - only for a list of locales: its language part is (e.g. 'fr-ca' matches 'fr'). `locale` is then
- *    the available locale, and `requestedLocale` keeps the candidate
+ *  - only for a `locales` entry: its language part is (e.g. 'fr-ca' matches 'fr'). `locale` is then
+ *    the available locale, and `requestedLocale` keeps the entry
  *  - the source language has no translation in `availableLocales`, and the candidate is in it
  *    (e.g. 'en', 'en-us'). Its content is the default content, so it is returned with
  *    `available: false`
@@ -89,13 +74,18 @@ export function getUserLocaleCandidates(locale: string): string[] {
  */
 export function resolveUserLocale(
   locale: string,
+  locales: string,
   availableLocales: string[],
 ): ResolvedLocale {
   const available = (availableLocales ?? []).map((l) => l.toLowerCase());
-  const candidates = getUserLocaleCandidates(locale);
-  // a single explicit locale is not split to its language part, to keep how it worked before lists
-  // were supported (e.g. 'fr-CA' alone does not match 'fr')
-  const isList = parseLocales(locale).length > 1;
+  const list = parseLocales(locales);
+  const { locale: userLocale, fallback } = getUserLocale(locale);
+  const candidates = list.length
+    ? list
+    : [...new Set([userLocale, fallback].filter(Boolean))];
+  // only `locales` entries match their language part. A single `locale` stays exact, as it was
+  // before `locales` was added (e.g. locale 'fr-CA' does not match 'fr')
+  const matchLanguage = list.length > 0;
   const getLanguage = (l: string) => l.split('-')[0];
   // when the source language also has a translation, match it like any other target locale
   const matchSourceLanguage = !available.some(
@@ -106,7 +96,7 @@ export function resolveUserLocale(
   const matchCandidate = (c: string): string | undefined => {
     const language = getLanguage(c);
     if (available.includes(c)) return c;
-    if (isList && available.includes(language)) return language;
+    if (matchLanguage && available.includes(language)) return language;
     if (matchSourceLanguage && language === SOURCE_LANGUAGE) return c;
     return undefined;
   };

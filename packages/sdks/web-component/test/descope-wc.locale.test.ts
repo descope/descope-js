@@ -448,7 +448,7 @@ describe('web-component', () => {
       });
     });
 
-    it('should pick the first locale of a preference list that is part of the target locales', async () => {
+    it('should pick the first locale of a locales list that is part of the target locales', async () => {
       startMock.mockReturnValue(generateSdkResponse());
 
       fixtures.configContent = {
@@ -463,7 +463,7 @@ describe('web-component', () => {
       fixtures.pageContent =
         '<input id="email"></input><span lang="autoDetect">It works!</span>';
 
-      document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc project-id="1" flow-id="otpSignInEmail" locale="de-AT, fr ,en"></descope-wc>`;
+      document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc project-id="1" flow-id="otpSignInEmail" locales="de-AT, fr ,en"></descope-wc>`;
 
       await waitFor(() => screen.getByShadowText('It works!'), {
         timeout: WAIT_TIMEOUT,
@@ -482,7 +482,7 @@ describe('web-component', () => {
       expect(screen.getByShadowText('It works!')).toHaveAttribute('lang', 'fr');
     });
 
-    it('should use the language part of a preference list entry and report the entry itself', async () => {
+    it('should use the language part of a locales list entry and report the entry itself', async () => {
       startMock.mockReturnValue(generateSdkResponse());
 
       fixtures.configContent = {
@@ -497,7 +497,7 @@ describe('web-component', () => {
       fixtures.pageContent =
         '<input id="email"></input><span lang="autoDetect">It works!</span>';
 
-      document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc project-id="1" flow-id="otpSignInEmail" locale="fr-CA en"></descope-wc>`;
+      document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc project-id="1" flow-id="otpSignInEmail" locales="fr-CA en"></descope-wc>`;
 
       await waitFor(() => screen.getByShadowText('It works!'), {
         timeout: WAIT_TIMEOUT,
@@ -519,7 +519,7 @@ describe('web-component', () => {
       );
     });
 
-    it('should report the first locale of a preference list and fetch the default page when none is part of the target locales', async () => {
+    it('should report the first locale of a locales list and fetch the default page when none is part of the target locales', async () => {
       startMock.mockReturnValue(generateSdkResponse());
 
       fixtures.configContent = {
@@ -533,7 +533,7 @@ describe('web-component', () => {
 
       fixtures.pageContent = '<input id="email"></input><span>It works!</span>';
 
-      document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc project-id="1" flow-id="otpSignInEmail" locale="pt-BR,it"></descope-wc>`;
+      document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc project-id="1" flow-id="otpSignInEmail" locales="pt-BR,it"></descope-wc>`;
 
       await waitFor(() => screen.getByShadowText('It works!'), {
         timeout: WAIT_TIMEOUT,
@@ -551,7 +551,7 @@ describe('web-component', () => {
       expect(startMock.mock.calls[0][1].locale).toBe('pt-br');
     });
 
-    it('should show the default page when the source language comes first in a preference list', async () => {
+    it('should show the default page when the source language comes first in a locales list', async () => {
       startMock.mockReturnValue(generateSdkResponse());
 
       // the source language (en) is not part of the target locales
@@ -567,7 +567,7 @@ describe('web-component', () => {
       fixtures.pageContent =
         '<input id="email"></input><span lang="autoDetect">It works!</span>';
 
-      document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc project-id="1" flow-id="otpSignInEmail" locale="en,fr"></descope-wc>`;
+      document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc project-id="1" flow-id="otpSignInEmail" locales="en,fr"></descope-wc>`;
 
       await waitFor(() => screen.getByShadowText('It works!'), {
         timeout: WAIT_TIMEOUT,
@@ -584,6 +584,137 @@ describe('web-component', () => {
       );
       expect(startMock.mock.calls[0][1].locale).toBe('en');
       expect(screen.getByShadowText('It works!')).toHaveAttribute('lang', 'en');
+    });
+
+    it('should use the language part of a single locales entry', async () => {
+      startMock.mockReturnValue(generateSdkResponse());
+
+      fixtures.configContent = {
+        ...fixtures.configContent,
+        flows: {
+          otpSignInEmail: {
+            targetLocales: ['fr'],
+          },
+        },
+      };
+
+      fixtures.pageContent = '<input id="email"></input><span>It works!</span>';
+
+      document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc project-id="1" flow-id="otpSignInEmail" locales="fr-CA"></descope-wc>`;
+
+      await waitFor(() => screen.getByShadowText('It works!'), {
+        timeout: WAIT_TIMEOUT,
+      });
+
+      const fetchedUrls = fetchMock.mock.calls.map(([url]) => url);
+      expect(fetchedUrls).toContainEqual(
+        expect.stringMatching(
+          new RegExp(`//[^/]+/pages/1/${ASSETS_FOLDER}/0-fr.html$`),
+        ),
+      );
+      expect(startMock.mock.calls[0][1].locale).toBe('fr-ca');
+    });
+
+    it('should prefer locales over locale', async () => {
+      startMock.mockReturnValue(generateSdkResponse());
+
+      fixtures.configContent = {
+        ...fixtures.configContent,
+        flows: {
+          otpSignInEmail: {
+            targetLocales: ['fr', 'de'],
+          },
+        },
+      };
+
+      fixtures.pageContent = '<input id="email"></input><span>It works!</span>';
+
+      document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc project-id="1" flow-id="otpSignInEmail" locale="de" locales="fr"></descope-wc>`;
+
+      await waitFor(() => screen.getByShadowText('It works!'), {
+        timeout: WAIT_TIMEOUT,
+      });
+
+      const fetchedUrls = fetchMock.mock.calls.map(([url]) => url);
+      expect(fetchedUrls).toContainEqual(
+        expect.stringMatching(
+          new RegExp(`//[^/]+/pages/1/${ASSETS_FOLDER}/0-fr.html$`),
+        ),
+      );
+      expect(fetchedUrls).not.toContainEqual(
+        expect.stringMatching(/0-de\.html$/),
+      );
+      expect(startMock.mock.calls[0][1].locale).toBe('fr');
+    });
+
+    it('should keep a comma-separated locale as one locale', async () => {
+      startMock.mockReturnValue(generateSdkResponse());
+
+      fixtures.configContent = {
+        ...fixtures.configContent,
+        flows: {
+          otpSignInEmail: {
+            targetLocales: ['fr', 'en'],
+          },
+        },
+      };
+
+      fixtures.pageContent = '<input id="email"></input><span>It works!</span>';
+
+      document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc project-id="1" flow-id="otpSignInEmail" locale="fr,en"></descope-wc>`;
+
+      await waitFor(() => screen.getByShadowText('It works!'), {
+        timeout: WAIT_TIMEOUT,
+      });
+
+      const fetchedUrls = fetchMock.mock.calls.map(([url]) => url);
+      expect(fetchedUrls).toContainEqual(
+        expect.stringMatching(
+          new RegExp(`//[^/]+/pages/1/${ASSETS_FOLDER}/0.html$`),
+        ),
+      );
+      expect(fetchedUrls).not.toContainEqual(
+        expect.stringMatching(/0-[a-z-,]+\.html$/),
+      );
+      expect(startMock.mock.calls[0][1].locale).toBe('fr,en');
+    });
+
+    it('should restart the flow with the new locale when locales changes', async () => {
+      startMock.mockReturnValue(generateSdkResponse());
+
+      fixtures.configContent = {
+        ...fixtures.configContent,
+        flows: {
+          otpSignInEmail: {
+            targetLocales: ['fr', 'de'],
+          },
+        },
+      };
+
+      fixtures.pageContent = '<input id="email"></input><span>It works!</span>';
+
+      document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc project-id="1" flow-id="otpSignInEmail" locales="de"></descope-wc>`;
+
+      await waitFor(() => screen.getByShadowText('It works!'), {
+        timeout: WAIT_TIMEOUT,
+      });
+      expect(startMock.mock.calls[0][1].locale).toBe('de');
+
+      document.querySelector('descope-wc').setAttribute('locales', 'fr');
+
+      await waitFor(
+        () => expect(startMock.mock.lastCall[1].locale).toBe('fr'),
+        { timeout: WAIT_TIMEOUT },
+      );
+      await waitFor(
+        () =>
+          expect(fetchMock.mock.calls.map(([url]) => url)).toContainEqual(
+            expect.stringMatching(
+              new RegExp(`//[^/]+/pages/1/${ASSETS_FOLDER}/0-fr.html$`),
+            ),
+          ),
+        { timeout: WAIT_TIMEOUT },
+      );
     });
   });
 });

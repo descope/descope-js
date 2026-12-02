@@ -1,9 +1,4 @@
-import {
-  getUserLocale,
-  getUserLocaleCandidates,
-  parseLocales,
-  resolveUserLocale,
-} from './locale';
+import { getUserLocale, parseLocales, resolveUserLocale } from './locale';
 
 const setNavigatorLanguage = (value: string) => {
   Object.defineProperty(navigator, 'language', {
@@ -56,28 +51,12 @@ describe('parseLocales', () => {
   });
 });
 
-describe('getUserLocale with a locale list', () => {
-  it('uses the first entry', () => {
+describe('getUserLocale with a comma-separated value', () => {
+  it('keeps it as one locale, as before locales was added', () => {
     expect(getUserLocale('fr-CA,en')).toEqual({
-      locale: 'fr-ca',
-      fallback: 'fr-ca',
+      locale: 'fr-ca,en',
+      fallback: 'fr-ca,en',
     });
-  });
-});
-
-describe('getUserLocaleCandidates', () => {
-  it('returns every explicit entry without splitting the language part', () => {
-    expect(getUserLocaleCandidates('fr-CA,en')).toEqual(['fr-ca', 'en']);
-  });
-
-  it('falls back to navigator.language and its language part', () => {
-    setNavigatorLanguage('en-US');
-    expect(getUserLocaleCandidates('')).toEqual(['en-us', 'en']);
-  });
-
-  it('is empty when there is no locale and no navigator.language', () => {
-    setNavigatorLanguage('');
-    expect(getUserLocaleCandidates('')).toEqual([]);
   });
 });
 
@@ -89,74 +68,100 @@ describe('resolveUserLocale', () => {
   ) => ({ locale, requestedLocale, available });
 
   it('picks the most preferred available entry (case-insensitive)', () => {
-    expect(resolveUserLocale('fr,de,en', ['EN', 'De'])).toEqual(
+    expect(resolveUserLocale('', 'fr,de,en', ['EN', 'De'])).toEqual(
       resolved('de', true),
     );
   });
 
   it('follows the preference order, not the available order', () => {
-    expect(resolveUserLocale('en,fr', ['fr', 'en'])).toEqual(
+    expect(resolveUserLocale('', 'en,fr', ['fr', 'en'])).toEqual(
       resolved('en', true),
     );
   });
 
   it('tries the language part of a list entry before moving to the next entry', () => {
-    expect(resolveUserLocale('fr-CA,en', ['fr', 'en'])).toEqual(
+    expect(resolveUserLocale('', 'fr-CA,en', ['fr', 'en'])).toEqual(
       resolved('fr', true, 'fr-ca'),
     );
-    expect(resolveUserLocale('de-AT fr', ['fr', 'de'])).toEqual(
+    expect(resolveUserLocale('', 'de-AT fr', ['fr', 'de'])).toEqual(
       resolved('de', true, 'de-at'),
     );
-    expect(resolveUserLocale('pt-BR,fr-CA', ['fr'])).toEqual(
+    expect(resolveUserLocale('', 'pt-BR,fr-CA', ['fr'])).toEqual(
       resolved('fr', true, 'fr-ca'),
     );
   });
 
   it('prefers an exact match of an entry over its language part', () => {
-    expect(resolveUserLocale('fr-CA,en', ['fr', 'fr-ca'])).toEqual(
+    expect(resolveUserLocale('', 'fr-CA,en', ['fr', 'fr-ca'])).toEqual(
       resolved('fr-ca', true),
     );
   });
 
-  it('does not split the language part of a single explicit locale', () => {
-    expect(resolveUserLocale('fr-CA', ['fr', 'en'])).toEqual(
+  it('tries the language part of a single locales entry', () => {
+    expect(resolveUserLocale('', 'fr-CA', ['fr', 'en'])).toEqual(
+      resolved('fr', true, 'fr-ca'),
+    );
+  });
+
+  it('prefers locales over locale', () => {
+    expect(resolveUserLocale('de', 'fr-CA', ['fr', 'de'])).toEqual(
+      resolved('fr', true, 'fr-ca'),
+    );
+  });
+
+  it('does not split the language part of the locale', () => {
+    expect(resolveUserLocale('fr-CA', '', ['fr', 'en'])).toEqual(
       resolved('fr-ca', false),
     );
   });
 
+  it('keeps a comma-separated locale as one locale', () => {
+    expect(resolveUserLocale('fr-CA,en', '', ['fr', 'en'])).toEqual(
+      resolved('fr-ca,en', false),
+    );
+  });
+
+  it('matches the locale exactly', () => {
+    expect(resolveUserLocale('fr', '', ['fr', 'en'])).toEqual(
+      resolved('fr', true),
+    );
+  });
+
   it('matches the source language (en), which is not a target locale, as unavailable', () => {
-    expect(resolveUserLocale('en,fr', ['fr'])).toEqual(resolved('en', false));
-    expect(resolveUserLocale('de,en-US,fr', ['fr'])).toEqual(
+    expect(resolveUserLocale('', 'en,fr', ['fr'])).toEqual(
+      resolved('en', false),
+    );
+    expect(resolveUserLocale('', 'de,en-US,fr', ['fr'])).toEqual(
       resolved('en-us', false),
     );
   });
 
   it('matches the source language like any target locale when it has a translation', () => {
-    expect(resolveUserLocale('en,fr', ['fr', 'en'])).toEqual(
+    expect(resolveUserLocale('', 'en,fr', ['fr', 'en'])).toEqual(
       resolved('en', true),
     );
-    expect(resolveUserLocale('en-US,fr', ['fr', 'en'])).toEqual(
+    expect(resolveUserLocale('', 'en-US,fr', ['fr', 'en'])).toEqual(
       resolved('en', true, 'en-us'),
     );
   });
 
   it('returns the most preferred entry as unavailable when none is available', () => {
-    expect(resolveUserLocale('pt-BR,it', ['de'])).toEqual(
+    expect(resolveUserLocale('', 'pt-BR,it', ['de'])).toEqual(
       resolved('pt-br', false),
     );
-    expect(resolveUserLocale('pt-BR,it', undefined)).toEqual(
+    expect(resolveUserLocale('', 'pt-BR,it', undefined)).toEqual(
       resolved('pt-br', false),
     );
   });
 
   it('matches navigator.language, then its language part', () => {
     setNavigatorLanguage('en-US');
-    expect(resolveUserLocale('', ['en'])).toEqual(resolved('en', true));
-    expect(resolveUserLocale('', ['de'])).toEqual(resolved('en-us', false));
+    expect(resolveUserLocale('', '', ['en'])).toEqual(resolved('en', true));
+    expect(resolveUserLocale('', '', ['de'])).toEqual(resolved('en-us', false));
   });
 
   it('returns an empty unavailable locale when there is nothing to resolve', () => {
     setNavigatorLanguage('');
-    expect(resolveUserLocale('', ['en'])).toEqual(resolved('', false));
+    expect(resolveUserLocale('', '', ['en'])).toEqual(resolved('', false));
   });
 });

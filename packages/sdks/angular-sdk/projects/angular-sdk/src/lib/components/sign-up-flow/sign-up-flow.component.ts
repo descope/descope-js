@@ -19,6 +19,7 @@ export class SignUpFlowComponent {
   projectId: string;
 
   @Input() locale: string;
+  @Input() locales: string;
   @Input() theme: 'light' | 'dark' | 'os';
   @Input() tenant: string;
   @Input() telemetryKey: string;

@@ -804,6 +804,7 @@ class DescopeWc extends BaseDescopeWc {
       redirectAuthBackupCallbackUri,
       redirectAuthInitiator,
       locale,
+      locales,
       samlIdpResponseUrl,
       samlIdpResponseSamlResponse,
       samlIdpResponseRelayState,
@@ -841,14 +842,15 @@ class DescopeWc extends BaseDescopeWc {
     const flowConfig = await this.getFlowConfig();
     this.#syncValidationTracking(flowConfig, executionId, isChanged);
     const projectConfig = await this.getProjectConfig();
-    // resolve the provided locale (a single locale or a preference list), otherwise the browser locale, against the flow target locales
+    // resolve the locales preference list, otherwise the provided locale or the browser locale, against the flow target locales
     const resolvedLocale = resolveUserLocale(
       locale,
+      locales,
       await this.getTargetLocales(),
     );
-    // the locale reported to the server and to the screen: the entry picked from the provided locale preference list,
-    // otherwise the full browser locale (both keep their region even when only their language part is a target locale)
-    const userLocale = parseLocales(locale).length
+    // the locale reported to the server and to the screen: the entry picked from the locales preference list,
+    // otherwise the provided locale or the full browser locale (all keep their region even when only their language part is a target locale)
+    const userLocale = parseLocales(locales).length
       ? resolvedLocale.requestedLocale
       : getUserLocale(locale).locale;
     const flowVersions = Object.entries(projectConfig.flows || {}).reduce(

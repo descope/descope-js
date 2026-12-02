@@ -42,7 +42,6 @@ type WidgetProps = {
   // If theme is not provided - the OS theme will be used
   theme?: ThemeOptions;
   // If locale is not provided - the browser's locale will be used
-  // It can also be a comma-separated preference list (e.g. 'fr-CA,fr,en'), the first translated locale will be used
   locale?: string;
   debug?: boolean;
   styleId?: string;
@@ -148,8 +147,10 @@ export type DescopeProps = {
   // If theme is not provided - the OS theme will be used
   theme?: ThemeOptions;
   // If locale is not provided - the browser's locale will be used
-  // It can also be a comma-separated preference list (e.g. 'fr-CA,fr,en'), the first translated locale will be used
   locale?: string;
+  // A preference list of locales (e.g. 'fr-CA,fr,en' or 'fr-CA fr en'), used instead of locale when provided.
+  // The first locale the flow is translated to is used, and an entry like 'fr-CA' also matches 'fr'
+  locales?: string;
   nonce?: string;
   autoFocus?: AutoFocusOptions;
   validateOnBlur?: boolean;
