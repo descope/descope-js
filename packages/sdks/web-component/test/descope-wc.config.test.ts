@@ -129,6 +129,94 @@ describe('web-component config', () => {
     );
   });
 
+  describe('segment anonymous id before flow start', () => {
+    const clearCookie = () => {
+      document.cookie =
+        'ajs_anonymous_id=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+    };
+    let mintedAtStart: boolean | undefined;
+    let minted: boolean;
+
+    // stands in for analytics.js, which creates the cookie a while after loading
+    const mockSegmentScript = (mintAfterMs?: number) =>
+      jest.fn((_initArgs, _inputs, onTokenReady) => {
+        onTokenReady(null);
+        if (mintAfterMs !== undefined) {
+          setTimeout(() => {
+            minted = true;
+            document.cookie = 'ajs_anonymous_id=minted-id';
+          }, mintAfterMs);
+        }
+        return { id: 'segment' };
+      });
+
+    const mountFlow = async (sdkScripts: any[], startScreenId?: string) => {
+      fixtures.configContent = {
+        flows: { 'sign-in': { sdkScripts, startScreenId } },
+      };
+      document.body.innerHTML = `<descope-wc flow-id="sign-in" project-id="1"></descope-wc>`;
+      await waitFor(() => screen.getByShadowText('hey'), {
+        timeout: WAIT_TIMEOUT,
+      });
+    };
+
+    const segment = (initArgs: Record<string, any>) => [
+      { id: 'segment', initArgs },
+    ];
+
+    beforeEach(() => {
+      clearCookie();
+      minted = false;
+      mintedAtStart = undefined;
+      startMock.mockImplementationOnce(() => {
+        mintedAtStart = minted;
+        return generateSdkResponse();
+      });
+      fixtures.pageContent = '<div>hey</div>';
+    });
+
+    afterEach(() => {
+      clearCookie();
+      delete (window as any).descope;
+    });
+
+    it('waits for the ajs_anonymous_id cookie before an action-first start', async () => {
+      (window as any).descope = { segment: mockSegmentScript(300) };
+
+      await mountFlow(segment({ browserAnalytics: true, publicWriteKey: 'k' }));
+
+      expect(mintedAtStart).toBe(true);
+    });
+
+    it('starts without the cookie when it does not appear in time', async () => {
+      (window as any).descope = { segment: mockSegmentScript() };
+
+      await mountFlow(segment({ browserAnalytics: true, publicWriteKey: 'k' }));
+
+      expect(startMock).toHaveBeenCalled();
+      expect(document.cookie).not.toContain('ajs_anonymous_id');
+    });
+
+    it('does not wait when the visitor already has the cookie', async () => {
+      document.cookie = 'ajs_anonymous_id=existing-id';
+      (window as any).descope = { segment: mockSegmentScript(300) };
+
+      await mountFlow(segment({ browserAnalytics: true, publicWriteKey: 'k' }));
+
+      expect(mintedAtStart).toBe(false);
+    });
+
+    it('does not wait when browser analytics is off', async () => {
+      (window as any).descope = { segment: mockSegmentScript(300) };
+
+      await mountFlow(
+        segment({ browserAnalytics: false, publicWriteKey: 'k' }),
+      );
+
+      expect(mintedAtStart).toBe(false);
+    });
+  });
+
   // Client-side validation tracking is per flow and off unless config.json says
   // otherwise. These drive the component's own submit path, so they cover the
   // wiring from config.json through to what actually goes on the wire.

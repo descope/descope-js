@@ -33,6 +33,7 @@ import { EXCLUDED_STATE_KEYS } from '../constants/customScreens';
 import { isHiddenByCondition } from './realtime-conditions/applier';
 import {
   AutoFocusOptions,
+  ClientScript,
   ComponentsConfig,
   CustomScreenData,
   CustomScreenState,
@@ -1181,4 +1182,33 @@ export const openCenteredPopup = (
   popup.focus();
 
   return popup;
+};
+
+const SEGMENT_ANONYMOUS_ID_COOKIE = 'ajs_anonymous_id';
+const SEGMENT_ANONYMOUS_ID_WAIT_MS = 1000;
+const SEGMENT_ANONYMOUS_ID_POLL_MS = 50;
+
+const hasSegmentAnonymousId = () =>
+  document.cookie
+    .split('; ')
+    .some((c) => c.startsWith(`${SEGMENT_ANONYMOUS_ID_COOKIE}=`));
+
+// Segment Auto Audit reads the ajs_anonymous_id cookie that analytics.js creates after it
+// loads, so a new visitor's first request waits briefly for it, like the fingerprint gate.
+// ponytail: polls, since cookies have no change event in every browser
+export const waitForSegmentAnonymousId = async (scripts: ClientScript[]) => {
+  const segment = scripts.find((script) => script.id === 'segment');
+  if (
+    !segment?.initArgs?.browserAnalytics ||
+    !segment.initArgs.publicWriteKey
+  ) {
+    return;
+  }
+  const deadline = Date.now() + SEGMENT_ANONYMOUS_ID_WAIT_MS;
+  while (!hasSegmentAnonymousId() && Date.now() < deadline) {
+    // eslint-disable-next-line no-await-in-loop
+    await new Promise((resolve) => {
+      setTimeout(resolve, SEGMENT_ANONYMOUS_ID_POLL_MS);
+    });
+  }
 };
