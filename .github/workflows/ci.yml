@@ -29,7 +29,7 @@ jobs:
       - name: Use Latest Corepack
         run: |
           echo "Before: corepack version => $(corepack --version || echo 'not installed')"
-          npm install -g corepack@latest
+          npm install -g corepack@0.36.0
           echo "After : corepack version => $(corepack --version)"
           corepack enable
           pnpm --version
