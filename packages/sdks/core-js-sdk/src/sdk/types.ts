@@ -1,5 +1,6 @@
 type DeviceInfo = {
   webAuthnSupport?: boolean;
+  walletSupport?: boolean;
 };
 
 type LastAuth = {
@@ -228,6 +229,27 @@ export type WebAuthnStartResponse = {
   create: boolean;
 };
 
+/** A data element to request from a wallet document, as its namespace and element identifier */
+export type WalletRequestedClaim = {
+  path: string[];
+  intentToRetain?: boolean;
+};
+
+/** Wallet start response */
+export type WalletStartResponse = {
+  transactionId: string;
+  requests: { protocol: string; data: Record<string, any> }[];
+};
+
+/** Wallet finish response, walletId is only set when enrolling */
+export type WalletFinishResponse = {
+  walletId?: string;
+  docType: string;
+  jurisdiction: string;
+  claims: Record<string, any>;
+  missing?: { path: string[] }[];
+};
+
 /** Enchanted link response */
 export type EnchantedLinkResponse = {
   /** Pending reference URL to poll while waiting for user to click magic link */
@@ -328,6 +350,7 @@ export enum FlowStatus {
  *  - poll - next action is poll for next after timeout
  *  - redirect - next action is to redirect (redirection details in 'redirect' attribute)
  *  - webauthnCreate/webauthnGet - next action is to prompt webauthn (details in 'webauthn' attribute)
+ *  - walletGet - next action is to request an ID from a digital wallet (details in 'wallet' attribute)
  *  - nativeBridge - the next action needs to be sent via the native bridge to the native layer
  *  - none - no next action
  */
@@ -337,6 +360,7 @@ export type FlowAction =
   | 'redirect'
   | 'webauthnCreate'
   | 'webauthnGet'
+  | 'walletGet'
   | 'nativeBridge'
   | 'none';
 
@@ -387,9 +411,16 @@ export type FlowResponse = {
     options: string;
     create: boolean;
   };
+  // digital credentials request - if action is 'walletGet'
+  wallet?: WalletStartResponse;
   // set if the action is 'nativeBridge'
   nativeResponse?: {
-    type: 'oauthNative' | 'oauthWeb' | 'webauthnGet' | 'webauthnCreate';
+    type:
+      | 'oauthNative'
+      | 'oauthWeb'
+      | 'webauthnGet'
+      | 'webauthnCreate'
+      | 'walletGet';
     payload: Record<string, any>;
   };
   // an error that occurred during flow execution, used for debugging / integrating
