@@ -143,7 +143,7 @@ function isWalletSupported(): boolean {
 }
 
 // In an app only the native SDK's flag counts, since an SDK too old to set it can't handle walletGet
-export function isFlowWalletSupported(): boolean {
+function isFlowWalletSupported(): boolean {
   if (isDescopeBridge()) {
     return (window as any).descopeBridge?.hostInfo?.wallet === true;
   }
@@ -193,5 +193,7 @@ async function getWalletPresentation(
     };
   }
 }
+
+export { isFlowWalletSupported };
 
 export default withCoreFns(createWallet);
