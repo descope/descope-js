@@ -26,13 +26,9 @@ jobs:
           # ref: main
           fetch-depth: 0
 
-      - name: Use Latest Corepack
-        run: |
-          echo "Before: corepack version => $(corepack --version || echo 'not installed')"
-          npm install -g corepack@0.36.0
-          echo "After : corepack version => $(corepack --version)"
-          corepack enable
-          pnpm --version
+      # pnpm version comes from packageManager in package.json; it runs on the Node set up below
+      - name: Setup pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
 
       - name: Setup Node.js (default from package.json)
         if: matrix.node-version == 'default'
