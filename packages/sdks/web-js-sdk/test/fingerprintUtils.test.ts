@@ -1,4 +1,4 @@
-import { load } from '@fingerprintjs/fingerprintjs-pro';
+import { start } from '@fingerprint/agent';
 import { mockFingerprint } from './mocks';
 import {
   FP_STORAGE_KEY,
@@ -11,10 +11,10 @@ import {
   getFingerprintData,
 } from '../src/enhancers/withFingerprint/helpers';
 
-jest.mock('@fingerprintjs/fingerprintjs-pro', () => ({
-  load: jest.fn().mockReturnValue({
+jest.mock('@fingerprint/agent', () => ({
+  start: jest.fn().mockReturnValue({
     get: jest.fn().mockImplementation(async (data) => {
-      return { ...data, requestId: 'remote-request-id' };
+      return { ...data, event_id: 'remote-request-id' };
     }),
   }),
 }));
@@ -36,7 +36,7 @@ describe('fingerprintUtils', () => {
 
     await ensureFingerprintIds('123');
 
-    expect(load).not.toBeCalled();
+    expect(start).not.toBeCalled();
 
     // ensure FP data
     const requestId = getFingerprintData()[VISITOR_REQUEST_ID_PARAM];
@@ -56,7 +56,7 @@ describe('fingerprintUtils', () => {
 
     await ensureFingerprintIds('123');
 
-    expect(load).toBeCalled();
+    expect(start).toBeCalled();
     // ensure FP data
     const requestId = getFingerprintData()[VISITOR_REQUEST_ID_PARAM];
     expect(requestId).toEqual('remote-request-id');
@@ -69,12 +69,24 @@ describe('fingerprintUtils', () => {
 
     await ensureFingerprintIds('123');
 
-    expect(load).toBeCalled();
+    expect(start).toBeCalled();
     // ensure FP data
     const requestId = getFingerprintData()[VISITOR_REQUEST_ID_PARAM];
     expect(requestId).toEqual('remote-request-id');
     const sessionId = getFingerprintData()[VISITOR_SESSION_ID_PARAM];
     expect(sessionId).toBeTruthy();
+  });
+
+  it('should point the agent at the Descope proxy worker route', async () => {
+    localStorage.removeItem(FP_STORAGE_KEY);
+    (start as jest.Mock).mockClear();
+
+    await ensureFingerprintIds('123', 'https://api.example.com');
+
+    expect(start).toBeCalledWith({
+      apiKey: '123',
+      endpoints: 'https://api.example.com/fXj8gt3x8VulJBna/',
+    });
   });
 
   it('should return fingerprint even if expired', async () => {
