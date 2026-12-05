@@ -1,4 +1,8 @@
-import { getUserLocale } from '@descope/sdk-helpers';
+import {
+  getUserLocale,
+  parseLocales,
+  resolveUserLocale,
+} from '@descope/sdk-helpers';
 import {
   clearFingerprintData,
   ensureFingerprintIds,
@@ -626,19 +630,6 @@ class DescopeWc extends BaseDescopeWc {
     );
   }
 
-  async getHtmlFilenameWithLocale(locale: string, screenId: string) {
-    let filenameWithLocale: string;
-    const userLocale = getUserLocale(locale); // use provided locals, otherwise use browser locale
-    const targetLocales = await this.getTargetLocales();
-
-    if (targetLocales.includes(userLocale.locale)) {
-      filenameWithLocale = `${screenId}-${userLocale.locale}.html`;
-    } else if (targetLocales.includes(userLocale.fallback)) {
-      filenameWithLocale = `${screenId}-${userLocale.fallback}.html`;
-    }
-    return filenameWithLocale;
-  }
-
   async getPageContent(htmlFilename: string, htmlLocaleFilename: string) {
     if (htmlLocaleFilename) {
       // try first locale url, if can't get for some reason, fallback to the original html url (the one without locale)
@@ -843,6 +834,7 @@ class DescopeWc extends BaseDescopeWc {
       redirectAuthBackupCallbackUri,
       redirectAuthInitiator,
       locale,
+      locales,
       samlIdpResponseUrl,
       samlIdpResponseSamlResponse,
       samlIdpResponseRelayState,
@@ -880,6 +872,17 @@ class DescopeWc extends BaseDescopeWc {
     const flowConfig = await this.getFlowConfig();
     this.#syncValidationTracking(flowConfig, executionId, isChanged);
     const projectConfig = await this.getProjectConfig();
+    // resolve the locales preference list, otherwise the provided locale or the browser locale, against the flow target locales
+    const resolvedLocale = resolveUserLocale(
+      locale,
+      locales,
+      await this.getTargetLocales(),
+    );
+    // the locale reported to the server and to the screen: the entry picked from the locales preference list,
+    // otherwise the provided locale or the full browser locale (all keep their region even when only their language part is a target locale)
+    const userLocale = parseLocales(locales).length
+      ? resolvedLocale.requestedLocale
+      : getUserLocale(locale).locale;
     const flowVersions = Object.entries(projectConfig.flows || {}).reduce(
       // pass also current versions for all flows, it may be used as a part of the current flow
       (acc, [key, value]) => {
@@ -977,7 +980,7 @@ class DescopeWc extends BaseDescopeWc {
             lastAuth: getLastAuth(loginId, this.loggerWrapper),
             preview: this.preview,
             abTestingKey,
-            locale: getUserLocale(locale).locale,
+            locale: userLocale,
             nativeOptions,
             outboundAppId,
             outboundAppScopes,
@@ -1313,10 +1316,9 @@ class DescopeWc extends BaseDescopeWc {
     const readyScreenId = startScreenId || screenId;
 
     // get the right filename according to the user locale and flow target locales
-    const filenameWithLocale: string = await this.getHtmlFilenameWithLocale(
-      locale,
-      readyScreenId,
-    );
+    const filenameWithLocale = resolvedLocale.available
+      ? `${readyScreenId}-${resolvedLocale.locale}.html`
+      : undefined;
 
     const {
       oidcLoginHint,
@@ -1355,7 +1357,7 @@ class DescopeWc extends BaseDescopeWc {
       oidcErrorRedirectUri,
       oidcResource,
       action,
-      locale: getUserLocale(locale).locale,
+      locale: userLocale,
     };
 
     const lastAuth = getLastAuth(loginId, this.loggerWrapper);
@@ -1379,7 +1381,7 @@ class DescopeWc extends BaseDescopeWc {
             abTestingKey,
             client: this.client,
             ...(redirectUrl && { redirectUrl }),
-            locale: getUserLocale(locale).locale,
+            locale: userLocale,
             nativeOptions,
             outboundAppId,
             outboundAppScopes,

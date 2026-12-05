@@ -7,7 +7,7 @@ import { createSingletonMixin, getUserLocale } from '@descope/sdk-helpers';
  *    theme/styleId), so callers can pass it straight to setAttribute without emitting "undefined".
  *  - `localeCandidates` returns the lowercased locales to try, most-specific first: the resolved
  *    locale and then its language-only fallback (e.g. 'en-us' then 'en'), matching the
- *    web-component's getHtmlFilenameWithLocale probe order. Falls back to navigator.language.
+ *    order of getUserLocale (also used by the web-component). Falls back to navigator.language.
  *  - `firstAvailableLocale(availableLocales)` returns the most-specific candidate that the consumer
  *    actually publishes (e.g. a widget's config.json targetLocales), or '' when none match.
  */
