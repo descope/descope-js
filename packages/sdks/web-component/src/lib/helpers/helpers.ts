@@ -1188,10 +1188,20 @@ const SEGMENT_ANONYMOUS_ID_COOKIE = 'ajs_anonymous_id';
 const SEGMENT_ANONYMOUS_ID_WAIT_MS = 1000;
 const SEGMENT_ANONYMOUS_ID_POLL_MS = 50;
 
-const hasSegmentAnonymousId = () =>
+const hasSegmentAnonymousIdCookie = () =>
   document.cookie
     .split('; ')
     .some((c) => c.startsWith(`${SEGMENT_ANONYMOUS_ID_COOKIE}=`));
+
+// the flow script only mints an id when none is kept, so a stored id means no cookie is coming
+const hasStoredSegmentAnonymousId = () => {
+  try {
+    return !!localStorage.getItem(SEGMENT_ANONYMOUS_ID_COOKIE);
+  } catch {
+    // storage blocked, so the cookie is not coming either
+    return true;
+  }
+};
 
 // Segment Auto Audit reads the ajs_anonymous_id cookie that analytics.js creates after it
 // loads, so a new visitor's first request waits briefly for it, like the fingerprint gate.
@@ -1200,12 +1210,18 @@ export const waitForSegmentAnonymousId = async (scripts: ClientScript[]) => {
   const segment = scripts.find((script) => script.id === 'segment');
   if (
     !segment?.initArgs?.browserAnalytics ||
-    !segment.initArgs.publicWriteKey
+    !segment.initArgs.publicWriteKey ||
+    hasStoredSegmentAnonymousId()
   ) {
     return;
   }
   const deadline = Date.now() + SEGMENT_ANONYMOUS_ID_WAIT_MS;
-  while (!hasSegmentAnonymousId() && Date.now() < deadline) {
+  // analytics.js mints the cookie before it reports initialized, so after that it is not coming
+  while (
+    !hasSegmentAnonymousIdCookie() &&
+    !(window as any).analytics?.initialized &&
+    Date.now() < deadline
+  ) {
     // eslint-disable-next-line no-await-in-loop
     await new Promise((resolve) => {
       setTimeout(resolve, SEGMENT_ANONYMOUS_ID_POLL_MS);

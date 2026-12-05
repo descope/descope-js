@@ -136,16 +136,29 @@ describe('web-component config', () => {
     };
     let mintedAtStart: boolean | undefined;
     let minted: boolean;
+    let timers: ReturnType<typeof setTimeout>[];
 
-    // stands in for analytics.js, which creates the cookie a while after loading
-    const mockSegmentScript = (mintAfterMs?: number) =>
+    // stands in for analytics.js, which initializes and creates the cookie a while after loading
+    const mockSegmentScript = (
+      mintAfterMs?: number,
+      initializeAfterMs?: number,
+    ) =>
       jest.fn((_initArgs, _inputs, onTokenReady) => {
         onTokenReady(null);
+        if (initializeAfterMs !== undefined) {
+          timers.push(
+            setTimeout(() => {
+              (window as any).analytics = { initialized: true };
+            }, initializeAfterMs),
+          );
+        }
         if (mintAfterMs !== undefined) {
-          setTimeout(() => {
-            minted = true;
-            document.cookie = 'ajs_anonymous_id=minted-id';
-          }, mintAfterMs);
+          timers.push(
+            setTimeout(() => {
+              minted = true;
+              document.cookie = 'ajs_anonymous_id=minted-id';
+            }, mintAfterMs),
+          );
         }
         return { id: 'segment' };
       });
@@ -168,6 +181,7 @@ describe('web-component config', () => {
       clearCookie();
       minted = false;
       mintedAtStart = undefined;
+      timers = [];
       startMock.mockImplementationOnce(() => {
         mintedAtStart = minted;
         return generateSdkResponse();
@@ -176,8 +190,11 @@ describe('web-component config', () => {
     });
 
     afterEach(() => {
+      timers.forEach(clearTimeout);
       clearCookie();
+      localStorage.removeItem('ajs_anonymous_id');
       delete (window as any).descope;
+      delete (window as any).analytics;
     });
 
     it('waits for the ajs_anonymous_id cookie before an action-first start', async () => {
@@ -200,6 +217,24 @@ describe('web-component config', () => {
     it('does not wait when the visitor already has the cookie', async () => {
       document.cookie = 'ajs_anonymous_id=existing-id';
       (window as any).descope = { segment: mockSegmentScript(300) };
+
+      await mountFlow(segment({ browserAnalytics: true, publicWriteKey: 'k' }));
+
+      expect(mintedAtStart).toBe(false);
+    });
+
+    it('does not wait when the visitor has an id in local storage', async () => {
+      localStorage.setItem('ajs_anonymous_id', '"existing-id"');
+      (window as any).descope = { segment: mockSegmentScript(300) };
+
+      await mountFlow(segment({ browserAnalytics: true, publicWriteKey: 'k' }));
+
+      expect(mintedAtStart).toBe(false);
+    });
+
+    it('stops waiting once analytics.js initialized without the cookie', async () => {
+      // the cookie only shows up after analytics.js initialized, so it is not coming from this load
+      (window as any).descope = { segment: mockSegmentScript(600, 100) };
 
       await mountFlow(segment({ browserAnalytics: true, publicWriteKey: 'k' }));
 
