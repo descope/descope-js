@@ -86,6 +86,6 @@
     "@descope/escape-markdown": "workspace:*"
   },
   "overrides": {
-    "terser": "5.37.0"
+    "terser": "5.51.3"
   }
 }
