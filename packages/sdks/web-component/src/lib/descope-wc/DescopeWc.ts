@@ -52,6 +52,7 @@ import {
   transformStepStateForCustomScreen,
   updateScreenFromScreenState,
   updateTemplateFromScreenState,
+  waitForSegmentAnonymousId,
   withMemCache,
 } from '../helpers';
 import { getABTestingKey } from '../helpers/abTestingKey';
@@ -966,6 +967,7 @@ class DescopeWc extends BaseDescopeWc {
 
       // As an optimization - we want to show the first screen if it is possible
       if (!showFirstScreenOnExecutionInit(startScreenId, ssoQueryParams)) {
+        await waitForSegmentAnonymousId(clientScripts);
         const sdkResp = await this.sdk.flow.start(
           flowId,
           {
