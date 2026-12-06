@@ -4,41 +4,29 @@ on:
   push:
     branches:
       - main
+  # Recovery only: publishes every version in main that is not on npm yet, e.g. after
+  # a failed publish job. It cannot cut a release.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 env:
   NX_CLOUD_ACCESS_TOKEN: ${{ secrets.NX_CLOUD_ACCESS_TOKEN }}
 
 jobs:
-  # contains() ignores case and reads the whole message, so a PR description that
-  # says "release" used to publish. Require the uppercase word at the end of the title.
-  gate:
-    name: Check release marker
-    if: contains(github.event.head_commit.message, 'RELEASE')
+  # Keeps the release PR up to date. Merging that PR is the only thing that publishes.
+  release-please:
+    name: Release Please
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
-    permissions: {}
     outputs:
-      release: ${{ steps.check.outputs.release }}
-    steps:
-      - id: check
-        env:
-          MESSAGE: ${{ github.event.head_commit.message }}
-        run: |
-          title="${MESSAGE%%$'\n'*}"
-          # the marker must close the title: "... RELEASE" or "... RELEASE (#123)"
-          re='[[:space:]]RELEASE( \(#[0-9]+\))?$'
-          if [[ "$title" =~ $re ]]; then
-            echo "release=true" >> "$GITHUB_OUTPUT"
-          fi
-
-  release-build:
-    name: Release - Build & Version
-    needs: gate
-    if: needs.gate.outputs.release == 'true'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    outputs:
-      sha: ${{ steps.push.outputs.sha }}
+      releases_created: ${{ steps.release.outputs.releases_created }}
+      paths_released: ${{ steps.release.outputs.paths_released }}
     steps:
       - name: Get token
         id: get_token
@@ -46,41 +34,20 @@ jobs:
         with:
           private_key: ${{ secrets.RELEASE_APP_PEM }}
           app_id: ${{ secrets.RELEASE_APP_ID }}
-      - name: Checkout code
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        id: release
         with:
-          fetch-depth: 0
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
           token: ${{ steps.get_token.outputs.token }}
-          ref: ${{ github.ref }}
-      - run: |
-          git config user.name github-actions
-          git config user.email github-actions@github.com
-      # pnpm version comes from packageManager in package.json; it runs on the Node set up below
-      - name: Setup pnpm
-        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
-      - name: Setup Node
-        uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
-        with:
-          cache: 'pnpm'
-          node-version-file: package.json
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile --ignore-scripts
-      - name: Build & Version
-        run: npm run version:ci
-        env:
-          GITHUB_TOKEN: ${{ steps.get_token.outputs.token }}
-      - name: Push versions, changelog and tags
-        id: push
-        run: |
-          git push --atomic origin main $(git tag -l)
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-        env:
-          GITHUB_TOKEN: ${{ steps.get_token.outputs.token }}
 
   release-publish:
     name: Release - Publish to npm
-    needs: release-build
-    if: needs.release-build.result == 'success'
+    needs: release-please
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      (needs.release-please.outputs.releases_created == 'true' ||
+      github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -89,8 +56,8 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          fetch-depth: 0
-          ref: ${{ needs.release-build.outputs.sha }}
+          persist-credentials: false
+      # pnpm version comes from packageManager in package.json; it runs on the Node set up below
       - name: Setup pnpm
         uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
       - name: Setup Node
@@ -103,19 +70,34 @@ jobs:
         run: npm install -g npm@^11.5.1 --ignore-scripts
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
+      # A release builds, verifies and publishes only the paths release-please released.
+      # A manual run has no release list, so it builds and verifies everything.
+      - name: Resolve packages
+        env:
+          PATHS_RELEASED: ${{ needs.release-please.outputs.paths_released }}
+        run: |
+          if [ -n "$PATHS_RELEASED" ] && [ "$PATHS_RELEASED" != '[]' ]; then
+            echo "NX_PROJECTS=$(jq -r 'map(split("/") | last) | join(",")' <<< "$PATHS_RELEASED")" >> "$GITHUB_ENV"
+            echo "PNPM_FILTERS=$(jq -r 'map("--filter=./" + .) | join(" ")' <<< "$PATHS_RELEASED")" >> "$GITHUB_ENV"
+          fi
       - name: Build
-        # affected:ci diffs against the tags release-build just pushed, so build everything here
-        run: pnpm nx run-many --target build --parallel 1
+        run: |
+          if [ -n "$NX_PROJECTS" ]; then
+            pnpm exec nx run-many --target build --projects "$NX_PROJECTS" --parallel 1
+          else
+            pnpm exec nx run-many --target build --parallel 1
+          fi
       - name: Verify build output
-        run: pnpm -r exec node "$GITHUB_WORKSPACE/tools/scripts/verifyPublishable.mjs"
+        run: pnpm -r $PNPM_FILTERS exec node "$GITHUB_WORKSPACE/tools/scripts/verifyPublishable.mjs"
+      # pnpm skips every version that is already on the registry
       - name: Publish to npm
-        run: pnpm -r publish --access=public --no-git-checks --provenance
+        run: pnpm -r $PNPM_FILTERS publish --access=public --no-git-checks --provenance
 
   # Next release runs on every push to main, after the stable release when there is one
   release-next-publish:
     name: Release Next - Publish to npm
     needs: release-publish
-    if: ${{ !cancelled() && (needs.release-publish.result == 'success' || needs.release-publish.result == 'skipped') }}
+    if: ${{ !cancelled() && github.event_name == 'push' && (needs.release-publish.result == 'success' || needs.release-publish.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -145,7 +127,7 @@ jobs:
           SHORT_SHA=$(echo ${{ github.sha }} | cut -c1-8)
           CURRENT_DATE=$(date +'%Y%m%d')
           echo "NEXT_VERSION=0.0.0-next-${SHORT_SHA}-${CURRENT_DATE}" >> $GITHUB_ENV
-      # Resolve the base tag once: release-build pushes new tags while this job runs,
+      # Resolve the base tag once: release-please pushes new tags while this job runs,
       # and build, bump and publish must all see the same affected set.
       - name: Resolve affected projects
         run: |
