@@ -1206,15 +1206,18 @@ const hasStoredSegmentAnonymousId = () => {
 // Segment Auto Audit reads the ajs_anonymous_id cookie that analytics.js creates after it
 // loads, so a new visitor's first request waits briefly for it, like the fingerprint gate.
 // ponytail: polls, since cookies have no change event in every browser
-export const waitForSegmentAnonymousId = async (scripts: ClientScript[]) => {
+// a Segment script that loads analytics.js, and no id yet that would stop it minting one
+export const needsSegmentAnonymousIdWait = (scripts: ClientScript[]) => {
   const segment = scripts.find((script) => script.id === 'segment');
-  if (
-    !segment?.initArgs?.browserAnalytics ||
-    !segment.initArgs.publicWriteKey ||
-    hasStoredSegmentAnonymousId()
-  ) {
-    return;
-  }
+  return (
+    !!segment?.initArgs?.browserAnalytics &&
+    !!segment.initArgs.publicWriteKey &&
+    !hasSegmentAnonymousIdCookie() &&
+    !hasStoredSegmentAnonymousId()
+  );
+};
+
+export const waitForSegmentAnonymousId = async () => {
   const deadline = Date.now() + SEGMENT_ANONYMOUS_ID_WAIT_MS;
   // analytics.js mints the cookie before it reports initialized, so after that it is not coming
   while (
