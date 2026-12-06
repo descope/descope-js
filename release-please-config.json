@@ -1,0 +1,30 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "89efa60b5de5d925aecc60c006878c8309388ac5",
+  "release-type": "node",
+  "include-v-in-tag": false,
+  "tag-separator": "-",
+  "plugins": ["node-workspace"],
+  "packages": {
+    "packages/libs/debug-logs": {},
+    "packages/libs/escape-markdown": {},
+    "packages/libs/sdk-component-drivers": {},
+    "packages/libs/sdk-helpers": {},
+    "packages/libs/sdk-mixins": {},
+    "packages/sdks/angular-sdk": {},
+    "packages/sdks/core-js-sdk": {},
+    "packages/sdks/nextjs-sdk": {},
+    "packages/sdks/react-sdk": {},
+    "packages/sdks/vue-sdk": {},
+    "packages/sdks/web-component": {},
+    "packages/sdks/web-js-sdk": {},
+    "packages/widgets/access-key-management-widget": {},
+    "packages/widgets/applications-portal-widget": {},
+    "packages/widgets/audit-management-widget": {},
+    "packages/widgets/outbound-applications-widget": {},
+    "packages/widgets/role-management-widget": {},
+    "packages/widgets/tenant-profile-widget": {},
+    "packages/widgets/user-management-widget": {},
+    "packages/widgets/user-profile-widget": {}
+  }
+}

@@ -5,36 +5,20 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 env:
   NX_CLOUD_ACCESS_TOKEN: ${{ secrets.NX_CLOUD_ACCESS_TOKEN }}
 
 jobs:
-  # contains() ignores case and reads the whole message, so a PR description that
-  # says "release" used to publish. Require the uppercase word at the end of the title.
-  gate:
-    name: Check release marker
-    if: contains(github.event.head_commit.message, 'RELEASE')
+  # Keeps the release PR up to date. Merging that PR is the only thing that publishes.
+  release-please:
+    name: Release Please
     runs-on: ubuntu-latest
-    permissions: {}
     outputs:
-      release: ${{ steps.check.outputs.release }}
-    steps:
-      - id: check
-        env:
-          MESSAGE: ${{ github.event.head_commit.message }}
-        run: |
-          title="${MESSAGE%%$'\n'*}"
-          # the marker must close the title: "... RELEASE" or "... RELEASE (#123)"
-          re='[[:space:]]RELEASE( \(#[0-9]+\))?$'
-          if [[ "$title" =~ $re ]]; then
-            echo "release=true" >> "$GITHUB_OUTPUT"
-          fi
-
-  release:
-    name: Release
-    needs: gate
-    if: needs.gate.outputs.release == 'true'
-    runs-on: ubuntu-latest
+      releases_created: ${{ steps.release.outputs.releases_created }}
+      paths_released: ${{ steps.release.outputs.paths_released }}
     steps:
       - name: Get token
         id: get_token
@@ -42,16 +26,23 @@ jobs:
         with:
           private_key: ${{ secrets.RELEASE_APP_PEM }}
           app_id: ${{ secrets.RELEASE_APP_ID }}
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+          token: ${{ steps.get_token.outputs.token }}
+
+  publish:
+    name: Publish
+    needs: release-please
+    if: needs.release-please.outputs.releases_created == 'true'
+    runs-on: ubuntu-latest
+    steps:
       - name: Checkout code
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          fetch-depth: 0
-          # persist-credentials: false
-          token: ${{ steps.get_token.outputs.token }}
-          ref: ${{ github.ref }}
-      - run: |
-          git config user.name github-actions
-          git config user.email github-actions@github.com
+          persist-credentials: false
       # pnpm version comes from packageManager in package.json; it runs on the Node set up below
       - name: Setup pnpm
         uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
@@ -63,15 +54,14 @@ jobs:
           registry-url: https://registry.npmjs.org/
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
-      - name: Build
-        run: npm run version:ci
+      - name: Build released packages
         env:
-          GITHUB_TOKEN: ${{ steps.get_token.outputs.token }}
+          PATHS_RELEASED: ${{ needs.release-please.outputs.paths_released }}
+        run: |
+          projects=$(jq -r 'map(split("/") | last) | join(",")' <<< "$PATHS_RELEASED")
+          pnpm exec nx run-many --target build --projects "$projects" --parallel 1
+      # pnpm skips every version that is already on the registry
       - name: Run pnpm publish
         run: pnpm -r publish --access=public --no-git-checks
         env:
           NODE_AUTH_TOKEN: ${{ secrets.CI_NPM_REGISTRY }}
-      - name: Push versions, changelog and tags
-        run: git push --atomic origin main $(git tag -l)
-        env:
-          GITHUB_TOKEN: ${{ steps.get_token.outputs.token }}
