@@ -1,0 +1,87 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "node",
+  "include-v-in-tag": false,
+  "tag-separator": "-",
+  "plugins": ["node-workspace"],
+  "changelog-sections": [
+    {
+      "type": "feat",
+      "section": "Features"
+    },
+    {
+      "type": "fix",
+      "section": "Bug Fixes"
+    },
+    {
+      "type": "perf",
+      "section": "Performance Improvements"
+    },
+    {
+      "type": "revert",
+      "section": "Reverts"
+    },
+    {
+      "type": "chore",
+      "section": "Miscellaneous Chores"
+    },
+    {
+      "type": "refactor",
+      "section": "Code Refactoring"
+    },
+    {
+      "type": "build",
+      "section": "Build System"
+    },
+    {
+      "type": "docs",
+      "section": "Documentation",
+      "hidden": true
+    },
+    {
+      "type": "style",
+      "section": "Styles",
+      "hidden": true
+    },
+    {
+      "type": "test",
+      "section": "Tests",
+      "hidden": true
+    },
+    {
+      "type": "ci",
+      "section": "Continuous Integration",
+      "hidden": true
+    }
+  ],
+  "packages": {
+    "packages/libs/debug-logs": {},
+    "packages/libs/escape-markdown": {},
+    "packages/libs/sdk-component-drivers": {},
+    "packages/libs/sdk-helpers": {},
+    "packages/libs/sdk-mixins": {},
+    "packages/sdks/angular-sdk": {},
+    "packages/sdks/core-js-sdk": {},
+    "packages/sdks/nextjs-sdk": {
+      "exclude-paths": ["packages/sdks/nextjs-sdk/examples"]
+    },
+    "packages/sdks/react-sdk": {
+      "exclude-paths": ["packages/sdks/react-sdk/examples"]
+    },
+    "packages/sdks/vue-sdk": {
+      "exclude-paths": ["packages/sdks/vue-sdk/example"]
+    },
+    "packages/sdks/web-component": {},
+    "packages/sdks/web-js-sdk": {
+      "exclude-paths": ["packages/sdks/web-js-sdk/examples"]
+    },
+    "packages/widgets/access-key-management-widget": {},
+    "packages/widgets/applications-portal-widget": {},
+    "packages/widgets/audit-management-widget": {},
+    "packages/widgets/outbound-applications-widget": {},
+    "packages/widgets/role-management-widget": {},
+    "packages/widgets/tenant-profile-widget": {},
+    "packages/widgets/user-management-widget": {},
+    "packages/widgets/user-profile-widget": {}
+  }
+}
