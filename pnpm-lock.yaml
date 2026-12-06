@@ -1254,10 +1254,6 @@ importers:
       typescript:
         specifier: ^5.0.2
         version: 5.4.5
-    optionalDependencies:
-      '@descope/web-js-sdk':
-        specifier: '>=1'
-        version: 1.29.1
 
   packages/sdks/nextjs-sdk/examples/app-router:
     dependencies:
