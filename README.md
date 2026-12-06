@@ -47,7 +47,7 @@ You can find README and examples in each package.
 #### Notes
 
 - **Pull Request** title (which is used as the squash & merge commit messages) must met [conventional commits](https://www.conventionalcommits.org) (e.g. "fix: ..." / "chore: ...", "feat: ...")
-- **Release new versions** is done by merging a commit message containing the word `RELEASE` (e.g. `chore: ... RELEASE`)
+- **Release new versions** is done by merging the release PR that [release-please](https://github.com/googleapis/release-please) keeps open (`chore: release main`). Version bumps come from the conventional-commit type of each merged PR title (`fix:` patch, `feat:` minor, `!` major)
 
 ## Contact Us
 
