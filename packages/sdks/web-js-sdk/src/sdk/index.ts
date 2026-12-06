@@ -4,6 +4,7 @@ import createCoreSdk, {
   SdkResponse,
 } from '@descope/core-js-sdk';
 import createWebAuthn from './webauthn';
+import createWallet from './wallet';
 import createFedCM from './fedcm';
 import withFlow from './flow';
 import {
@@ -134,6 +135,7 @@ const createSdk = (config: WebSdkConfig) => {
     },
     flow: withFlow(coreSdk),
     webauthn: createWebAuthn(coreSdk),
+    wallet: createWallet(coreSdk),
     fedcm: createFedCM(coreSdk, config.projectId),
     oidc,
   };
