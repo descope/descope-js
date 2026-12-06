@@ -1691,9 +1691,9 @@ importers:
       '@descope/web-js-sdk':
         specifier: workspace:*
         version: link:../web-js-sdk
-      '@fingerprintjs/fingerprintjs-pro':
-        specifier: 3.11.6
-        version: 3.11.6
+      '@fingerprint/agent':
+        specifier: 4.1.8
+        version: 4.1.8
       tslib:
         specifier: 2.8.1
         version: 2.8.1
@@ -1842,9 +1842,9 @@ importers:
       '@descope/core-js-sdk':
         specifier: workspace:*
         version: link:../core-js-sdk
-      '@fingerprintjs/fingerprintjs-pro':
-        specifier: 3.11.6
-        version: 3.11.6
+      '@fingerprint/agent':
+        specifier: 4.1.8
+        version: 4.1.8
       js-cookie:
         specifier: 3.0.8
         version: 3.0.8
@@ -5317,6 +5317,9 @@ packages:
 
   '@fastify/deepmerge@2.0.2':
     resolution: {integrity: sha512-3wuLdX5iiiYeZWP6bQrjqhrcvBIf0NHbQH1Ur1WbHvoiuTYUEItgygea3zs8aHpiitn0lOB8gX20u1qO+FDm7Q==}
+
+  '@fingerprint/agent@4.1.8':
+    resolution: {integrity: sha512-lS6ZJHin6MDz5AMGkl0GxYOkwdDmBva5uAknjyp2gwFrCAe1AJZ1ioyTqkeC4MFj+jEmuowvFMui7TDABB04hg==}
 
   '@fingerprintjs/fingerprintjs-pro@3.11.6':
     resolution: {integrity: sha512-ohN4lorSzV0fzs8fELWuO3bvMMfzF5qyQSOWBvqwGaq6yPP+XSRJOeFdFFiwAqFWYJDEoDOlQluGfa0Rfk7mAQ==}
@@ -19076,6 +19079,8 @@ snapshots:
       levn: 0.4.1
 
   '@fastify/deepmerge@2.0.2': {}
+
+  '@fingerprint/agent@4.1.8': {}
 
   '@fingerprintjs/fingerprintjs-pro@3.11.6':
     dependencies:
