@@ -1010,8 +1010,8 @@ importers:
         specifier: workspace:*
         version: link:../core-js-sdk
       '@descope/node-sdk':
-        specifier: 2.8.0
-        version: 2.8.0(encoding@0.1.13)
+        specifier: 3.1.0
+        version: 3.1.0
       '@descope/react-sdk':
         specifier: workspace:*
         version: link:../react-sdk
@@ -4699,21 +4699,15 @@ packages:
   '@descope-ui/theme-input-wrapper@3.26.3':
     resolution: {integrity: sha512-X/83xYdhxd2xoLzWbKqzFKXTvIT751PHs8AH932okOLzpoLFWhY3djmWVj8bOUOvcTDgqMtF5xn9XH8a4nTDxw==}
 
-  '@descope/core-js-sdk@2.40.0':
-    resolution: {integrity: sha512-hFr/SzQO0QbyDaI1LlN//HKi3hXNJAnU0lFUpsqwo92YmCvYzhSZ7r6aBvT0DU2jaXmvt/0Y9TyNQuEKsGpT/A==}
+  '@descope/core-js-sdk@2.80.0':
+    resolution: {integrity: sha512-a//ZE/WHZAYkpjGyMq7eHlZp8ANO3UHq0VqGHWjiiLZ5fduxi1knlwuhnTnnnAmc8zNdt1CzK5Vu7PPRV9XpJA==}
 
-  '@descope/core-js-sdk@2.67.0':
-    resolution: {integrity: sha512-KOnmnhdePQ4JGNdy3sXH+YXWdo7bAbAjyg9NdkViS0E14MrOZDAXDPv6zP7T3akD2e6Q4KWOaG7dNurP8bCWiA==}
-
-  '@descope/node-sdk@2.8.0':
-    resolution: {integrity: sha512-+FM75wTRU0ND6EZJJ4f+d0Fi6OiU/+N/PWiQ5bMr1UrL1xOmNxyPWGrN65Cens22dfEb3//uh7Lo4ZBSM67BnA==}
-    engines: {node: '>= 16.0.0'}
+  '@descope/node-sdk@3.1.0':
+    resolution: {integrity: sha512-WyEs0uyCEK0dpwSyoJIa2NdrmFyL04AgTOc88/5MXXVzRj/LLJ7UJTH5VUdmxOzGMgI91YA2MGdMSvJXVJNsiA==}
+    engines: {node: ^20.19.0 || >=22.12.0}
 
   '@descope/web-components-ui@3.26.3':
     resolution: {integrity: sha512-yIkS7uM+tVE4hqq0eB/qyKuN+Yp1qrs2e07qD5c5wWHLpY4v5soGjRAhBrJF+GN+Wky5CLNmKJbDXnQZpbci7Q==}
-
-  '@descope/web-js-sdk@1.29.1':
-    resolution: {integrity: sha512-YUMJQ9TrEhp8SDtOcERF4tr7IguBt5//0sm8k8/tFc/9qb1uZ9Hz1z2+1NX8cnni+tMpOUH7tRFEoprpKayPEw==}
 
   '@discoveryjs/json-ext@0.5.7':
     resolution: {integrity: sha512-dBVuXR082gk3jsFp7Rd/JI4kytwGHecnCoTtXFb7DB6CNHp4rg5k1bhg0nWdLGLnOV71lmDzGQaLMy8iPLY0pw==}
@@ -9609,9 +9603,6 @@ packages:
   cross-fetch@3.1.8:
     resolution: {integrity: sha512-cvA+JwZoU0Xq+h6WkMvAUqPEYy92Obet6UdKLfW60qn99ftItKjB5T+BkyWOFWe2pUyfQ+IJHmpOTznqk1M6Kg==}
 
-  cross-fetch@4.0.0:
-    resolution: {integrity: sha512-e4a5N8lVvuLgAWgnCrLr2PP0YyDOTHa9H/Rj54dirp61qXnNq46m82bRhNqIA5VccJtWBvPTFRV3TtvHUKPB1g==}
-
   cross-spawn@5.1.0:
     resolution: {integrity: sha512-pTgQJ5KC0d2hcY8eyL1IzlBPYjTkyH72XRZPnLyKus2mBfNjQs3klqbJU2VILqZryAZUt9JOb3h/mWMy23/f5A==}
 
@@ -12121,17 +12112,13 @@ packages:
   joi@17.13.3:
     resolution: {integrity: sha512-otDA4ldcIx+ZXsKHWmp0YizCweVRZG96J10b0FevjfuncLO1oX59THoAmHkNubYJ+9gWsYsp5k8v4ib6oDv1fA==}
 
-  jose@5.2.2:
-    resolution: {integrity: sha512-/WByRr4jDcsKlvMd1dRJnPfS1GVO3WuKyaurJ/vvXcOaUQO8rnNObCQMlv/5uCceVQIq5Q4WLF44ohsdiTohdg==}
+  jose@6.2.19:
+    resolution: {integrity: sha512-NnThKzdK4dJTUQOBoMB0bF3Xmw4EtbFTo4xzeLaoBwcuOdBVDQcKB3/86DUTWjVMXkZOdaqZVo2OU6DllhS+9Q==}
 
   js-beautify@1.15.1:
     resolution: {integrity: sha512-ESjNzSlt/sWE8sciZH8kBF8BPlwXPwhR6pWKAw8bw4Bwj+iZcnKW6ONWUutJ7eObuBZQpiIb8S7OYspWrKt7rA==}
     engines: {node: '>=14'}
     hasBin: true
-
-  js-cookie@3.0.5:
-    resolution: {integrity: sha512-cEiJEAEoIbWfCZYKWhVwFuvPX1gETRYPw6LlaTKoxD3s2AkXzkCjnp6h0V77ozyqj0jakteJ4YqDJT830+lVGw==}
-    engines: {node: '>=14'}
 
   js-cookie@3.0.8:
     resolution: {integrity: sha512-yeJd4aNAdYZQjaon2bpD/Gb0B/omw7HQOsynXXcOiWVCacbBcPlgn8S/d1X6blFSaHao7ozqtW7NZW19xpCtIw==}
@@ -18642,24 +18629,16 @@ snapshots:
       '@descope-ui/common': 3.26.3
       '@descope-ui/theme-globals': 3.26.3
 
-  '@descope/core-js-sdk@2.40.0':
-    dependencies:
-      jwt-decode: 4.0.0
-    optional: true
-
-  '@descope/core-js-sdk@2.67.0':
+  '@descope/core-js-sdk@2.80.0':
     dependencies:
       jwt-decode: 4.0.0
       tslib: 2.8.1
 
-  '@descope/node-sdk@2.8.0(encoding@0.1.13)':
+  '@descope/node-sdk@3.1.0':
     dependencies:
-      '@descope/core-js-sdk': 2.67.0
-      cross-fetch: 4.0.0(encoding@0.1.13)
-      jose: 5.2.2
+      '@descope/core-js-sdk': 2.80.0
+      jose: 6.2.19
       tslib: 2.8.1
-    transitivePeerDependencies:
-      - encoding
 
   '@descope/web-components-ui@3.26.3':
     dependencies:
@@ -18723,15 +18702,6 @@ snapshots:
       libphonenumber-js: 1.11.17
       lodash.debounce: 4.0.8
       lodash.merge: 4.6.2
-
-  '@descope/web-js-sdk@1.29.1':
-    dependencies:
-      '@descope/core-js-sdk': 2.40.0
-      '@fingerprintjs/fingerprintjs-pro': 3.11.6
-      js-cookie: 3.0.5
-      jwt-decode: 4.0.0
-      tslib: 2.8.1
-    optional: true
 
   '@discoveryjs/json-ext@0.5.7': {}
 
@@ -25114,12 +25084,6 @@ snapshots:
     transitivePeerDependencies:
       - encoding
 
-  cross-fetch@4.0.0(encoding@0.1.13):
-    dependencies:
-      node-fetch: 2.7.0(encoding@0.1.13)
-    transitivePeerDependencies:
-      - encoding
-
   cross-spawn@5.1.0:
     dependencies:
       lru-cache: 4.1.5
@@ -29394,7 +29358,7 @@ snapshots:
       '@sideway/formula': 3.0.1
       '@sideway/pinpoint': 2.0.0
 
-  jose@5.2.2: {}
+  jose@6.2.19: {}
 
   js-beautify@1.15.1:
     dependencies:
@@ -29403,9 +29367,6 @@ snapshots:
       glob: 10.4.2
       js-cookie: 3.0.8
       nopt: 7.2.1
-
-  js-cookie@3.0.5:
-    optional: true
 
   js-cookie@3.0.8: {}
 

@@ -56,6 +56,9 @@
 	"files": [
 		"dist/**/*"
 	],
+	"engines": {
+		"node": "^20.19.0 || >=22.12.0"
+	},
 	"scripts": {
 		"build": "rollup -c",
 		"format": "prettier . -w --ignore-path .gitignore",
@@ -72,7 +75,7 @@
 		]
 	},
 	"dependencies": {
-		"@descope/node-sdk": "2.8.0",
+		"@descope/node-sdk": "3.1.0",
 		"@descope/react-sdk": "workspace:*",
 		"@descope/core-js-sdk": "workspace:*",
 		"@descope/web-component": "workspace:*"
