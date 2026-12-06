@@ -9,6 +9,7 @@
       :flow-id="flowId"
       :theme.attr="theme"
       :locale.attr="locale"
+      :locales.attr="locales"
       :tenant.attr="tenant"
       :debug.attr="debug"
       :telemetryKey.attr="telemetryKey"
@@ -82,6 +83,9 @@ const props = defineProps({
     type: String,
   },
   locale: {
+    type: String,
+  },
+  locales: {
     type: String,
   },
   debug: {

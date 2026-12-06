@@ -2,6 +2,13 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [4.8.3](https://github.com/descope/descope-js/compare/web-component-4.8.2...web-component-4.8.3) (2026-12-03)
+
+
+### Bug Fixes
+
+* **web-component:** do not re-render the screen when only the transition direction changes ([#1576](https://github.com/descope/descope-js/issues/1576)) RELEASE ([ef2f736](https://github.com/descope/descope-js/commit/ef2f736ddde304d739db953cece23d4e371041d9))
+
 ## [4.8.2](https://github.com/descope/descope-js/compare/web-component-4.8.1...web-component-4.8.2) (2026-12-02)
 
 

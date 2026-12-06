@@ -209,6 +209,7 @@ export type FlowState = {
   deferredRedirect: boolean;
   deferredPolling: boolean;
   locale: string;
+  locales: string;
   samlIdpResponseUrl: string;
   samlIdpResponseSamlResponse: string;
   samlIdpResponseRelayState: string;

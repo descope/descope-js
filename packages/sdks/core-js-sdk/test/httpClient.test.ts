@@ -34,6 +34,7 @@ const descopeHeaders = {
   'x-descope-sdk-version': globalThis.BUILD_VERSION,
   'x-descope-sdk-session-id': getClientSessionId(),
   'x-descope-project-id': projectId,
+  'x-descope-protocol-version': '2',
 };
 
 const httpClient = createHttpClient({
