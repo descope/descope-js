@@ -517,7 +517,17 @@ export interface ProjectConfiguration {
   flows: {
     [key: string]: FlowConfig; // dynamic key names for flows
   };
+  // optional Component UI elements rendered below the flow (e.g. a project
+  // notice), outside the screen content
+  footer?: {
+    components?: FooterComponentConfig[];
+  };
 }
+
+export type FooterComponentConfig = {
+  name: string;
+  attributes?: Record<string, string | number | boolean>;
+};
 
 export type FlowStatus = 'loading' | 'error' | 'success' | 'ready' | 'initial';
 
