@@ -250,6 +250,29 @@ describe('web-component config', () => {
 
       expect(mintedAtStart).toBe(false);
     });
+
+    it('does not wait when the segment script has no public write key', async () => {
+      (window as any).descope = { segment: mockSegmentScript(300) };
+
+      // without a write key the flow script never loads analytics.js
+      await mountFlow(segment({ browserAnalytics: true }));
+
+      expect(mintedAtStart).toBe(false);
+    });
+
+    it('does not wait when the flow has no segment script', async () => {
+      // another script that happens to set the cookie later: a wait would let it land before start
+      (window as any).descope = { other: mockSegmentScript(300) };
+
+      await mountFlow([
+        {
+          id: 'other',
+          initArgs: { browserAnalytics: true, publicWriteKey: 'k' },
+        },
+      ]);
+
+      expect(mintedAtStart).toBe(false);
+    });
   });
 
   // Client-side validation tracking is per flow and off unless config.json says
