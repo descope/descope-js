@@ -9,9 +9,31 @@ env:
   NX_CLOUD_ACCESS_TOKEN: ${{ secrets.NX_CLOUD_ACCESS_TOKEN }}
 
 jobs:
+  # contains() ignores case and reads the whole message, so a PR description that
+  # says "release" used to publish. Require the uppercase word at the end of the title.
+  gate:
+    name: Check release marker
+    if: contains(github.event.head_commit.message, 'RELEASE')
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      release: ${{ steps.check.outputs.release }}
+    steps:
+      - id: check
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          title="${MESSAGE%%$'\n'*}"
+          # the marker must close the title: "... RELEASE" or "... RELEASE (#123)"
+          re='[[:space:]]RELEASE( \(#[0-9]+\))?$'
+          if [[ "$title" =~ $re ]]; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
   release:
     name: Release
-    if: contains(github.event.head_commit.message, 'RELEASE')
+    needs: gate
+    if: needs.gate.outputs.release == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Get token
