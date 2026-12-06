@@ -273,7 +273,7 @@ class DescopeWc extends BaseDescopeWc {
       this.nativeCallbacks.screenNext = null;
       screenNext?.(interactionId, form);
     } else {
-      // expected: 'oauthNative', 'webauthnCreate', 'webauthnGet', 'failure'
+      // expected: 'oauthNative', 'webauthnCreate', 'webauthnGet', 'walletGet', 'failure'
       this.nativeCallbacks.complete?.(response);
     }
   }
@@ -806,6 +806,14 @@ class DescopeWc extends BaseDescopeWc {
     }
   }
 
+  async #runWalletRequest(requests: FlowState['walletRequests']) {
+    const outcome = await this.sdk.wallet.helpers.get(requests);
+    if (outcome.failure === 'WalletFailed') {
+      this.loggerWrapper.warn('Wallet request failed', outcome.failureMessage);
+    }
+    return outcome;
+  }
+
   async onFlowChange(
     currentState: FlowState,
     prevState: FlowState,
@@ -829,6 +837,8 @@ class DescopeWc extends BaseDescopeWc {
       exchangeError,
       webauthnTransactionId,
       webauthnOptions,
+      walletTransactionId,
+      walletRequests,
       redirectAuthCodeChallenge,
       redirectAuthCallbackUrl,
       redirectAuthBackupCallbackUri,
@@ -1264,6 +1274,29 @@ class DescopeWc extends BaseDescopeWc {
         projectConfig.componentsVersion,
         {
           transactionId: webauthnTransactionId,
+          ...outcome,
+        },
+      );
+      this.#handleSdkResponse(sdkResp);
+    }
+
+    if (action === RESPONSE_ACTIONS.walletGet) {
+      if (!walletTransactionId || !walletRequests?.length) {
+        this.loggerWrapper.error(
+          'Did not get wallet transaction id or requests',
+        );
+        return;
+      }
+
+      const outcome = await this.#runWalletRequest(walletRequests);
+      const sdkResp = await this.sdk.flow.next(
+        executionId,
+        stepId,
+        CUSTOM_INTERACTIONS.submit,
+        flowConfig.version,
+        projectConfig.componentsVersion,
+        {
+          transactionId: walletTransactionId,
           ...outcome,
         },
       );
@@ -1746,6 +1779,7 @@ class DescopeWc extends BaseDescopeWc {
       screen,
       redirect,
       webauthn,
+      wallet,
       error,
       samlIdpResponse,
       wsFedIdpResponse,
@@ -1793,6 +1827,8 @@ class DescopeWc extends BaseDescopeWc {
       screenState: screen?.state,
       webauthnTransactionId: webauthn?.transactionId,
       webauthnOptions: webauthn?.options,
+      walletTransactionId: wallet?.transactionId,
+      walletRequests: wallet?.requests,
       samlIdpResponseUrl: samlIdpResponse?.url,
       samlIdpResponseSamlResponse: samlIdpResponse?.samlResponse,
       samlIdpResponseRelayState: samlIdpResponse?.relayState,

@@ -47,6 +47,9 @@ export type {
   FlowStartOptions,
   FlowNextOptions,
   UserFamily,
+  WalletStartResponse,
+  WalletFinishResponse,
+  WalletRequestedClaim,
 } from '@descope/core-js-sdk';
 export type { OneTapConfig } from './sdk/fedcm';
 export type { CookieConfig } from './enhancers/withPersistTokens/types';

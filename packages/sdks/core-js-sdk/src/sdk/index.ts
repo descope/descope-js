@@ -33,6 +33,7 @@ import {
   isStringOrUndefinedValidator,
 } from './validations';
 import withWebauthn from './webauthn';
+import withWallet from './wallet';
 import {
   isArrayOrBool,
   isString,
@@ -70,6 +71,7 @@ export default (httpClient: HttpClient) => ({
   totp: withTotp(httpClient),
   notp: withNotp(httpClient),
   webauthn: withWebauthn(httpClient),
+  wallet: withWallet(httpClient),
   password: withPassword(httpClient),
   flow: withFlow(httpClient),
   emailVerification: withEmailVerification(httpClient),

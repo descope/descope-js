@@ -51,6 +51,9 @@ export type {
   UserFamily,
   UserHistoryResponse,
   UserResponse,
+  WalletFinishResponse,
+  WalletRequestedClaim,
+  WalletStartResponse,
 } from './sdk/types';
 export type { Options as FlowStartOptions } from './sdk/types';
 export type { NextOptions as FlowNextOptions } from './sdk/flow/types';
