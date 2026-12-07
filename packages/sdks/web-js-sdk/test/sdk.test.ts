@@ -308,7 +308,7 @@ describe('refresh serialization', () => {
       }),
     );
     global.fetch = mockFetch;
-    const sdk = createSdk({ projectId: 'pid' });
+    const sdk = createSdk({ projectId: 'pid', persistTokens: true });
 
     const first = sdk.refresh('r1');
     const second = sdk.refresh('r1');
@@ -323,17 +323,34 @@ describe('refresh serialization', () => {
     expect(mockFetch).toHaveBeenCalledTimes(2);
   });
 
+  it('does not share an in-flight refresh with a call that has other arguments', async () => {
+    const mockFetch = jest.fn().mockReturnValue(refreshResponse('r2'));
+    global.fetch = mockFetch;
+    const sdk = createSdk({ projectId: 'pid', persistTokens: true });
+
+    await Promise.all([sdk.refresh('token-a'), sdk.refresh('token-b')]);
+
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(sentToken(mockFetch.mock.calls[0])).toBe('Bearer pid:token-a');
+    expect(sentToken(mockFetch.mock.calls[1])).toBe('Bearer pid:token-b');
+  });
+
   it('serializes refreshes across tabs and sends the token rotated by the other tab', async () => {
     const locks = mockLocks();
-    localStorage.setItem(REFRESH_TOKEN_KEY, 'r1');
+    localStorage.setItem(`app.${REFRESH_TOKEN_KEY}`, 'r1');
     const mockFetch = jest
       .fn()
       .mockReturnValueOnce(refreshResponse('r2'))
       .mockReturnValueOnce(refreshResponse('r3'));
     global.fetch = mockFetch;
     // two sdk instances sharing storage stand in for two tabs
-    const tabA = createSdk({ projectId: 'pid', persistTokens: true });
-    const tabB = createSdk({ projectId: 'pid', persistTokens: true });
+    const config = {
+      projectId: 'pid',
+      persistTokens: true,
+      storagePrefix: 'app.',
+    } as const;
+    const tabA = createSdk(config);
+    const tabB = createSdk(config);
 
     // both tabs read the same persisted token before refreshing
     await Promise.all([tabA.refresh('r1'), tabB.refresh('r1')]);
@@ -346,7 +363,7 @@ describe('refresh serialization', () => {
     expect(mockFetch).toHaveBeenCalledTimes(2);
     expect(sentToken(mockFetch.mock.calls[0])).toBe('Bearer pid:r1');
     expect(sentToken(mockFetch.mock.calls[1])).toBe('Bearer pid:r2');
-    expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe('r3');
+    expect(localStorage.getItem(`app.${REFRESH_TOKEN_KEY}`)).toBe('r3');
   });
 
   it('keeps an explicit token that is not the persisted one', async () => {
@@ -354,7 +371,7 @@ describe('refresh serialization', () => {
     localStorage.setItem(REFRESH_TOKEN_KEY, 'r1');
     const mockFetch = jest.fn().mockReturnValue(refreshResponse('r2'));
     global.fetch = mockFetch;
-    const sdk = createSdk({ projectId: 'pid' });
+    const sdk = createSdk({ projectId: 'pid', persistTokens: true });
 
     await sdk.refresh('other-token');
 
@@ -368,7 +385,7 @@ describe('refresh serialization', () => {
     });
     const mockFetch = jest.fn().mockReturnValue(refreshResponse('r2'));
     global.fetch = mockFetch;
-    const sdk = createSdk({ projectId: 'pid' });
+    const sdk = createSdk({ projectId: 'pid', persistTokens: true });
 
     const res = await sdk.refresh('r1');
 

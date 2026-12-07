@@ -1,7 +1,7 @@
 import { JWTResponse } from '@descope/core-js-sdk';
 import Cookies from 'js-cookie';
 import { jwtDecode } from 'jwt-decode';
-import { BeforeRequestHook, WebJWTResponse } from '../../types';
+import { BeforeRequestHook, CoreSdk, WebJWTResponse } from '../../types';
 import {
   ID_TOKEN_KEY,
   KNOWN_DEVICE_TOKEN_KEY,
@@ -17,6 +17,44 @@ import {
 } from '../helpers';
 import { CookieConfig, LastCookieOptions, SameSite } from './types';
 import logger from '../helpers/logger';
+
+// How long a refresh waits for another tab's refresh before it goes ahead without the lock
+const REFRESH_LOCK_TIMEOUT_MS = 10000;
+
+// Runs fn while holding a lock shared by all tabs of the origin
+// When Web Locks are unavailable, or waiting takes too long, fn runs without the lock
+const withLock = async <T>(name: string, fn: () => Promise<T>): Promise<T> => {
+  if (!navigator.locks?.request) return fn();
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REFRESH_LOCK_TIMEOUT_MS);
+  let acquired = false;
+  try {
+    return await navigator.locks.request(
+      name,
+      { signal: controller.signal },
+      () => {
+        acquired = true;
+        clearTimeout(timer);
+        return fn();
+      },
+    );
+  } catch (error) {
+    if (acquired) throw error;
+    logger.debug(
+      'Could not acquire refresh lock, refreshing without it',
+      error,
+    );
+    return fn();
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+type Refresh = (
+  token?: string,
+  tryRefresh?: boolean,
+) => ReturnType<CoreSdk['refresh']>;
 
 /**
  * Store the session JWT as a cookie on the given domain and path with the given expiration.
@@ -336,3 +374,36 @@ export const beforeRequest =
 
     return updatedConfig;
   };
+
+/**
+ * With refresh token rotation, two refreshes that send the same refresh token revoke the whole token family
+ * so a refresh holds a lock shared by all tabs until the new tokens are persisted,
+ * and concurrent calls with the same arguments share the refresh already in flight
+ */
+export const serializeRefresh = (
+  refresh: Refresh,
+  lockName: string,
+  getPersistedToken: () => string,
+): Refresh => {
+  let inFlight: { key: string; promise: ReturnType<Refresh> } | undefined;
+
+  return (token, tryRefresh) => {
+    const key = JSON.stringify([token, tryRefresh]);
+    if (inFlight?.key === key) return inFlight.promise;
+
+    const persistedToken = getPersistedToken();
+    const promise = withLock(lockName, () => {
+      // If the caller sent the persisted token and another tab rotated it while we waited, send the new one
+      const latestToken = getPersistedToken();
+      return refresh(
+        token && token === persistedToken && latestToken ? latestToken : token,
+        tryRefresh,
+      );
+    }).finally(() => {
+      if (inFlight?.promise === promise) inFlight = undefined;
+    });
+
+    inFlight = { key, promise };
+    return promise;
+  };
+};
