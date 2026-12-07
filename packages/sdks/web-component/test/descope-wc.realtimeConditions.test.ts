@@ -2,6 +2,7 @@
 // @ts-nocheck
 
 import {
+  sdk,
   setupWebComponentTestEnv,
   teardownWebComponentTestEnv,
   startMock,
@@ -17,7 +18,10 @@ import { screen } from 'shadow-dom-testing-library';
 
 import '../src/lib/descope-wc';
 
-import { REALTIME_CONDITION_DEBOUNCE_MS } from '../src/lib/helpers/realtime-conditions/config';
+import {
+  LIVE_CONDITION_DEBOUNCE_MS,
+  REALTIME_CONDITION_DEBOUNCE_MS,
+} from '../src/lib/helpers/realtime-conditions/config';
 
 describe('web-component real-time conditions integration', () => {
   beforeEach(() => {
@@ -620,5 +624,102 @@ describe('web-component real-time conditions integration', () => {
     expect(zip2).toHaveClass('hidden');
     expect(pin2).toHaveAttribute('disabled', 'true');
     expect(note2).toHaveAttribute('readonly', 'true');
+  });
+
+  // The same screen comes back after a failed submit. Errors alone do not
+  // re-render the screen, so the listeners from the first render must still
+  // work, and live calls must resume once the request is no longer loading.
+  it('keeps live conditions working after a failed submit returns the same screen', async () => {
+    const liveRule = {
+      id: 'cc-live',
+      componentIds: ['_note'],
+      action: 'hide',
+      rules: [
+        {
+          atomicConditions: [
+            {
+              operator: 'is-true',
+              target: { kind: 'form', form: 'liveConditions.0' },
+            },
+          ],
+        },
+      ],
+    };
+    const screenState = {
+      form: { email: 'a@b.com' },
+      componentsState: {},
+      liveConditions: {
+        realtimeComponentsConditions: [liveRule],
+        serverOnlyComponentsState: {},
+        values: { 'liveConditions.0': false },
+        inputs: ['email'],
+      },
+    };
+
+    const evaluateMock = jest.fn().mockResolvedValue({
+      ok: true,
+      data: { values: { 'liveConditions.0': true } },
+    });
+    sdk.flow.evaluateLiveConditions = evaluateMock;
+
+    fixtures.pageContent = `
+      <input name="email" value="a@b.com" />
+      <span id="_note">NOTE</span>
+      <descope-button id="next-btn">go</descope-button>
+    `;
+    startMock.mockReturnValue(
+      generateSdkResponse({ screenId: '0', screenState }),
+    );
+
+    document.body.innerHTML = `<descope-wc project-id="1" flow-id="otpSignInEmail"></descope-wc>`;
+
+    const note = await waitFor(() => screen.getByShadowText('NOTE'), {
+      timeout: WAIT_TIMEOUT,
+    });
+    jest.advanceTimersByTime(0);
+    const wc = document.querySelector('descope-wc') as any;
+    expect(note).not.toHaveClass('hidden');
+
+    // Submit fails: same screen, same state, only an error is added.
+    nextMock.mockReturnValueOnce(
+      generateSdkResponse({
+        screenId: '0',
+        screenState: { ...screenState, errorText: 'Something went wrong' },
+      }),
+    );
+    fireEvent.click(screen.getByShadowText('go'));
+    await waitFor(() => expect(nextMock).toHaveBeenCalledTimes(1), {
+      timeout: WAIT_TIMEOUT,
+    });
+    await waitFor(
+      () => expect(wc.nextRequestStatus.current.isLoading).toBe(false),
+      {
+        timeout: WAIT_TIMEOUT,
+      },
+    );
+    jest.advanceTimersByTime(0);
+    evaluateMock.mockClear();
+
+    // The user edits the email: a live call goes out after the debounce and
+    // its answer is applied.
+    const email = wc.shadowRoot.querySelector(
+      'input[name="email"]',
+    ) as HTMLInputElement;
+    email.value = 'new@b.com';
+    email.dispatchEvent(new Event('input', { bubbles: true }));
+    jest.advanceTimersByTime(LIVE_CONDITION_DEBOUNCE_MS + 5);
+
+    await waitFor(() => expect(evaluateMock).toHaveBeenCalledTimes(1), {
+      timeout: WAIT_TIMEOUT,
+    });
+    expect(evaluateMock.mock.calls[0][2]).toEqual({ email: 'new@b.com' });
+    jest.advanceTimersByTime(REALTIME_CONDITION_DEBOUNCE_MS + 5);
+    await waitFor(
+      () =>
+        expect(wc.shadowRoot.querySelector('[id="_note"]')).toHaveClass(
+          'hidden',
+        ),
+      { timeout: WAIT_TIMEOUT },
+    );
   });
 });
