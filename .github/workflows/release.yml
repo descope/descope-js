@@ -9,9 +9,31 @@ env:
   NX_CLOUD_ACCESS_TOKEN: ${{ secrets.NX_CLOUD_ACCESS_TOKEN }}
 
 jobs:
+  # contains() ignores case and reads the whole message, so a PR description that
+  # says "release" used to publish. Require the uppercase word at the end of the title.
+  gate:
+    name: Check release marker
+    if: contains(github.event.head_commit.message, 'RELEASE')
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      release: ${{ steps.check.outputs.release }}
+    steps:
+      - id: check
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          title="${MESSAGE%%$'\n'*}"
+          # the marker must close the title: "... RELEASE" or "... RELEASE (#123)"
+          re='[[:space:]]RELEASE( \(#[0-9]+\))?$'
+          if [[ "$title" =~ $re ]]; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
   release:
     name: Release
-    if: contains(github.event.head_commit.message, 'RELEASE')
+    needs: gate
+    if: needs.gate.outputs.release == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Get token
@@ -30,13 +52,9 @@ jobs:
       - run: |
           git config user.name github-actions
           git config user.email github-actions@github.com
-      - name: Use Latest Corepack
-        run: |
-          echo "Before: corepack version => $(corepack --version || echo 'not installed')"
-          npm install -g corepack@latest
-          echo "After : corepack version => $(corepack --version)"
-          corepack enable
-          pnpm --version
+      # pnpm version comes from packageManager in package.json; it runs on the Node set up below
+      - name: Setup pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
       - name: Setup Node
         uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
         with:

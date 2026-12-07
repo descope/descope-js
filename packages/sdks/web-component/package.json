@@ -1,6 +1,6 @@
 {
   "name": "@descope/web-component",
-  "version": "4.8.0",
+  "version": "4.8.3",
   "author": "Descope Team <info@descope.com>",
   "homepage": "https://github.com/descope/descope-js",
   "bugs": {
@@ -87,6 +87,6 @@
     "@descope/escape-markdown": "workspace:*"
   },
   "overrides": {
-    "terser": "5.37.0"
+    "terser": "5.51.3"
   }
 }

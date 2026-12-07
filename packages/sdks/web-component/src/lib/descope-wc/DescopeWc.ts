@@ -1,4 +1,8 @@
-import { getUserLocale } from '@descope/sdk-helpers';
+import {
+  getUserLocale,
+  parseLocales,
+  resolveUserLocale,
+} from '@descope/sdk-helpers';
 import {
   clearFingerprintData,
   ensureFingerprintIds,
@@ -283,7 +287,7 @@ class DescopeWc extends BaseDescopeWc {
       this.nativeCallbacks.screenNext = null;
       screenNext?.(interactionId, form);
     } else {
-      // expected: 'oauthNative', 'webauthnCreate', 'webauthnGet', 'failure'
+      // expected: 'oauthNative', 'webauthnCreate', 'webauthnGet', 'walletGet', 'failure'
       this.nativeCallbacks.complete?.(response);
     }
   }
@@ -387,7 +391,7 @@ class DescopeWc extends BaseDescopeWc {
         }
         const download = this.injectNpmLib(
           '@descope/flow-scripts',
-          '1.0.22', // currently using a fixed version when loading scripts
+          '1.0.24', // currently using a fixed version when loading scripts
           `dist/${script.id}.js`,
         );
         this.#sdkScriptDownloads.set(script.id, download);
@@ -537,8 +541,11 @@ class DescopeWc extends BaseDescopeWc {
   #subscribeStepState() {
     this.stepState?.subscribe(
       this.onStepChange.bind(this),
+      // direction only picks the transition animation - on its own it must not re-render the
+      // screen, e.g. a failed verify returning the same step would restart the screen's timers
       ({
         screenState: { errorText, errorType, ...screenState } = {},
+        direction,
         ...state
       }) => ({ ...state, screenState }),
     );
@@ -635,19 +642,6 @@ class DescopeWc extends BaseDescopeWc {
       'visibilitychange',
       this.#eventsCbRefs.visibilitychange,
     );
-  }
-
-  async getHtmlFilenameWithLocale(locale: string, screenId: string) {
-    let filenameWithLocale: string;
-    const userLocale = getUserLocale(locale); // use provided locals, otherwise use browser locale
-    const targetLocales = await this.getTargetLocales();
-
-    if (targetLocales.includes(userLocale.locale)) {
-      filenameWithLocale = `${screenId}-${userLocale.locale}.html`;
-    } else if (targetLocales.includes(userLocale.fallback)) {
-      filenameWithLocale = `${screenId}-${userLocale.fallback}.html`;
-    }
-    return filenameWithLocale;
   }
 
   async getPageContent(htmlFilename: string, htmlLocaleFilename: string) {
@@ -826,6 +820,14 @@ class DescopeWc extends BaseDescopeWc {
     }
   }
 
+  async #runWalletRequest(requests: FlowState['walletRequests']) {
+    const outcome = await this.sdk.wallet.helpers.get(requests);
+    if (outcome.failure === 'WalletFailed') {
+      this.loggerWrapper.warn('Wallet request failed', outcome.failureMessage);
+    }
+    return outcome;
+  }
+
   async onFlowChange(
     currentState: FlowState,
     prevState: FlowState,
@@ -849,11 +851,14 @@ class DescopeWc extends BaseDescopeWc {
       exchangeError,
       webauthnTransactionId,
       webauthnOptions,
+      walletTransactionId,
+      walletRequests,
       redirectAuthCodeChallenge,
       redirectAuthCallbackUrl,
       redirectAuthBackupCallbackUri,
       redirectAuthInitiator,
       locale,
+      locales,
       samlIdpResponseUrl,
       samlIdpResponseSamlResponse,
       samlIdpResponseRelayState,
@@ -891,6 +896,17 @@ class DescopeWc extends BaseDescopeWc {
     const flowConfig = await this.getFlowConfig();
     this.#syncValidationTracking(flowConfig, executionId, isChanged);
     const projectConfig = await this.getProjectConfig();
+    // resolve the locales preference list, otherwise the provided locale or the browser locale, against the flow target locales
+    const resolvedLocale = resolveUserLocale(
+      locale,
+      locales,
+      await this.getTargetLocales(),
+    );
+    // the locale reported to the server and to the screen: the entry picked from the locales preference list,
+    // otherwise the provided locale or the full browser locale (all keep their region even when only their language part is a target locale)
+    const userLocale = parseLocales(locales).length
+      ? resolvedLocale.requestedLocale
+      : getUserLocale(locale).locale;
     const flowVersions = Object.entries(projectConfig.flows || {}).reduce(
       // pass also current versions for all flows, it may be used as a part of the current flow
       (acc, [key, value]) => {
@@ -988,7 +1004,7 @@ class DescopeWc extends BaseDescopeWc {
             lastAuth: getLastAuth(loginId, this.loggerWrapper),
             preview: this.preview,
             abTestingKey,
-            locale: getUserLocale(locale).locale,
+            locale: userLocale,
             nativeOptions,
             outboundAppId,
             outboundAppScopes,
@@ -1278,6 +1294,29 @@ class DescopeWc extends BaseDescopeWc {
       this.#handleSdkResponse(sdkResp);
     }
 
+    if (action === RESPONSE_ACTIONS.walletGet) {
+      if (!walletTransactionId || !walletRequests?.length) {
+        this.loggerWrapper.error(
+          'Did not get wallet transaction id or requests',
+        );
+        return;
+      }
+
+      const outcome = await this.#runWalletRequest(walletRequests);
+      const sdkResp = await this.sdk.flow.next(
+        executionId,
+        stepId,
+        CUSTOM_INTERACTIONS.submit,
+        flowConfig.version,
+        projectConfig.componentsVersion,
+        {
+          transactionId: walletTransactionId,
+          ...outcome,
+        },
+      );
+      this.#handleSdkResponse(sdkResp);
+    }
+
     if (action === RESPONSE_ACTIONS.nativeBridge) {
       // prepare a callback with the current flow state, and accept
       // the input to be a JSON, passed down from the native layer.
@@ -1324,10 +1363,9 @@ class DescopeWc extends BaseDescopeWc {
     const readyScreenId = startScreenId || screenId;
 
     // get the right filename according to the user locale and flow target locales
-    const filenameWithLocale: string = await this.getHtmlFilenameWithLocale(
-      locale,
-      readyScreenId,
-    );
+    const filenameWithLocale = resolvedLocale.available
+      ? `${readyScreenId}-${resolvedLocale.locale}.html`
+      : undefined;
 
     const {
       oidcLoginHint,
@@ -1366,7 +1404,7 @@ class DescopeWc extends BaseDescopeWc {
       oidcErrorRedirectUri,
       oidcResource,
       action,
-      locale: getUserLocale(locale).locale,
+      locale: userLocale,
     };
 
     const lastAuth = getLastAuth(loginId, this.loggerWrapper);
@@ -1390,7 +1428,7 @@ class DescopeWc extends BaseDescopeWc {
             abTestingKey,
             client: this.client,
             ...(redirectUrl && { redirectUrl }),
-            locale: getUserLocale(locale).locale,
+            locale: userLocale,
             nativeOptions,
             outboundAppId,
             outboundAppScopes,
@@ -1755,6 +1793,7 @@ class DescopeWc extends BaseDescopeWc {
       screen,
       redirect,
       webauthn,
+      wallet,
       error,
       samlIdpResponse,
       wsFedIdpResponse,
@@ -1802,6 +1841,8 @@ class DescopeWc extends BaseDescopeWc {
       screenState: screen?.state,
       webauthnTransactionId: webauthn?.transactionId,
       webauthnOptions: webauthn?.options,
+      walletTransactionId: wallet?.transactionId,
+      walletRequests: wallet?.requests,
       samlIdpResponseUrl: samlIdpResponse?.url,
       samlIdpResponseSamlResponse: samlIdpResponse?.samlResponse,
       samlIdpResponseRelayState: samlIdpResponse?.relayState,
@@ -1921,14 +1962,10 @@ class DescopeWc extends BaseDescopeWc {
   }
 
   async onStepChange(currentState: StepState, prevState: StepState) {
-    const {
-      htmlFilename,
-      htmlLocaleFilename,
-      direction,
-      next,
-      screenState,
-      screenId,
-    } = currentState;
+    const { htmlFilename, htmlLocaleFilename, next, screenState, screenId } =
+      currentState;
+    // left out of the subscription selector, so read it from the full state
+    const { direction } = this.stepState.current;
 
     this.loggerWrapper.debug('Rendering a flow screen');
 

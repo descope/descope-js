@@ -131,6 +131,9 @@ export class AppComponent {
      locale can be any supported locale which the flow's screen translated to, if not provided, the locale is taken from the browser's locale.
      locale="en"
 
+     locales is a preference list of locales separated by commas or spaces (e.g. an OIDC ui_locales value), used instead of locale when provided. The first locale the flow is translated to is used, and an entry like "fr-CA" also matches "fr" when "fr-CA" itself is not translated.
+     locales="fr-CA fr en"
+
      debug can be set to true to enable debug mode
      debug="true"
 

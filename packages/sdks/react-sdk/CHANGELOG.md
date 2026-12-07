@@ -2,6 +2,33 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [3.6.3](https://github.com/descope/descope-js/compare/react-sdk-3.6.2...react-sdk-3.6.3) (2026-12-03)
+
+### Dependency Updates
+
+* `outbound-applications-widget` updated to version `0.7.30`
+* `tenant-profile-widget` updated to version `0.11.24`
+* `user-management-widget` updated to version `0.21.21`
+* `user-profile-widget` updated to version `0.21.10`
+* `web-component` updated to version `4.8.3`
+## [3.6.2](https://github.com/descope/descope-js/compare/react-sdk-3.6.1...react-sdk-3.6.2) (2026-12-02)
+
+### Dependency Updates
+
+* `outbound-applications-widget` updated to version `0.7.29`
+* `tenant-profile-widget` updated to version `0.11.23`
+* `user-management-widget` updated to version `0.21.20`
+* `user-profile-widget` updated to version `0.21.9`
+* `web-component` updated to version `4.8.2`
+## [3.6.1](https://github.com/descope/descope-js/compare/react-sdk-3.6.0...react-sdk-3.6.1) (2026-11-30)
+
+### Dependency Updates
+
+* `outbound-applications-widget` updated to version `0.7.28`
+* `tenant-profile-widget` updated to version `0.11.22`
+* `user-management-widget` updated to version `0.21.19`
+* `user-profile-widget` updated to version `0.21.8`
+* `web-component` updated to version `4.8.1`
 ## [3.6.0](https://github.com/descope/descope-js/compare/react-sdk-3.5.7...react-sdk-3.6.0) (2026-11-26)
 
 ### Dependency Updates
