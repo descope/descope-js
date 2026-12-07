@@ -2,6 +2,59 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [3.3.3](https://github.com/descope/descope-js/compare/vue-sdk-3.3.2...vue-sdk-3.3.3) (2026-12-03)
+
+### Dependency Updates
+
+* `user-management-widget` updated to version `0.21.21`
+* `user-profile-widget` updated to version `0.21.10`
+* `web-component` updated to version `4.8.3`
+## [3.3.2](https://github.com/descope/descope-js/compare/vue-sdk-3.3.1...vue-sdk-3.3.2) (2026-12-02)
+
+### Dependency Updates
+
+* `user-management-widget` updated to version `0.21.20`
+* `user-profile-widget` updated to version `0.21.9`
+* `web-component` updated to version `4.8.2`
+## [3.3.1](https://github.com/descope/descope-js/compare/vue-sdk-3.3.0...vue-sdk-3.3.1) (2026-11-30)
+
+### Dependency Updates
+
+* `user-management-widget` updated to version `0.21.19`
+* `user-profile-widget` updated to version `0.21.8`
+* `web-component` updated to version `4.8.1`
+## [3.3.0](https://github.com/descope/descope-js/compare/vue-sdk-3.2.6...vue-sdk-3.3.0) (2026-11-26)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.10.20`
+* `audit-management-widget` updated to version `0.9.20`
+* `role-management-widget` updated to version `0.10.20`
+* `user-management-widget` updated to version `0.21.18`
+* `user-profile-widget` updated to version `0.21.7`
+* `applications-portal-widget` updated to version `0.9.20`
+* `web-component` updated to version `4.8.0`
+* `web-js-sdk` updated to version `1.55.0`
+* `core-js-sdk` updated to version `2.79.0`
+
+### Features
+
+* **sdks:** add SSO single logout options to logout and logoutAll RELEASE ([#1568](https://github.com/descope/descope-js/issues/1568)) ([63b6e5b](https://github.com/descope/descope-js/commit/63b6e5b6e9abd03bfb38cad675b147f8e843b5f1))
+
+## [3.2.6](https://github.com/descope/descope-js/compare/vue-sdk-3.2.5...vue-sdk-3.2.6) (2026-11-17)
+
+### Dependency Updates
+
+* `user-management-widget` updated to version `0.21.17`
+* `user-profile-widget` updated to version `0.21.6`
+* `web-component` updated to version `4.7.5`
+## [3.2.5](https://github.com/descope/descope-js/compare/vue-sdk-3.2.4...vue-sdk-3.2.5) (2026-11-17)
+
+### Dependency Updates
+
+* `user-management-widget` updated to version `0.21.16`
+* `user-profile-widget` updated to version `0.21.5`
+* `web-component` updated to version `4.7.4`
 ## [3.2.4](https://github.com/descope/descope-js/compare/vue-sdk-3.2.3...vue-sdk-3.2.4) (2026-11-12)
 
 ### Dependency Updates

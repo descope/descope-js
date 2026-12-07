@@ -2,6 +2,83 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [3.6.3](https://github.com/descope/descope-js/compare/react-sdk-3.6.2...react-sdk-3.6.3) (2026-12-03)
+
+### Dependency Updates
+
+* `outbound-applications-widget` updated to version `0.7.30`
+* `tenant-profile-widget` updated to version `0.11.24`
+* `user-management-widget` updated to version `0.21.21`
+* `user-profile-widget` updated to version `0.21.10`
+* `web-component` updated to version `4.8.3`
+## [3.6.2](https://github.com/descope/descope-js/compare/react-sdk-3.6.1...react-sdk-3.6.2) (2026-12-02)
+
+### Dependency Updates
+
+* `outbound-applications-widget` updated to version `0.7.29`
+* `tenant-profile-widget` updated to version `0.11.23`
+* `user-management-widget` updated to version `0.21.20`
+* `user-profile-widget` updated to version `0.21.9`
+* `web-component` updated to version `4.8.2`
+## [3.6.1](https://github.com/descope/descope-js/compare/react-sdk-3.6.0...react-sdk-3.6.1) (2026-11-30)
+
+### Dependency Updates
+
+* `outbound-applications-widget` updated to version `0.7.28`
+* `tenant-profile-widget` updated to version `0.11.22`
+* `user-management-widget` updated to version `0.21.19`
+* `user-profile-widget` updated to version `0.21.8`
+* `web-component` updated to version `4.8.1`
+## [3.6.0](https://github.com/descope/descope-js/compare/react-sdk-3.5.7...react-sdk-3.6.0) (2026-11-26)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.10.20`
+* `applications-portal-widget` updated to version `0.9.20`
+* `audit-management-widget` updated to version `0.9.20`
+* `core-js-sdk` updated to version `2.79.0`
+* `outbound-applications-widget` updated to version `0.7.27`
+* `role-management-widget` updated to version `0.10.20`
+* `tenant-profile-widget` updated to version `0.11.21`
+* `user-management-widget` updated to version `0.21.18`
+* `user-profile-widget` updated to version `0.21.7`
+* `web-component` updated to version `4.8.0`
+* `web-js-sdk` updated to version `1.55.0`
+
+### Features
+
+* **sdks:** add SSO single logout options to logout and logoutAll RELEASE ([#1568](https://github.com/descope/descope-js/issues/1568)) ([63b6e5b](https://github.com/descope/descope-js/commit/63b6e5b6e9abd03bfb38cad675b147f8e843b5f1))
+
+
+### Bug Fixes
+
+* **react-sdk:** move example app to react-router v7 ([#1562](https://github.com/descope/descope-js/issues/1562)) ([79dc0d3](https://github.com/descope/descope-js/commit/79dc0d3f536159f69ee56747601f60af21fe3e0c)), closes [#703](https://github.com/descope/descope-js/issues/703) [#737](https://github.com/descope/descope-js/issues/737) [#1537](https://github.com/descope/descope-js/issues/1537) [#1539](https://github.com/descope/descope-js/issues/1539) [#1537](https://github.com/descope/descope-js/issues/1537) [#1539](https://github.com/descope/descope-js/issues/1539)
+
+## [3.5.7](https://github.com/descope/descope-js/compare/react-sdk-3.5.6...react-sdk-3.5.7) (2026-11-17)
+
+### Dependency Updates
+
+* `outbound-applications-widget` updated to version `0.7.26`
+* `tenant-profile-widget` updated to version `0.11.20`
+* `user-management-widget` updated to version `0.21.17`
+* `user-profile-widget` updated to version `0.21.6`
+* `web-component` updated to version `4.7.5`
+## [3.5.6](https://github.com/descope/descope-js/compare/react-sdk-3.5.5...react-sdk-3.5.6) (2026-11-17)
+
+
+### Bug Fixes
+
+* **react-sdk:** pass tenant prop to OutboundApplications widget RELEASE ([#1561](https://github.com/descope/descope-js/issues/1561)) ([3061ae6](https://github.com/descope/descope-js/commit/3061ae6be2141cd6a8db17ac3fc6f0f5406e83cd)), closes [descope/etc#20552](https://github.com/descope/etc/issues/20552)
+
+## [3.5.5](https://github.com/descope/descope-js/compare/react-sdk-3.5.4...react-sdk-3.5.5) (2026-11-17)
+
+### Dependency Updates
+
+* `outbound-applications-widget` updated to version `0.7.25`
+* `tenant-profile-widget` updated to version `0.11.19`
+* `user-management-widget` updated to version `0.21.16`
+* `user-profile-widget` updated to version `0.21.5`
+* `web-component` updated to version `4.7.4`
 ## [3.5.4](https://github.com/descope/descope-js/compare/react-sdk-3.5.3...react-sdk-3.5.4) (2026-11-12)
 
 ### Dependency Updates

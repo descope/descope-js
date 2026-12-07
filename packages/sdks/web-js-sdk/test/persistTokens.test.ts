@@ -19,6 +19,7 @@ const descopeHeaders = {
   'x-descope-sdk-version': global.BUILD_VERSION,
   'x-descope-sdk-session-id': expect.any(String),
   'x-descope-project-id': 'pid',
+  'x-descope-protocol-version': '2',
 };
 
 const mockFetch = jest.fn().mockReturnValueOnce(new Promise(() => {}));
@@ -368,6 +369,80 @@ describe('persistTokens', () => {
         secure: true,
       });
       expect(localStorage.getItem('DSR')).toEqual(authInfo.refreshJwt);
+    });
+
+    it('should keep an ML-DSA session token in local storage instead of a cookie', async () => {
+      window.location = { hostname: authInfo.cookieDomain } as any;
+      const b64url = (s: string) =>
+        btoa(s).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+      // ML-DSA-44 tokens are ~3.5 KB, mostly signature
+      const mlDsaJwt = [
+        b64url(JSON.stringify({ alg: 'ML-DSA-44', kid: 'k', typ: 'JWT' })),
+        authInfo.sessionJwt.split('.')[1],
+        'A'.repeat(3227),
+      ].join('.');
+      const mlDsaAuthInfo = { ...authInfo, sessionJwt: mlDsaJwt };
+
+      const mockFetch = jest
+        .fn()
+        .mockReturnValue(createMockReturnValue(mlDsaAuthInfo));
+      global.fetch = mockFetch;
+
+      const setMock = jest.spyOn(Cookies, 'set');
+      const removeMock = jest.spyOn(Cookies, 'remove');
+
+      const sdk = createSdk({
+        projectId: 'pid',
+        sessionTokenViaCookie: true,
+        persistTokens: true,
+      });
+      await sdk.httpClient.get('1/2/3');
+
+      await new Promise(process.nextTick);
+
+      expect(setMock).not.toHaveBeenCalledWith(
+        'DS',
+        mlDsaJwt,
+        expect.anything(),
+      );
+      expect(removeMock).toHaveBeenCalledWith('DS', {
+        path: authInfo.cookiePath,
+        domain: authInfo.cookieDomain,
+      });
+      expect(localStorage.getItem('DS')).toEqual(mlDsaJwt);
+      expect(sdk.getSessionToken()).toEqual(mlDsaJwt);
+      expect(sdk.getSessionToken()).toHaveLength(mlDsaJwt.length);
+
+      // refresh keeps using the refresh token
+      await sdk.refresh();
+      expect(mockFetch).toHaveBeenLastCalledWith(
+        expect.stringContaining('/v1/auth/refresh'),
+        expect.objectContaining({
+          headers: expect.objectContaining({
+            Authorization: `Bearer pid:${authInfo.refreshJwt}`,
+          }),
+        }),
+      );
+
+      localStorage.removeItem('DS');
+    });
+
+    it('should clear a session token left in local storage when storing a classical one in a cookie', async () => {
+      window.location = { hostname: authInfo.cookieDomain } as any;
+      localStorage.setItem('DS', 'stale');
+
+      global.fetch = jest.fn().mockReturnValue(createMockReturnValue(authInfo));
+
+      const sdk = createSdk({
+        projectId: 'pid',
+        sessionTokenViaCookie: true,
+        persistTokens: true,
+      });
+      await sdk.httpClient.get('1/2/3');
+
+      await new Promise(process.nextTick);
+
+      expect(localStorage.getItem('DS')).toBeNull();
     });
   });
 
@@ -1092,6 +1167,34 @@ describe('persistTokens', () => {
       expect(removeMock).toHaveBeenCalledWith('DS', undefined);
       expect(removeMock).toHaveBeenCalledWith('DSR', undefined);
     });
+
+    it.each(['logout', 'logoutAll'] as const)(
+      'should send sso logout options, return the sso logout url and clear tokens on %s',
+      async (method) => {
+        localStorage.setItem('DSR', authInfo.refreshJwt);
+        const mockFetch = jest.fn().mockReturnValue(
+          createMockReturnValue({
+            ssoLogoutUrl: 'https://idp.example.com/slo',
+          }),
+        );
+        global.fetch = mockFetch;
+
+        const sdk = createSdk({ projectId: 'pid', persistTokens: true });
+        const res = await sdk[method](authInfo.refreshJwt, {
+          ssoLogout: true,
+          redirectUrl: 'https://app.example.com/signed-out',
+        });
+
+        expect(JSON.parse(mockFetch.mock.calls[0][1].body)).toEqual({
+          ssoLogout: true,
+          redirectUrl: 'https://app.example.com/signed-out',
+        });
+        expect(res.data?.ssoLogoutUrl).toBe('https://idp.example.com/slo');
+        expect(localStorage.getItem('DSR')).toBeFalsy();
+        const removeMock = Cookies.remove as jest.Mock;
+        expect(removeMock).toHaveBeenCalledWith('DSR', undefined);
+      },
+    );
 
     it('should clear refresh token cookie on logout', async () => {
       const mockFetch = jest

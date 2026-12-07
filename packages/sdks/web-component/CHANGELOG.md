@@ -2,6 +2,54 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [4.8.3](https://github.com/descope/descope-js/compare/web-component-4.8.2...web-component-4.8.3) (2026-12-03)
+
+
+### Bug Fixes
+
+* **web-component:** do not re-render the screen when only the transition direction changes ([#1576](https://github.com/descope/descope-js/issues/1576)) RELEASE ([ef2f736](https://github.com/descope/descope-js/commit/ef2f736ddde304d739db953cece23d4e371041d9))
+
+## [4.8.2](https://github.com/descope/descope-js/compare/web-component-4.8.1...web-component-4.8.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* **web-component:** bump @descope/flow-scripts to 1.0.24 RELEASE ([#1579](https://github.com/descope/descope-js/issues/1579)) ([f49ed75](https://github.com/descope/descope-js/commit/f49ed75c4fee03ac148b86947fc35669c27cf81d)), closes [descope/etc#21061](https://github.com/descope/etc/issues/21061) [descope/content#2634](https://github.com/descope/content/issues/2634) [descope/descope-js#1574](https://github.com/descope/descope-js/issues/1574)
+
+## [4.8.1](https://github.com/descope/descope-js/compare/web-component-4.8.0...web-component-4.8.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **web-component:** bump @descope/flow-scripts to 1.0.23 RELEASE ([#1574](https://github.com/descope/descope-js/issues/1574)) ([519236e](https://github.com/descope/descope-js/commit/519236ec12c5535011bb1df414504a07e499b0f6)), closes [descope/etc#7422](https://github.com/descope/etc/issues/7422) [descope/descope-js#1557](https://github.com/descope/descope-js/issues/1557)
+
+## [4.8.0](https://github.com/descope/descope-js/compare/web-component-4.7.5...web-component-4.8.0) (2026-11-26)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.55.0`
+
+### Features
+
+* **web-component:** skip client signals in preview and load each script once RELEASE ([#1569](https://github.com/descope/descope-js/issues/1569)) ([6cd3c71](https://github.com/descope/descope-js/commit/6cd3c7132c2649333fc629cbe977133f33bd3d30))
+
+## [4.7.5](https://github.com/descope/descope-js/compare/web-component-4.7.4...web-component-4.7.5) (2026-11-17)
+
+### Dependency Updates
+
+* `escape-markdown` updated to version `0.1.7`
+
+### Bug Fixes
+
+* **escape-markdown:** escape backslash in markdown values RELEASE ([#1560](https://github.com/descope/descope-js/issues/1560)) ([40cfa2f](https://github.com/descope/descope-js/commit/40cfa2fa3e95ef2fffba4c97905b60a1a286079f))
+
+## [4.7.4](https://github.com/descope/descope-js/compare/web-component-4.7.3...web-component-4.7.4) (2026-11-17)
+
+
+### Bug Fixes
+
+* **web-component:** skip Enter submit when a component already handled the key ([#1559](https://github.com/descope/descope-js/issues/1559)) ([82cf4d8](https://github.com/descope/descope-js/commit/82cf4d8f185b58372905af1fe3188be9c6e7c077)), closes [descope/etc#19894](https://github.com/descope/etc/issues/19894) [descope/web-components-ui#1161](https://github.com/descope/web-components-ui/issues/1161) [descope/web-components-ui#1161](https://github.com/descope/web-components-ui/issues/1161)
+
 ## [4.7.3](https://github.com/descope/descope-js/compare/web-component-4.7.2...web-component-4.7.3) (2026-11-12)
 
 ### Dependency Updates

@@ -2,6 +2,37 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [0.21.21](https://github.com/descope/descope-js/compare/user-management-widget-0.21.20...user-management-widget-0.21.21) (2026-12-03)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.8.3`
+## [0.21.20](https://github.com/descope/descope-js/compare/user-management-widget-0.21.19...user-management-widget-0.21.20) (2026-12-02)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.8.2`
+## [0.21.19](https://github.com/descope/descope-js/compare/user-management-widget-0.21.18...user-management-widget-0.21.19) (2026-11-30)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.8.1`
+## [0.21.18](https://github.com/descope/descope-js/compare/user-management-widget-0.21.17...user-management-widget-0.21.18) (2026-11-26)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.55.0`
+* `web-component` updated to version `4.8.0`
+## [0.21.17](https://github.com/descope/descope-js/compare/user-management-widget-0.21.16...user-management-widget-0.21.17) (2026-11-17)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.7.5`
+## [0.21.16](https://github.com/descope/descope-js/compare/user-management-widget-0.21.15...user-management-widget-0.21.16) (2026-11-17)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.7.4`
 ## [0.21.15](https://github.com/descope/descope-js/compare/user-management-widget-0.21.14...user-management-widget-0.21.15) (2026-11-12)
 
 ### Dependency Updates

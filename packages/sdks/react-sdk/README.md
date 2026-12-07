@@ -105,6 +105,9 @@ const App = () => {
             // locale can be any supported locale which the flow's screen translated to, if not provided, the locale is taken from the browser's locale.
             // locale="en"
 
+            // locales is a preference list of locales separated by commas or spaces (e.g. an OIDC ui_locales value), used instead of locale when provided. The first locale the flow is translated to is used, and an entry like "fr-CA" also matches "fr" when "fr-CA" itself is not translated.
+            // locales="fr-CA fr en"
+
             // debug can be set to true to enable debug mode
             // debug={true}
 
@@ -340,6 +343,100 @@ const App = () => {
 > ```
 >
 > `isAuthenticated` is derived from the session's expiration, which the SDK receives in every token-storage mode. Read `sessionToken` only when you actually need the raw JWT (for example to attach it to an API request), and use `claims` to read claims out of the session.
+
+### SSO Single Logout
+
+When the user signed in through a SAML SSO configuration that has single logout turned on, pass `ssoLogout: true` to `sdk.logout` (or `sdk.logoutAll`) to also log the user out of the identity provider. The Descope session ends either way. If there is a logout to do at the identity provider, the response has `ssoLogoutUrl`, and the app sends the browser to it. The identity provider then sends the browser back to `redirectUrl`, which must be in the project's approved domains (when empty, the SSO configuration's redirect URL is used).
+
+```js
+const sdk = useDescope();
+
+const handleLogout = useCallback(async () => {
+  const res = await sdk.logout(undefined, {
+    ssoLogout: true,
+    redirectUrl: 'https://app.example.com/signed-out',
+  });
+  if (res.data?.ssoLogoutUrl) {
+    window.location.href = res.data.ssoLogoutUrl;
+  }
+}, [sdk]);
+```
+
+### Returning Users After an Idle Period
+
+When the short-lived session token expires, a user with a valid refresh token does not need to sign in again. The SDK renews the session once `useSession()` runs. Two things keep that working: the login page waits for `useSession()` to finish loading before it shows the flow, and it returns the user to the page they asked for. Accept only in-app return paths, otherwise the redirect can send users to another site.
+
+```tsx
+// src/components/ProtectedRoute.tsx
+import { useSession } from '@descope/react-sdk';
+import { Navigate, useLocation } from 'react-router-dom';
+
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated, isSessionLoading } = useSession();
+  const location = useLocation();
+
+  if (isSessionLoading) return <div>Loading...</div>;
+  if (!isAuthenticated) {
+    // Keep the requested page so the login page can return the user to it.
+    return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+  }
+
+  return <>{children}</>;
+}
+```
+
+```tsx
+// src/pages/Login.tsx
+import { useEffect } from 'react';
+import { Descope, useSession } from '@descope/react-sdk';
+import { useLocation, useNavigate } from 'react-router-dom';
+
+// Only allow paths inside this app, so the return path can't send users to another site.
+function safeNext(value: unknown): string {
+  if (typeof value !== 'string' || !value) return '/';
+  try {
+    const base = 'http://app.invalid'; // placeholder origin, only used for parsing
+    const url = new URL(value, base);
+    if (url.origin !== base || url.pathname.startsWith('//') || url.pathname.startsWith('/login')) {
+      return '/';
+    }
+    return url.pathname + url.search + url.hash;
+  } catch {
+    return '/';
+  }
+}
+
+function LoginPage() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const next = safeNext((location.state as { from?: string } | null)?.from);
+  const { isAuthenticated, isSessionLoading } = useSession();
+
+  useEffect(() => {
+    if (isAuthenticated) navigate(next, { replace: true });
+  }, [isAuthenticated, next, navigate]);
+
+  // Let the SDK renew the session from the refresh token before showing the login flow.
+  if (isSessionLoading || isAuthenticated) return <div>Checking your session...</div>;
+
+  return <Descope flowId="sign-up-or-in" onSuccess={() => navigate(next, { replace: true })} onError={(e) => console.error('Auth failed:', e.detail)} />;
+}
+```
+
+Before an API call that may run right after the user returns to a background tab, wait for an expired session token to renew:
+
+```tsx
+import { getSessionToken, isSessionTokenExpired, refresh } from '@descope/react-sdk';
+
+export async function ensureFreshSession() {
+  const token = getSessionToken();
+  // getSessionToken() returns '' when Descope manages the token as an HttpOnly
+  // cookie. Then this does nothing and the SDK's background renewal applies.
+  if (token && isSessionTokenExpired(token)) {
+    await refresh().catch(() => {});
+  }
+}
+```
 
 ### Trigger Auto Refresh
 

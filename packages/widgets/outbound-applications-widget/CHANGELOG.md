@@ -2,6 +2,37 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [0.7.30](https://github.com/descope/descope-js/compare/outbound-applications-widget-0.7.29...outbound-applications-widget-0.7.30) (2026-12-03)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.8.3`
+## [0.7.29](https://github.com/descope/descope-js/compare/outbound-applications-widget-0.7.28...outbound-applications-widget-0.7.29) (2026-12-02)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.8.2`
+## [0.7.28](https://github.com/descope/descope-js/compare/outbound-applications-widget-0.7.27...outbound-applications-widget-0.7.28) (2026-11-30)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.8.1`
+## [0.7.27](https://github.com/descope/descope-js/compare/outbound-applications-widget-0.7.26...outbound-applications-widget-0.7.27) (2026-11-26)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.55.0`
+* `web-component` updated to version `4.8.0`
+## [0.7.26](https://github.com/descope/descope-js/compare/outbound-applications-widget-0.7.25...outbound-applications-widget-0.7.26) (2026-11-17)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.7.5`
+## [0.7.25](https://github.com/descope/descope-js/compare/outbound-applications-widget-0.7.24...outbound-applications-widget-0.7.25) (2026-11-17)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.7.4`
 ## [0.7.24](https://github.com/descope/descope-js/compare/outbound-applications-widget-0.7.23...outbound-applications-widget-0.7.24) (2026-11-12)
 
 ### Dependency Updates

@@ -2,6 +2,38 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [0.11.24](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.23...tenant-profile-widget-0.11.24) (2026-12-03)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.8.3`
+## [0.11.23](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.22...tenant-profile-widget-0.11.23) (2026-12-02)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.8.2`
+## [0.11.22](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.21...tenant-profile-widget-0.11.22) (2026-11-30)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.8.1`
+## [0.11.21](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.20...tenant-profile-widget-0.11.21) (2026-11-26)
+
+### Dependency Updates
+
+* `core-js-sdk` updated to version `2.79.0`
+* `web-js-sdk` updated to version `1.55.0`
+* `web-component` updated to version `4.8.0`
+## [0.11.20](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.19...tenant-profile-widget-0.11.20) (2026-11-17)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.7.5`
+## [0.11.19](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.18...tenant-profile-widget-0.11.19) (2026-11-17)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.7.4`
 ## [0.11.18](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.17...tenant-profile-widget-0.11.18) (2026-11-12)
 
 ### Dependency Updates
