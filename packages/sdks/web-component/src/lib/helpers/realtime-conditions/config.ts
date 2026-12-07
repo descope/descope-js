@@ -10,3 +10,6 @@ export const REALTIME_CONDITION_EVENTS = ['input', 'change'] as const;
 
 /** Debounce window applied before re-evaluation runs. */
 export const REALTIME_CONDITION_DEBOUNCE_MS = 50;
+
+/** Typing pause before the live conditions request is sent. */
+export const LIVE_CONDITION_DEBOUNCE_MS = 300;

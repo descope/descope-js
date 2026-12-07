@@ -83,6 +83,7 @@ import {
   NextFnReturnPromiseValue,
   ScriptElement,
   ScriptModule,
+  Sdk,
   SdkConfig,
   StepState,
   FlowJWTResponse,
@@ -157,6 +158,19 @@ class DescopeWc extends BaseDescopeWc {
         return { ok: res.ok, retryable: res.code >= 500 || res.code === 429 };
       },
     );
+
+    // Live conditions are re-evaluated by the server for the current step
+    // while the user types. Any failure resolves to undefined, so the screen
+    // keeps its last state.
+    this.setLiveConditionsSender(async (inputs) => {
+      const { executionId, stepId } = this.flowState.current;
+      const res = await this.sdk.flow.evaluateLiveConditions(
+        executionId,
+        stepId,
+        inputs as Parameters<Sdk['flow']['evaluateLiveConditions']>[2],
+      );
+      return res.ok ? res.data?.values : undefined;
+    });
   }
 
   #eventsCbRefs = {
