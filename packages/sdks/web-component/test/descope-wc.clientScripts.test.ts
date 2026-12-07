@@ -930,6 +930,25 @@ describe('web-component', () => {
           wc.shadowRoot.querySelector('[data-script-id="forter"]'),
         ).toBeTruthy();
       });
+
+      it('should call stop on each loaded module when the element is removed from the DOM', async () => {
+        mockStopFn.mockReturnValue(false);
+
+        document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc flow-id="sign-in" project-id="1"></descope-wc>`;
+
+        await waitFor(() => screen.findByShadowText('Click'), {
+          timeout: WAIT_TIMEOUT,
+        });
+        await waitFor(() => expect(mockForterScript).toHaveBeenCalled(), {
+          timeout: WAIT_TIMEOUT,
+        });
+
+        expect(mockStopFn).not.toHaveBeenCalled();
+
+        document.querySelector('descope-wc').remove();
+
+        expect(mockStopFn).toHaveBeenCalledTimes(1);
+      });
     });
   });
 });

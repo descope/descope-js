@@ -628,6 +628,9 @@ class DescopeWc extends BaseDescopeWc {
       'visibilitychange',
       this.#eventsCbRefs.visibilitychange,
     );
+
+    // Stop loaded SDK script modules. Elements and subscriptions stay as they are.
+    this.loadSdkScriptsModules().forEach((module) => module.stop?.());
   }
 
   async getPageContent(htmlFilename: string, htmlLocaleFilename: string) {
