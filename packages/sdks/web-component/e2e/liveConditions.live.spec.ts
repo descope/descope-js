@@ -26,9 +26,15 @@ const KNOWN_EMAIL = `live-known-${stamp}@example.com`;
 const UNKNOWN_EMAIL = `live-unknown-${stamp}@example.com`;
 const MAIN_FLOW = 'live-conditions-e2e';
 const TERMS_FLOW = 'live-conditions-terms-e2e';
+const FAIL_FLOW = 'live-conditions-failed-submit-e2e';
 
 const ssoIsFalse = {
   operator: 'is-false',
+  target: { type: 'context', value: 'ssoEnabled' },
+};
+
+const ssoIsTrue = {
+  operator: 'is-true',
   target: { type: 'context', value: 'ssoEnabled' },
 };
 
@@ -79,12 +85,7 @@ const mainFlow = {
         id: 'sso-on',
         rules: [
           {
-            atomicConditions: [
-              {
-                operator: 'is-true',
-                target: { type: 'context', value: 'ssoEnabled' },
-              },
-            ],
+            atomicConditions: [ssoIsTrue],
           },
         ],
         then: { action: 'hide', componentIds: ['continueButton'] },
@@ -135,6 +136,57 @@ const termsFlow = {
   ),
 };
 
+// P14: submit runs a sign-in action that fails (the typed email has no
+// password), and the default error handling brings the SAME screen back with an
+// error text.
+const failFlow = {
+  name: FAIL_FLOW,
+  startTask: '1',
+  tasks: {
+    start: { id: 'start', name: 'start', next: { rules: [{ taskId: '1' }] } },
+    '1': {
+      id: '1',
+      name: 'Email Screen',
+      type: 'screen',
+      screenId: 'SCliveconditionsfailede2e',
+      allInputKeys: ['email'],
+      inputKeys: ['email'],
+      calculatedInputKeys: true,
+      componentsConditions: [
+        {
+          id: 'sso-off',
+          rules: [{ atomicConditions: [ssoIsFalse] }],
+          then: { action: 'hide', componentIds: ['ssoButton'] },
+        },
+        {
+          id: 'sso-on',
+          rules: [
+            {
+              atomicConditions: [ssoIsTrue],
+            },
+          ],
+          then: { action: 'hide', componentIds: ['continueButton'] },
+        },
+      ],
+      next: { rules: [{ interactionId: 'continueButton', taskId: '2' }] },
+    },
+    '2': {
+      id: '2',
+      name: 'Sign In',
+      type: 'automated',
+      action: 'password-sign-in',
+      next: { rules: [{ interactionId: 'success', taskId: '3' }] },
+    },
+    '3': {
+      id: '3',
+      name: 'End',
+      type: 'automated',
+      action: 'logged-in',
+      next: {},
+    },
+  },
+};
+
 // Hand-written stand-in for the rendered screen HTML
 const screenHtml = `
 <descope-container direction="column">
@@ -177,6 +229,11 @@ test.describe('live conditions (real backend)', () => {
     await mgmt('/v1/mgmt/flow/import', {
       flowId: TERMS_FLOW,
       flow: { id: TERMS_FLOW, name: TERMS_FLOW, dsl: termsFlow },
+      screens: [],
+    });
+    await mgmt('/v1/mgmt/flow/import', {
+      flowId: FAIL_FLOW,
+      flow: { id: FAIL_FLOW, name: FAIL_FLOW, dsl: failFlow },
       screens: [],
     });
     const tenant = await mgmt('/v1/mgmt/tenant/create', {
@@ -290,7 +347,7 @@ test.describe('live conditions (real backend)', () => {
   // Debounce is 300ms; wait well past it so a second call would have been sent
   const settle = (page: Page) => page.waitForTimeout(800);
 
-  test('typing an SSO domain shows SSO, gmail shows Continue, one call per pause', async ({
+  test('typing an SSO domain shows SSO, a public domain shows Continue, one call per pause', async ({
     page,
   }) => {
     const { liveCalls, email, sso, cont } = await mount(page, MAIN_FLOW);
@@ -311,7 +368,7 @@ test.describe('live conditions (real backend)', () => {
 
     answer = liveAnswer(page);
     await email.fill('');
-    await email.pressSequentially('jane@gmail.com', { delay: 50 });
+    await email.pressSequentially('jane@example.com', { delay: 50 });
     await answer;
     await settle(page);
     expect(liveCalls).toHaveLength(2);
@@ -378,7 +435,7 @@ test.describe('live conditions (real backend)', () => {
         (res) => res.url().includes(LIVE_PATH) && res.status() === status,
       );
       await email.fill('');
-      await email.pressSequentially('jane@gmail.co', { delay: 50 });
+      await email.pressSequentially('jane@example.co', { delay: 50 });
       await failed;
       await settle(page);
       expect(liveCalls).toHaveLength(2);
@@ -392,7 +449,7 @@ test.describe('live conditions (real backend)', () => {
       await settle(page);
       expect(liveCalls).toHaveLength(3);
       expect(JSON.parse(liveCalls[2].postData() || '{}').inputs).toEqual({
-        email: 'jane@gmail.com',
+        email: 'jane@example.com',
       });
       await expect(sso).toBeHidden();
       await expect(cont).toBeVisible();
@@ -414,5 +471,39 @@ test.describe('live conditions (real backend)', () => {
       terms: true,
     });
     await expect(sso).toBeVisible();
+  });
+
+  // P14: a failed submit brings the same screen back with an error; typing a
+  // new email after that must still send the live call and apply the answer.
+  test('P14: after a failed submit on the same screen, typing still sends the live call', async ({
+    page,
+  }) => {
+    const { liveCalls, email, sso, cont } = await mount(page, FAIL_FLOW);
+    await email.fill('jane@example.com');
+    await settle(page);
+    await expect(cont).toBeVisible();
+
+    const back = page.waitForResponse(
+      (res) => res.url().includes('/v1/flow/next') && res.status() === 200,
+    );
+    await cont.click();
+    const body = await (await back).json();
+    // The same screen, with an error text (the sign-in action failed)
+    expect(body.screen?.id).toBe(`${FAIL_FLOW}/SCliveconditionsfailede2e`);
+    expect(body.screen?.state?.errorText).toBeTruthy();
+    await expect(cont).toBeVisible();
+    await expect(sso).toBeHidden();
+    await settle(page);
+
+    const answer = liveAnswer(page);
+    await email.fill('');
+    await email.pressSequentially(SSO_EMAIL, { delay: 50 });
+    await answer;
+    await settle(page);
+    expect(
+      JSON.parse(liveCalls[liveCalls.length - 1].postData() || '{}').inputs,
+    ).toEqual({ email: SSO_EMAIL });
+    await expect(sso).toBeVisible();
+    await expect(cont).toBeHidden();
   });
 });

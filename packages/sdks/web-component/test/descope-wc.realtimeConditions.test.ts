@@ -697,6 +697,8 @@ describe('web-component real-time conditions integration', () => {
         timeout: WAIT_TIMEOUT,
       },
     );
+    // Same DOM node: the error did not re-render the screen.
+    expect(wc.shadowRoot.querySelector('[id="_note"]')).toBe(note);
     jest.advanceTimersByTime(0);
     evaluateMock.mockClear();
 
