@@ -2437,6 +2437,7 @@ class DescopeWc extends BaseDescopeWc {
         } catch (e) {
           // no new screen will render, so clear the loading state here
           resetComponentsState();
+          this.nextRequestStatus.update({ isLoading: false });
           throw e;
         }
       }
