@@ -46,6 +46,7 @@ import {
   leadingDebounce,
   linkRunToSsoContext,
   openCenteredPopup,
+  isUnsafeNavigationUrl,
   pickSsoQueryParams,
   setTOTPVariable,
   showFirstScreenOnExecutionInit,
@@ -1084,6 +1085,7 @@ class DescopeWc extends BaseDescopeWc {
       samlIdpResponseUrl &&
       samlProps.some((samlProp) => isChanged(samlProp))
     ) {
+      if (this.#skipUnsafeNavigation(samlIdpResponseUrl)) return;
       if (!samlIdpResponseSamlResponse) {
         this.loggerWrapper.error('Did not get saml idp params data to load');
         return;
@@ -1108,6 +1110,7 @@ class DescopeWc extends BaseDescopeWc {
       wsFedIdpResponseUrl &&
       wsFedProps.some((wsFedProp) => isChanged(wsFedProp))
     ) {
+      if (this.#skipUnsafeNavigation(wsFedIdpResponseUrl)) return;
       if (!wsFedIdpResponseWresult) {
         this.loggerWrapper.error('Did not get wsfed idp params data to load');
         return;
@@ -1140,6 +1143,10 @@ class DescopeWc extends BaseDescopeWc {
         this.flowState.update({
           deferredRedirect: true,
         });
+        return;
+      }
+      if (this.#skipUnsafeNavigation(redirectTo)) {
+        this.flowState.update({ redirectTo: 'no-op' });
         return;
       }
 
@@ -1552,6 +1559,14 @@ class DescopeWc extends BaseDescopeWc {
     if (this.#isRedirectAllowed(redirectTo)) window.location.assign(redirectTo);
   };
 
+  // skips navigation to non-navigable schemes and resets the loading state
+  #skipUnsafeNavigation = (url: string) => {
+    if (!isUnsafeNavigationUrl(url)) return false;
+    this.loggerWrapper.warn('Navigation skipped: unsupported URL scheme');
+    this.#dispatch('popupclosed', {});
+    return true;
+  };
+
   #toggleScreenVisibility = (isCustomScreen: boolean) => {
     if (isCustomScreen) {
       this.clearEmailVerification();
@@ -1836,9 +1851,13 @@ class DescopeWc extends BaseDescopeWc {
       setLastAuth(lastAuth, true);
     }
 
-    if (openInNewTabUrl) {
+    // we should not return here so the screen will be rendered
+    if (openInNewTabUrl && isUnsafeNavigationUrl(openInNewTabUrl)) {
+      this.loggerWrapper.warn(
+        'Open in new tab skipped: unsupported URL scheme',
+      );
+    } else if (openInNewTabUrl) {
       window.open(openInNewTabUrl, '_blank');
-      // we should not return here so the screen will be rendered
     }
 
     const {

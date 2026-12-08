@@ -860,6 +860,29 @@ const createHiddenInput = (name: string, value: string, role?: string) => {
   return input;
 };
 
+const UNSAFE_URL_PROTOCOLS = [
+  // eslint-disable-next-line no-script-url
+  'javascript:',
+  'data:',
+  'vbscript:',
+  'file:',
+  'blob:',
+];
+
+export const isUnsafeNavigationUrl = (value: string) => {
+  try {
+    // strip leading whitespace/control chars and inner tab/newline like browsers do
+    const cleaned = String(value)
+      // eslint-disable-next-line no-control-regex
+      .replace(/^[\u0000-\u0020]+/, '')
+      .replace(/[\t\n\r]/g, '');
+    const { protocol } = new URL(cleaned, window.location.href);
+    return UNSAFE_URL_PROTOCOLS.includes(protocol.toLowerCase());
+  } catch {
+    return true;
+  }
+};
+
 export const injectSamlIdpForm = (
   url: string,
   samlResponse: string,
