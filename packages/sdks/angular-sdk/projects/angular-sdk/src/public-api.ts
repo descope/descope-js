@@ -16,4 +16,5 @@ export * from './lib/components/access-key-management/access-key-management.comp
 export * from './lib/components/audit-management/audit-management.component';
 export * from './lib/components/user-profile/user-profile.component';
 export * from './lib/components/applications-portal/applications-portal.component';
+export * from './lib/components/inbound-applications/inbound-applications.component';
 export * from './lib/types/types';

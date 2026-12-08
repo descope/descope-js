@@ -14,6 +14,7 @@
     "@descope/audit-management-widget",
     "@descope/user-profile-widget",
     "@descope/applications-portal-widget",
+    "@descope/inbound-applications-widget",
     "@descope/tenant-profile-widget"
   ]
 }

@@ -67,6 +67,7 @@
     "@descope/applications-portal-widget": "workspace:*",
     "@descope/audit-management-widget": "workspace:*",
     "@descope/core-js-sdk": "workspace:*",
+    "@descope/inbound-applications-widget": "workspace:*",
     "@descope/outbound-applications-widget": "workspace:*",
     "@descope/role-management-widget": "workspace:*",
     "@descope/sdk-helpers": "workspace:*",

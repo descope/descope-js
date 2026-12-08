@@ -9,7 +9,8 @@ import {
 	AccessKeyManagement,
 	AuditManagement,
 	UserProfile,
-	ApplicationsPortal
+	ApplicationsPortal,
+	InboundApplications
 } from '../../src/shared/DescopeWidgets';
 
 const mockPush = jest.fn();
@@ -33,6 +34,20 @@ describe('Descope Widgets', () => {
 		await waitFor(() =>
 			expect(
 				document.querySelector('descope-user-management-widget')
+			).toBeInTheDocument()
+		);
+	});
+
+	it('render InboundApplications', async () => {
+		render(
+			<AuthProvider projectId="project1">
+				<InboundApplications widgetId="widget1" />
+			</AuthProvider>
+		);
+
+		await waitFor(() =>
+			expect(
+				document.querySelector('descope-inbound-applications-widget')
 			).toBeInTheDocument()
 		);
 	});

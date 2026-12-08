@@ -5,6 +5,7 @@ import {
   AccessKeyManagement,
   ApplicationsPortal,
   AuditManagement,
+  InboundApplications,
   OutboundApplications,
   RoleManagement,
   TenantProfile,
@@ -13,6 +14,7 @@ import {
 } from '../../src';
 import AuthProvider from '../../src/components/AuthProvider';
 import Context from '../../src/hooks/Context';
+import { waitForListener } from '../../testUtils/wcListeners';
 
 Object.defineProperty(global, 'Response', {
   value: class {},
@@ -29,6 +31,7 @@ jest.mock('@descope/user-profile-widget', () => ({ default: {} }));
 jest.mock('@descope/applications-portal-widget', () => ({ default: {} }));
 jest.mock('@descope/tenant-profile-widget', () => ({ default: {} }));
 jest.mock('@descope/outbound-applications-widget', () => ({ default: {} }));
+jest.mock('@descope/inbound-applications-widget', () => ({ default: {} }));
 
 jest.mock('@descope/web-js-sdk', () => {
   const sdk = {
@@ -182,6 +185,32 @@ describe('Descope Widgets', () => {
     );
     expect(widget).toHaveAttribute('tenant', 'tenant1');
     expect(widget).toHaveAttribute('widget-id', 'widget1');
+  });
+
+  it('render Inbound Applications and call onRevoke on revoke', async () => {
+    const onRevokeMock = jest.fn();
+    renderWithProvider(
+      <InboundApplications widgetId="widget1" onRevoke={onRevokeMock} />,
+    );
+
+    await waitFor(() =>
+      expect(
+        document.querySelector('descope-inbound-applications-widget'),
+      ).toBeInTheDocument(),
+    );
+
+    const widget = document.querySelector(
+      'descope-inbound-applications-widget',
+    )!;
+    expect(widget).toHaveAttribute('widget-id', 'widget1');
+
+    await waitForListener(widget, 'revoke');
+    widget.dispatchEvent(
+      new CustomEvent('revoke', { detail: { appId: 'app1' } }),
+    );
+    expect(onRevokeMock).toHaveBeenCalledWith(
+      expect.objectContaining({ detail: { appId: 'app1' } }),
+    );
   });
 
   it('render User Profile', async () => {

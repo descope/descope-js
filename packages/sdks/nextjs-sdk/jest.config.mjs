@@ -27,6 +27,7 @@ export default {
 		'@descope/access-key-management-widget': '<rootDir>/mockModule.js',
 		'@descope/audit-management-widget': '<rootDir>/mockModule.js',
 		'@descope/user-profile-widget': '<rootDir>/mockModule.js',
-		'@descope/applications-portal-widget': '<rootDir>/mockModule.js'
+		'@descope/applications-portal-widget': '<rootDir>/mockModule.js',
+		'@descope/inbound-applications-widget': '<rootDir>/mockModule.js'
 	}
 };

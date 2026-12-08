@@ -12,6 +12,7 @@ import {
   AuditManagement,
   AuthProvider,
   Descope,
+  InboundApplications,
   OutboundApplications,
   RoleManagement,
   SignInFlow,
@@ -40,6 +41,7 @@ jest.mock('@descope/access-key-management-widget', () => ({ default: {} }));
 jest.mock('@descope/audit-management-widget', () => ({ default: {} }));
 jest.mock('@descope/applications-portal-widget', () => ({ default: {} }));
 jest.mock('@descope/outbound-applications-widget', () => ({ default: {} }));
+jest.mock('@descope/inbound-applications-widget', () => ({ default: {} }));
 jest.mock('@descope/tenant-profile-widget', () => ({ default: {} }));
 
 const afterRequest = jest.fn();
@@ -242,6 +244,7 @@ describe('widgets under preact/compat', () => {
     ['descope-applications-portal-widget', ApplicationsPortal],
     ['descope-tenant-profile-widget', TenantProfile],
     ['descope-outbound-applications-widget', OutboundApplications],
+    ['descope-inbound-applications-widget', InboundApplications],
   ])('renders <%s>', async (tag, Widget: any) => {
     const { container } = render(
       withProvider(<Widget tenant="t1" widgetId="w1" />),

@@ -214,6 +214,35 @@ describe('web-component start options', () => {
     );
   });
 
+  it('should call start with the third party app id attribute when provided', async () => {
+    startMock.mockReturnValueOnce(generateSdkResponse());
+    fixtures.configContent = {
+      ...fixtures.configContent,
+      flows: {
+        'sign-in': { version: 1 },
+      },
+    };
+    fixtures.pageContent = '<div>hey</div>';
+
+    document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc flow-id="sign-in" project-id="1" third-party-app-id="inbound-app-id"></descope-wc>`;
+
+    await waitFor(() => screen.findByShadowText('hey'), {
+      timeout: 20000,
+    });
+
+    await waitFor(() =>
+      expect(startMock).toHaveBeenCalledWith(
+        'sign-in',
+        expect.objectContaining({ thirdPartyAppId: 'inbound-app-id' }),
+        undefined,
+        '',
+        '1.2.3',
+        { 'sign-in': 1 },
+        { origin: 'http://localhost' },
+      ),
+    );
+  });
+
   it('should call start with refresh cookie name when provided', async () => {
     startMock.mockReturnValueOnce(generateSdkResponse());
     fixtures.configContent = {

@@ -6,6 +6,7 @@ import TenantProfileWidget from '@descope/tenant-profile-widget';
 import UserManagementWidget from '@descope/user-management-widget';
 import UserProfileWidget from '@descope/user-profile-widget';
 import OutboundApplicationsWidget from '@descope/outbound-applications-widget';
+import InboundApplicationsWidget from '@descope/inbound-applications-widget';
 import type {
   AutoFocusOptions,
   CustomStorage,
@@ -31,6 +32,7 @@ declare global {
       ['descope-applications-portal-widget']: ApplicationsPortalCustomElement;
       ['descope-tenant-profile-widget']: TenantProfileCustomElement;
       ['descope-outbound-applications-widget']: OutboundApplicationsCustomElement;
+      ['descope-inbound-applications-widget']: InboundApplicationsCustomElement;
     }
   }
 }
@@ -104,6 +106,10 @@ export type TenantProfileCustomElement = CustomElement<
 
 export type OutboundApplicationsCustomElement = CustomElement<
   typeof OutboundApplicationsWidget & OutboundApplicationsProps
+>;
+
+export type InboundApplicationsCustomElement = CustomElement<
+  typeof InboundApplicationsWidget & InboundApplicationsProps
 >;
 
 export interface IContext {
@@ -209,6 +215,10 @@ export type ApplicationsPortalProps = Omit<WidgetProps, 'tenant'> & {
 export type TenantProfileProps = WidgetProps;
 
 export type OutboundApplicationsProps = WidgetProps;
+
+export type InboundApplicationsProps = Omit<WidgetProps, 'tenant'> & {
+  onRevoke?: CustomEventCb<{ appId: string }>;
+};
 
 export type { ILogger };
 export type DefaultFlowProps = Omit<DescopeProps, 'flowId'>;

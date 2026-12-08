@@ -5,6 +5,7 @@ export { default as AccessKeyManagement } from './AccessKeyManagement.vue';
 export { default as AuditManagement } from './AuditManagement.vue';
 export { default as UserProfile } from './UserProfile.vue';
 export { default as ApplicationsPortal } from './ApplicationsPortal.vue';
+export { default as InboundApplications } from './InboundApplications.vue';
 export { useDescope, useSession, useUser } from './hooks';
 export { default, routeGuard, getSdk } from './plugin';
 export {

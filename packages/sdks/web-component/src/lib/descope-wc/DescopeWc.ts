@@ -922,6 +922,8 @@ class DescopeWc extends BaseDescopeWc {
     let conditionInteractionId: string;
     const abTestingKey = getABTestingKey();
     const { outboundAppId, outboundAppScopes } = this;
+    const thirdPartyAppId =
+      ssoQueryParams.thirdPartyAppId || this.thirdPartyAppId;
     const loginId = this.sdk.getLastUserLoginId();
     // Switching flows: turn tracking off before we know the new flow's setting,
     // so the previous flow's "on" cannot carry over while the config resolves.
@@ -1034,6 +1036,7 @@ class DescopeWc extends BaseDescopeWc {
             tenant,
             redirectAuth,
             ...ssoQueryParams,
+            thirdPartyAppId,
             client: this.client,
             ...(redirectUrl && { redirectUrl }),
             lastAuth: getLastAuth(loginId, this.loggerWrapper),
@@ -1467,6 +1470,7 @@ class DescopeWc extends BaseDescopeWc {
             tenant,
             redirectAuth,
             ...ssoQueryParams,
+            thirdPartyAppId,
             lastAuth,
             preview: this.preview,
             abTestingKey,
