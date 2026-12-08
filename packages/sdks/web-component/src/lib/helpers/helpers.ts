@@ -6,6 +6,7 @@ import {
   URL_ERR_PARAM_NAME,
   URL_RUN_IDS_PARAM_NAME,
   URL_TOKEN_PARAM_NAME,
+  URL_CLAIM_TOKEN_PARAM_NAME,
   URL_REDIRECT_AUTH_CHALLENGE_PARAM_NAME,
   URL_REDIRECT_AUTH_CALLBACK_PARAM_NAME,
   URL_REDIRECT_AUTH_BACKUP_CALLBACK_PARAM_NAME,
@@ -231,6 +232,14 @@ export function clearTokenFromUrl() {
   resetUrlParam(URL_TOKEN_PARAM_NAME);
 }
 
+export function getClaimTokenFromUrl() {
+  return getUrlParam(URL_CLAIM_TOKEN_PARAM_NAME) || undefined;
+}
+
+export function clearClaimTokenFromUrl() {
+  resetUrlParam(URL_CLAIM_TOKEN_PARAM_NAME);
+}
+
 export function getCodeFromUrl() {
   return getUrlParam(URL_CODE_PARAM_NAME) || undefined;
 }
@@ -447,13 +456,21 @@ export const handleUrlParams = (
 ) => {
   const { executionId, stepId, executionFlowId } = getRunIdsFromUrl(flowId);
 
+  // A claim link carries no run ids, so this is read before the flow id check
+  // below. The token is a credential: it is removed from the URL right away and
+  // only ever sent as a flow start input.
+  const claimToken = getClaimTokenFromUrl();
+  if (claimToken) {
+    clearClaimTokenFromUrl();
+  }
+
   // if the flow id does not match, we do not want to read & remove any query params
   // because it's probably belongs to another flow
   if (executionFlowId && flowId !== executionFlowId) {
     logger.debug(
       'Flow id does not match the execution flow id, skipping url params handling',
     );
-    return { ssoQueryParams: {} };
+    return { claimToken, ssoQueryParams: {} };
   }
 
   if (executionId || stepId) {
@@ -626,6 +643,7 @@ export const handleUrlParams = (
     executionId,
     stepId,
     token,
+    claimToken,
     code,
     isPopup,
     exchangeError,

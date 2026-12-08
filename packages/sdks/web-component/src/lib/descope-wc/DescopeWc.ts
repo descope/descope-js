@@ -803,6 +803,7 @@ class DescopeWc extends BaseDescopeWc {
       redirectIsPopup,
       redirectUrl,
       token,
+      claimToken,
       code,
       isPopup,
       exchangeError,
@@ -961,6 +962,7 @@ class DescopeWc extends BaseDescopeWc {
             ...(code ? { exchangeCode: code, idpInitiated: true } : {}),
             ...(ssoQueryParams.descopeIdpInitiated && { idpInitiated: true }),
             ...(token ? { token } : {}),
+            ...(claimToken ? { 'form.claimToken': claimToken } : {}),
             ...(ssoQueryParams.oidcLoginHint
               ? { externalId: ssoQueryParams.oidcLoginHint }
               : {}),
@@ -969,7 +971,11 @@ class DescopeWc extends BaseDescopeWc {
 
         this.#handleSdkResponse(sdkResp);
         if (sdkResp?.data?.status !== 'completed') {
-          this.flowState.update({ code: undefined, token: undefined });
+          this.flowState.update({
+            code: undefined,
+            token: undefined,
+            claimToken: undefined,
+          });
         }
         return;
       }
@@ -1365,11 +1371,16 @@ class DescopeWc extends BaseDescopeWc {
             ...(code && { exchangeCode: code, idpInitiated: true }),
             ...(ssoQueryParams.descopeIdpInitiated && { idpInitiated: true }),
             ...(token && { token }),
+            ...(claimToken && { 'form.claimToken': claimToken }),
           },
           stepStateUpdate.next.isCustomScreen,
         );
 
         this.#handleSdkResponse(res);
+        // sent once: a started run does not need it, and a restart would resend it
+        if (claimToken && res?.data?.executionId) {
+          this.flowState.update({ claimToken: undefined });
+        }
 
         return res;
       };

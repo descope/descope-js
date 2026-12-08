@@ -4,6 +4,9 @@ export * from './uiComponents';
 
 export const URL_RUN_IDS_PARAM_NAME = 'descope-login-flow';
 export const URL_TOKEN_PARAM_NAME = 't';
+// claim link of an anonymous Descope company. Prefixed like descope-login-flow
+// because the component runs on customer pages, which may use a generic name
+export const URL_CLAIM_TOKEN_PARAM_NAME = 'descope-claim-token';
 export const URL_CODE_PARAM_NAME = 'code';
 export const URL_REDIRECT_MODE_PARAM_NAME = 'redirect_mode';
 export const URL_ERR_PARAM_NAME = 'err';

@@ -197,6 +197,7 @@ export type FlowState = {
   screenId: string;
   screenState: ScreenState;
   token: string;
+  claimToken?: string;
   code: string;
   isPopup: boolean;
   exchangeError: string;
