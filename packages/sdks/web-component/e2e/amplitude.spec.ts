@@ -815,11 +815,13 @@ test.describe('amplitude flow script', () => {
         hold: { [held]: gate },
       });
       await expect(wc(page).getByText('AMP-ONE-VISIBLE-TEXT')).toBeVisible();
-      const heldHost =
-        held === 'cfg' ? 'sr-client-cfg.amplitude.com' : 'cdn.amplitude.com';
-      await expect
-        .poll(() => net.requests.some((r) => r.host === heldHost))
-        .toBe(true);
+      // the analytics bundle comes from the same host as the replay bundle, so match the path
+      const isHeldRequest = (r: { host: string; pathname: string }) =>
+        held === 'cfg'
+          ? r.host === 'sr-client-cfg.amplitude.com'
+          : r.host === 'cdn.amplitude.com' &&
+            r.pathname.includes('plugin-session-replay');
+      await expect.poll(() => net.requests.some(isHeldRequest)).toBe(true);
       const heldAt = Date.now();
 
       await wc(page).locator('descope-button#submitAmp1').click();

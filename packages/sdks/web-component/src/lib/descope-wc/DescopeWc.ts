@@ -630,7 +630,20 @@ class DescopeWc extends BaseDescopeWc {
     );
 
     // Stop loaded SDK script modules. Elements and subscriptions stay as they are.
-    this.loadSdkScriptsModules().forEach((module) => module.stop?.());
+    try {
+      this.loadSdkScriptsModules().forEach((module) => {
+        try {
+          module.stop?.();
+        } catch (e) {
+          this.loggerWrapper.error(
+            `Failed to stop ${module.id} script module`,
+            e?.message,
+          );
+        }
+      });
+    } catch (e) {
+      this.loggerWrapper.error('Failed to stop script modules', e?.message);
+    }
   }
 
   async getPageContent(htmlFilename: string, htmlLocaleFilename: string) {

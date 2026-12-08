@@ -949,6 +949,34 @@ describe('web-component', () => {
 
         expect(mockStopFn).toHaveBeenCalledTimes(1);
       });
+
+      it('should call stop on the other modules when one stop throws on removal', async () => {
+        mockStopFn.mockImplementation(() => {
+          throw new Error('stop failed');
+        });
+
+        document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc flow-id="sign-in" project-id="1"></descope-wc>`;
+
+        await waitFor(() => screen.findByShadowText('Click'), {
+          timeout: WAIT_TIMEOUT,
+        });
+        await waitFor(() => expect(mockForterScript).toHaveBeenCalled(), {
+          timeout: WAIT_TIMEOUT,
+        });
+
+        // a second module, after the forter one
+        const wc = document.querySelector('descope-wc');
+        const secondStop = jest.fn();
+        const el = document.createElement('div') as any;
+        el.setAttribute('data-script-id', 'second');
+        el.moduleRes = { id: 'second', stop: secondStop };
+        wc.shadowRoot.appendChild(el);
+
+        expect(() => wc.remove()).not.toThrow();
+
+        expect(mockStopFn).toHaveBeenCalledTimes(1);
+        expect(secondStop).toHaveBeenCalledTimes(1);
+      });
     });
   });
 });
