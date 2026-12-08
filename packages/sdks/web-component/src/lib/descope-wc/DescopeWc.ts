@@ -45,6 +45,7 @@ import {
   isConditionalLoginSupported,
   leadingDebounce,
   linkRunToSsoContext,
+  needsSegmentAnonymousIdWait,
   openCenteredPopup,
   pickSsoQueryParams,
   setTOTPVariable,
@@ -56,6 +57,7 @@ import {
   transformStepStateForCustomScreen,
   updateScreenFromScreenState,
   updateTemplateFromScreenState,
+  waitForSegmentAnonymousId,
   withMemCache,
 } from '../helpers';
 import { getABTestingKey } from '../helpers/abTestingKey';
@@ -979,6 +981,10 @@ class DescopeWc extends BaseDescopeWc {
 
       // As an optimization - we want to show the first screen if it is possible
       if (!showFirstScreenOnExecutionInit(startScreenId, ssoQueryParams)) {
+        // checked before awaiting so other flows keep their exact timing
+        if (needsSegmentAnonymousIdWait(clientScripts)) {
+          await waitForSegmentAnonymousId();
+        }
         const sdkResp = await this.sdk.flow.start(
           flowId,
           {

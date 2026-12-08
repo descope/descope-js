@@ -33,6 +33,7 @@ import { EXCLUDED_STATE_KEYS } from '../constants/customScreens';
 import { isHiddenByCondition } from './realtime-conditions/applier';
 import {
   AutoFocusOptions,
+  ClientScript,
   ComponentsConfig,
   CustomScreenData,
   CustomScreenState,
@@ -1181,4 +1182,52 @@ export const openCenteredPopup = (
   popup.focus();
 
   return popup;
+};
+
+const SEGMENT_ANONYMOUS_ID_COOKIE = 'ajs_anonymous_id';
+const SEGMENT_ANONYMOUS_ID_WAIT_MS = 1000;
+const SEGMENT_ANONYMOUS_ID_POLL_MS = 50;
+
+const hasSegmentAnonymousIdCookie = () =>
+  document.cookie
+    .split('; ')
+    .some((c) => c.startsWith(`${SEGMENT_ANONYMOUS_ID_COOKIE}=`));
+
+// the flow script only mints an id when none is kept, so a stored id means no cookie is coming
+const hasStoredSegmentAnonymousId = () => {
+  try {
+    return !!localStorage.getItem(SEGMENT_ANONYMOUS_ID_COOKIE);
+  } catch {
+    // storage blocked, so the cookie is not coming either
+    return true;
+  }
+};
+
+// Segment Auto Audit reads the ajs_anonymous_id cookie that analytics.js creates after it
+// loads, so a new visitor's first request waits briefly for it, like the fingerprint gate.
+// ponytail: polls, since cookies have no change event in every browser
+// a Segment script that loads analytics.js, and no id yet that would stop it minting one
+export const needsSegmentAnonymousIdWait = (scripts: ClientScript[]) => {
+  const segment = scripts.find((script) => script.id === 'segment');
+  return (
+    !!segment?.initArgs?.browserAnalytics &&
+    !!segment.initArgs.publicWriteKey &&
+    !hasSegmentAnonymousIdCookie() &&
+    !hasStoredSegmentAnonymousId()
+  );
+};
+
+export const waitForSegmentAnonymousId = async () => {
+  const deadline = Date.now() + SEGMENT_ANONYMOUS_ID_WAIT_MS;
+  // analytics.js mints the cookie before it reports initialized, so after that it is not coming
+  while (
+    !hasSegmentAnonymousIdCookie() &&
+    !(window as any).analytics?.initialized &&
+    Date.now() < deadline
+  ) {
+    // eslint-disable-next-line no-await-in-loop
+    await new Promise((resolve) => {
+      setTimeout(resolve, SEGMENT_ANONYMOUS_ID_POLL_MS);
+    });
+  }
 };
