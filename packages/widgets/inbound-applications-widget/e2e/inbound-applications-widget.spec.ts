@@ -85,15 +85,40 @@ test.describe('widget', () => {
         const grid = document
           .querySelector('descope-inbound-applications-widget')
           ?.shadowRoot?.querySelector('descope-inbound-apps') as any;
-        return grid?.data?.map(({ appId, status }) => ({ appId, status }));
+        return grid?.data?.map(({ appId, status, kind }) => ({
+          appId,
+          status,
+          kind,
+        }));
       });
       expect(statuses).toEqual(
         expect.arrayContaining([
-          { appId: activeConsent.appId, status: 'active' },
-          { appId: expiredConsent.appId, status: 'expired' },
-          { appId: blockedConsent.appId, status: 'blocked' },
+          { appId: activeConsent.appId, status: 'active', kind: 'agent' },
+          {
+            appId: expiredConsent.appId,
+            status: 'expired',
+            kind: 'application',
+          },
+          {
+            appId: blockedConsent.appId,
+            status: 'blocked',
+            kind: 'application',
+          },
         ]),
       );
+    });
+
+    test('rows show their kind label', async ({ page }) => {
+      await expect(
+        page.locator('descope-inbound-apps .kind-badge', {
+          hasText: 'Agent',
+        }),
+      ).toHaveCount(1);
+      await expect(
+        page.locator('descope-inbound-apps .kind-badge', {
+          hasText: 'Application',
+        }),
+      ).toHaveCount(2);
     });
 
     test('blocked consent has no revoke button', async ({ page }) => {

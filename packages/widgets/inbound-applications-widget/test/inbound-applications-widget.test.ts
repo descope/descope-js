@@ -29,6 +29,11 @@ const state: State = {
   consentsList: { data: mockConsents.consents, loading: false, error: null },
 };
 
+const formatDate = (epochSeconds: number, locale?: string) =>
+  new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(
+    new Date(epochSeconds * 1000),
+  );
+
 const stateOf = (consents: any[]): State => ({
   consentsList: { data: consents, loading: false, error: null },
 });
@@ -104,10 +109,10 @@ describe('inbound-applications-widget', () => {
       const [activeRow] = getConsentsList(state);
 
       expect(activeRow.grantedDate).toEqual(
-        new Date(activeConsent.createdTime * 1000).toLocaleString(),
+        formatDate(activeConsent.createdTime),
       );
       expect(activeRow.updatedDate).toEqual(
-        new Date(activeConsent.modifiedTime * 1000).toLocaleString(),
+        formatDate(activeConsent.modifiedTime),
       );
     });
   });
@@ -133,14 +138,12 @@ describe('inbound-applications-widget', () => {
 
     it('uses the earliest granted, latest updated and latest expiry', () => {
       expect(merged.grantedDate).toEqual(
-        new Date(dcrOlderActive.createdTime * 1000).toLocaleString(),
+        formatDate(dcrOlderActive.createdTime),
       );
       expect(merged.updatedDate).toEqual(
-        new Date(dcrNewerBlocked.modifiedTime * 1000).toLocaleString(),
+        formatDate(dcrNewerBlocked.modifiedTime),
       );
-      expect(merged.expiryDate).toEqual(
-        new Date(dcrNewerBlocked.ExpireTime * 1000).toLocaleString(),
-      );
+      expect(merged.expiryDate).toEqual(formatDate(dcrNewerBlocked.ExpireTime));
     });
 
     it('has no expiry when any member never expires', () => {
@@ -204,8 +207,30 @@ describe('inbound-applications-widget', () => {
       const [row] = getConsentsList(stateOf([activeConsent]), 'de-DE');
 
       expect(row.grantedDate).toEqual(
-        new Date(activeConsent.createdTime * 1000).toLocaleString('de-DE'),
+        formatDate(activeConsent.createdTime, 'de-DE'),
       );
+    });
+
+    it('lists member apps with an app id suffix for DCR groups only', () => {
+      expect(merged.members).toEqual([
+        'wayfair agent (dcr-2)',
+        'Wayfair Agent (dcr-1)',
+      ]);
+      expect(
+        rows.filter(({ members }) => members).map(({ appIds }) => appIds),
+      ).toEqual([['dcr-2', 'dcr-1']]);
+    });
+
+    it('is an agent when any member is agentic, otherwise an application', () => {
+      const [agentGroup] = getConsentsList(
+        stateOf([dcrOlderActive, { ...dcrNewerBlocked, appAgentic: true }]),
+      );
+      const [plainGroup] = getConsentsList(
+        stateOf([dcrOlderActive, dcrNewerBlocked]),
+      );
+
+      expect(agentGroup.kind).toEqual('agent');
+      expect(plainGroup.kind).toEqual('application');
     });
 
     it('does not merge a DCR app into a regular app of the same name', () => {

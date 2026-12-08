@@ -5,6 +5,7 @@ export const activeConsent = {
   id: 'consent-active',
   appId: 'app-calendar',
   appName: 'Calendar Agent',
+  appAgentic: true,
   scopes: ['calendar:read', 'no-description-scope'],
   scopeDescriptions: { 'calendar:read': 'Read your calendar' },
   createdTime: nowInSeconds - 10 * dayInSeconds,

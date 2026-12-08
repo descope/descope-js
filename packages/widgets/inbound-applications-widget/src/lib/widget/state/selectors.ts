@@ -5,7 +5,11 @@ import { State } from './types';
 export type ConsentStatus = 'active' | 'expired' | 'blocked';
 
 const formatEpochSeconds = (epochSeconds?: number, locale?: string) =>
-  epochSeconds ? new Date(epochSeconds * 1000).toLocaleString(locale) : '';
+  epochSeconds
+    ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(
+        new Date(epochSeconds * 1000),
+      )
+    : '';
 
 const getConsentStatus = (consent: InboundAppConsent): ConsentStatus => {
   if (consent.blocked) return 'blocked';
@@ -48,6 +52,11 @@ const groupConsents = (consents: InboundAppConsent[]) => {
   return [...groups.values()];
 };
 
+const appIdSuffixLength = 6;
+
+const describeMember = ({ appName, appId }: InboundAppConsent) =>
+  `${(appName || appId).trim()} (${appId.slice(-appIdSuffixLength)})`;
+
 const buildRow = (members: InboundAppConsent[], locale?: string) => {
   const [first] = members;
   const createdTime = minDefined(members.map(({ createdTime: t }) => t));
@@ -70,6 +79,13 @@ const buildRow = (members: InboundAppConsent[], locale?: string) => {
           locale,
         )
       : '',
+    kind: members.some(({ appAgentic }) => appAgentic)
+      ? ('agent' as const)
+      : ('application' as const),
+    members:
+      members.length > 1 && first.dynamicallyRegistered
+        ? members.map(describeMember)
+        : undefined,
     status: statusPriority.find((status) =>
       members.some((member) => getConsentStatus(member) === status),
     ) as ConsentStatus,

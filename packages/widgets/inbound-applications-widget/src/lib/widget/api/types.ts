@@ -17,4 +17,5 @@ export type InboundAppConsent = {
   authMethod?: string;
   blocked?: boolean;
   dynamicallyRegistered?: boolean;
+  appAgentic?: boolean;
 };
