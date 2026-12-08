@@ -118,6 +118,25 @@ describe('web-component claim token url param', () => {
     await waitFor(() => expect(wc.flowState.current.claimToken).toBeUndefined());
   });
 
+  it('drops the token from flow state when the flow completes on start', async () => {
+    startMock.mockReturnValueOnce(
+      generateSdkResponse({ status: 'completed', action: undefined }),
+    );
+    fixtures.pageContent = '<span>It works!</span>';
+
+    window.location.search = `?${URL_CLAIM_TOKEN_PARAM_NAME}=${CLAIM_TOKEN}`;
+    document.body.innerHTML = `<descope-wc flow-id="sign-in" project-id="1"></descope-wc>`;
+
+    await waitFor(() => expect(startMock).toHaveBeenCalledTimes(1), {
+      timeout: WAIT_TIMEOUT,
+    });
+    expect(startInput()).toEqual(
+      expect.objectContaining({ [CLAIM_TOKEN_INPUT]: CLAIM_TOKEN }),
+    );
+    const wc = document.querySelector('descope-wc');
+    await waitFor(() => expect(wc.flowState.current.claimToken).toBeUndefined());
+  });
+
   it('drops the token from flow state once the first screen started the flow', async () => {
     fixtures.configContent = {
       flows: { 'sign-in': { startScreenId: 'screen-0' } },

@@ -459,6 +459,7 @@ export const handleUrlParams = (
   // A claim link carries no run ids, so this is read before the flow id check
   // below. The token is a credential: it is removed from the URL right away and
   // only ever sent as a flow start input.
+  // With no flow id check, the first component to load on the page takes it.
   const claimToken = getClaimTokenFromUrl();
   if (claimToken) {
     clearClaimTokenFromUrl();

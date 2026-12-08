@@ -971,11 +971,11 @@ class DescopeWc extends BaseDescopeWc {
 
         this.#handleSdkResponse(sdkResp);
         if (sdkResp?.data?.status !== 'completed') {
-          this.flowState.update({
-            code: undefined,
-            token: undefined,
-            claimToken: undefined,
-          });
+          this.flowState.update({ code: undefined, token: undefined });
+        }
+        // sent once, whatever the outcome: a restart must not resend it
+        if (claimToken) {
+          this.flowState.update({ claimToken: undefined });
         }
         return;
       }
