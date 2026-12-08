@@ -31,8 +31,9 @@ export class InboundApplicationsComponent extends BaseLazyWidgetComponent {
 
   @Output() ready: EventEmitter<void> = new EventEmitter<void>();
 
-  @Output() revoke: EventEmitter<CustomEvent<{ appId: string }>> =
-    new EventEmitter<CustomEvent<{ appId: string }>>();
+  @Output() revoke: EventEmitter<
+    CustomEvent<{ appId: string; appIds: string[] }>
+  > = new EventEmitter<CustomEvent<{ appId: string; appIds: string[] }>>();
 
   constructor(
     elementRef: ElementRef,
@@ -97,7 +98,7 @@ export class InboundApplicationsComponent extends BaseLazyWidgetComponent {
       this.ready.emit();
     });
     this.webComponent.addEventListener('revoke', (e: Event) => {
-      this.revoke.emit(e as CustomEvent<{ appId: string }>);
+      this.revoke.emit(e as CustomEvent<{ appId: string; appIds: string[] }>);
     });
   }
 }

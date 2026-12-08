@@ -217,7 +217,7 @@ export type TenantProfileProps = WidgetProps;
 export type OutboundApplicationsProps = WidgetProps;
 
 export type InboundApplicationsProps = Omit<WidgetProps, 'tenant'> & {
-  onRevoke?: CustomEventCb<{ appId: string }>;
+  onRevoke?: CustomEventCb<{ appId: string; appIds: string[] }>;
 };
 
 export type { ILogger };

@@ -41,11 +41,15 @@ defineProps({
 
 const emit = defineEmits<{
   (e: 'ready', payload: CustomEvent<Record<string, never>>): void;
-  (e: 'revoke', payload: CustomEvent<{ appId: string }>): void;
+  (
+    e: 'revoke',
+    payload: CustomEvent<{ appId: string; appIds: string[] }>,
+  ): void;
 }>();
 
 const { projectId, baseUrl, baseStaticUrl, baseCdnUrl } = useOptions();
 
 const onReady = (e: CustomEvent<Record<string, never>>) => emit('ready', e);
-const onRevoke = (e: CustomEvent<{ appId: string }>) => emit('revoke', e);
+const onRevoke = (e: CustomEvent<{ appId: string; appIds: string[] }>) =>
+  emit('revoke', e);
 </script>

@@ -4,14 +4,16 @@ import {
   createSingletonMixin,
   withMemCache,
 } from '@descope/sdk-helpers';
-import { loggerMixin } from '@descope/sdk-mixins';
+import { localeMixin, loggerMixin } from '@descope/sdk-mixins';
 import { getConsentsList } from '../../../state/selectors';
+import { State } from '../../../state/types';
 import { stateManagementMixin } from '../../stateManagementMixin';
 import { initWidgetRootMixin } from './initWidgetRootMixin';
 
 export const initConsentsListMixin = createSingletonMixin(
   <T extends CustomElementConstructor>(superclass: T) =>
     class InitConsentsListMixinClass extends compose(
+      localeMixin,
       stateManagementMixin,
       loggerMixin,
       initWidgetRootMixin,
@@ -31,8 +33,13 @@ export const initConsentsListMixin = createSingletonMixin(
           () => this.shadowRoot?.querySelector('descope-inbound-apps'),
           { logger: this.logger },
         );
-        this.#onConsentsListUpdate(getConsentsList(this.state));
-        this.subscribe(this.#onConsentsListUpdate.bind(this), getConsentsList);
+        const getLocalizedConsentsList = (state: State) =>
+          getConsentsList(state, this.locale || undefined);
+        this.#onConsentsListUpdate(getLocalizedConsentsList(this.state));
+        this.subscribe(
+          this.#onConsentsListUpdate.bind(this),
+          getLocalizedConsentsList,
+        );
       }
     },
 );

@@ -185,6 +185,29 @@ describe('inbound-applications-widget', () => {
       expect(twins.map(({ appIds }) => appIds)).toEqual([['a1'], ['a2']]);
     });
 
+    it('merges an explicit consent and an ID-JAG consent of the same app into one row', () => {
+      const mergedRows = getConsentsList(
+        stateOf([
+          { ...activeConsent, id: 'explicit' },
+          { ...activeConsent, id: 'idjag', authMethod: 'idJag' },
+        ]),
+      );
+
+      expect(mergedRows).toHaveLength(1);
+      expect(mergedRows[0].appIds).toEqual([
+        activeConsent.appId,
+        activeConsent.appId,
+      ]);
+    });
+
+    it('formats dates with the given locale', () => {
+      const [row] = getConsentsList(stateOf([activeConsent]), 'de-DE');
+
+      expect(row.grantedDate).toEqual(
+        new Date(activeConsent.createdTime * 1000).toLocaleString('de-DE'),
+      );
+    });
+
     it('does not merge a DCR app into a regular app of the same name', () => {
       const separate = getConsentsList(
         stateOf([

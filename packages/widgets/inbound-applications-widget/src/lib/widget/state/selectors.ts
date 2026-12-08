@@ -4,8 +4,8 @@ import { State } from './types';
 
 export type ConsentStatus = 'active' | 'expired' | 'blocked';
 
-const formatEpochSeconds = (epochSeconds?: number) =>
-  epochSeconds ? new Date(epochSeconds * 1000).toLocaleString() : '';
+const formatEpochSeconds = (epochSeconds?: number, locale?: string) =>
+  epochSeconds ? new Date(epochSeconds * 1000).toLocaleString(locale) : '';
 
 const getConsentStatus = (consent: InboundAppConsent): ConsentStatus => {
   if (consent.blocked) return 'blocked';
@@ -37,7 +37,7 @@ const maxDefined = (values: (number | undefined)[]) => {
 const getGroupKey = (consent: InboundAppConsent) =>
   consent.dynamicallyRegistered
     ? `dcr:${(consent.appName || consent.appId).trim().toLowerCase()}`
-    : `id:${consent.id}`;
+    : `app:${consent.appId}`;
 
 const groupConsents = (consents: InboundAppConsent[]) => {
   const groups = new Map<string, InboundAppConsent[]>();
@@ -48,7 +48,7 @@ const groupConsents = (consents: InboundAppConsent[]) => {
   return [...groups.values()];
 };
 
-const buildRow = (members: InboundAppConsent[]) => {
+const buildRow = (members: InboundAppConsent[], locale?: string) => {
   const [first] = members;
   const createdTime = minDefined(members.map(({ createdTime: t }) => t));
   return {
@@ -59,13 +59,15 @@ const buildRow = (members: InboundAppConsent[]) => {
     appName: (first.appName || first.appId).trim(),
     appLogo: members.find(({ appLogo }) => appLogo)?.appLogo,
     scopes: [...new Set(members.flatMap(describeScopes))],
-    grantedDate: formatEpochSeconds(createdTime),
+    grantedDate: formatEpochSeconds(createdTime, locale),
     updatedDate: formatEpochSeconds(
       maxDefined(members.map(({ modifiedTime }) => modifiedTime)),
+      locale,
     ),
     expiryDate: members.every(({ ExpireTime }) => ExpireTime)
       ? formatEpochSeconds(
           maxDefined(members.map(({ ExpireTime }) => ExpireTime)),
+          locale,
         )
       : '',
     status: statusPriority.find((status) =>
@@ -75,12 +77,14 @@ const buildRow = (members: InboundAppConsent[]) => {
   };
 };
 
-export const getConsentsList = createSelector(getRawConsentsList, (consents) =>
-  groupConsents(consents)
-    .map(buildRow)
-    .sort(
-      (first, second) =>
-        first.appName.localeCompare(second.appName) ||
-        (second.createdTime || 0) - (first.createdTime || 0),
-    ),
+export const getConsentsList = createSelector(
+  [getRawConsentsList, (_state: State, locale?: string) => locale],
+  (consents, locale) =>
+    groupConsents(consents)
+      .map((members) => buildRow(members, locale))
+      .sort(
+        (first, second) =>
+          first.appName.localeCompare(second.appName) ||
+          (second.createdTime || 0) - (first.createdTime || 0),
+      ),
 );

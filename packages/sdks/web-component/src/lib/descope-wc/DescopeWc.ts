@@ -923,7 +923,7 @@ class DescopeWc extends BaseDescopeWc {
     const abTestingKey = getABTestingKey();
     const { outboundAppId, outboundAppScopes } = this;
     const thirdPartyAppId =
-      ssoQueryParams.thirdPartyAppId || this.thirdPartyAppId;
+      this.thirdPartyAppId || ssoQueryParams.thirdPartyAppId;
     const loginId = this.sdk.getLastUserLoginId();
     // Switching flows: turn tracking off before we know the new flow's setting,
     // so the previous flow's "on" cannot carry over while the config resolves.
