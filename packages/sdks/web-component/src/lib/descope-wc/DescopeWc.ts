@@ -1138,6 +1138,12 @@ class DescopeWc extends BaseDescopeWc {
         });
         return;
       }
+      if (isUnsafeNavigationUrl(redirectTo)) {
+        this.loggerWrapper.warn('Redirect skipped: unsupported URL scheme');
+        this.flowState.update({ redirectTo: 'no-op' });
+        this.#dispatch('popupclosed', {});
+        return;
+      }
 
       this.loggerWrapper.debug(`Redirect is popup ${redirectIsPopup}`);
       if (redirectIsPopup) {
@@ -1481,11 +1487,6 @@ class DescopeWc extends BaseDescopeWc {
   // it can be overridden by the user to handle redirects in a custom way
   // eslint-disable-next-line class-methods-use-this
   handleRedirect = (redirectTo: string) => {
-    if (isUnsafeNavigationUrl(redirectTo)) {
-      // eslint-disable-next-line no-console
-      console.warn('Redirect skipped: unsupported URL scheme');
-      return;
-    }
     window.location.assign(redirectTo);
   };
 

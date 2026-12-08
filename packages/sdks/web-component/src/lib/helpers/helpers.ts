@@ -1202,7 +1202,7 @@ export const openCenteredPopup = (
     `width=${w},height=${h},top=${top},left=${left},scrollbars=yes,resizable=yes`,
   );
 
-  if (!isUnsafeNavigationUrl(url)) popup.location.href = url;
+  popup.location.href = url;
   popup.focus();
 
   return popup;

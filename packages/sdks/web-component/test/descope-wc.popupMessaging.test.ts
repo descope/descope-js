@@ -479,5 +479,32 @@ describe('web-component', () => {
 
       jest.useRealTimers();
     });
+
+    it.each([true, false])(
+      'should skip redirect with unsupported url scheme (isPopup: %p)',
+      async (isPopup) => {
+        const res = generateSdkResponse({ action: RESPONSE_ACTIONS.redirect });
+        Object.assign(res.data.redirect, {
+          // eslint-disable-next-line no-script-url
+          url: 'javascript:void(0)',
+          isPopup,
+        });
+        startMock.mockReturnValue(res);
+        const popupSpy = jest.spyOn(helpers, 'openCenteredPopup');
+        fixtures.pageContent = '';
+        document.body.innerHTML = `<descope-wc flow-id="otpSignInEmail" project-id="1"></descope-wc>`;
+        const wc = document.querySelector('descope-wc') as HTMLElement & {
+          handleRedirect: (url: string) => void;
+        };
+        const redirectSpy = jest.spyOn(wc, 'handleRedirect');
+        const onClosed = jest.fn();
+        wc.addEventListener('popupclosed', onClosed);
+        await waitFor(() => expect(onClosed).toHaveBeenCalled(), {
+          timeout: WAIT_TIMEOUT,
+        });
+        expect(popupSpy).not.toHaveBeenCalled();
+        expect(redirectSpy).not.toHaveBeenCalled();
+      },
+    );
   });
 });
