@@ -970,12 +970,14 @@ class DescopeWc extends BaseDescopeWc {
         );
 
         this.#handleSdkResponse(sdkResp);
+        // a completed start never stores an execution id, so a state change
+        // here would run the flow change handler again and start a new run
         if (sdkResp?.data?.status !== 'completed') {
-          this.flowState.update({ code: undefined, token: undefined });
-        }
-        // sent once, whatever the outcome: a restart must not resend it
-        if (claimToken) {
-          this.flowState.update({ claimToken: undefined });
+          this.flowState.update({
+            code: undefined,
+            token: undefined,
+            claimToken: undefined,
+          });
         }
         return;
       }
@@ -1377,8 +1379,13 @@ class DescopeWc extends BaseDescopeWc {
         );
 
         this.#handleSdkResponse(res);
-        // sent once: a started run does not need it, and a restart would resend it
-        if (claimToken && res?.data?.executionId) {
+        // sent once: a started run does not need it, and a restart would resend
+        // it. Not after a completed start, see the matching comment above
+        if (
+          claimToken &&
+          res?.data?.executionId &&
+          res?.data?.status !== 'completed'
+        ) {
           this.flowState.update({ claimToken: undefined });
         }
 

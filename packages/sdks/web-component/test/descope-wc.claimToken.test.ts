@@ -6,6 +6,7 @@ import {
   teardownWebComponentTestEnv,
   startMock,
   nextMock,
+  fetchMock,
   fixtures,
   generateSdkResponse,
   WAIT_TIMEOUT,
@@ -118,7 +119,18 @@ describe('web-component claim token url param', () => {
     await waitFor(() => expect(wc.flowState.current.claimToken).toBeUndefined());
   });
 
-  it('drops the token from flow state when the flow completes on start', async () => {
+  // State.update notifies subscribers in a timer, so a state change made after
+  // the start would only show up as a second start once timers ran
+  const flushStateUpdates = async () => {
+    for (let i = 0; i < 20; i += 1) {
+      jest.advanceTimersByTime(50);
+      // let the async flow change handler run past its awaits
+      // eslint-disable-next-line no-await-in-loop
+      await new Promise(jest.requireActual('timers').setImmediate);
+    }
+  };
+
+  it('starts once when the flow completes on start', async () => {
     startMock.mockReturnValueOnce(
       generateSdkResponse({ status: 'completed', action: undefined }),
     );
@@ -133,8 +145,39 @@ describe('web-component claim token url param', () => {
     expect(startInput()).toEqual(
       expect.objectContaining({ [CLAIM_TOKEN_INPUT]: CLAIM_TOKEN }),
     );
-    const wc = document.querySelector('descope-wc');
-    await waitFor(() => expect(wc.flowState.current.claimToken).toBeUndefined());
+    await flushStateUpdates();
+    expect(startMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not render the start screen again when the first screen start completes', async () => {
+    fixtures.configContent = {
+      flows: { 'sign-in': { startScreenId: 'screen-0' } },
+    };
+    startMock.mockReturnValueOnce(
+      generateSdkResponse({ status: 'completed', action: undefined }),
+    );
+    fixtures.pageContent =
+      '<descope-button id="submitterId">click</descope-button><span>hey</span>';
+
+    window.location.search = `?${URL_CLAIM_TOKEN_PARAM_NAME}=${CLAIM_TOKEN}`;
+    document.body.innerHTML = `<descope-wc flow-id="sign-in" project-id="1"></descope-wc>`;
+
+    await waitFor(() => screen.findByShadowText('hey'), {
+      timeout: WAIT_TIMEOUT,
+    });
+    const screenFetches = () =>
+      fetchMock.mock.calls.filter(([url]) => String(url).includes('screen-0'))
+        .length;
+    const before = screenFetches();
+
+    fireEvent.click(screen.getByShadowText('click'));
+    await waitFor(() => expect(startMock).toHaveBeenCalledTimes(1), {
+      timeout: WAIT_TIMEOUT,
+    });
+    await flushStateUpdates();
+
+    expect(screenFetches()).toBe(before);
+    expect(startMock).toHaveBeenCalledTimes(1);
   });
 
   it('drops the token from flow state once the first screen started the flow', async () => {
