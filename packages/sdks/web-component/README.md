@@ -155,7 +155,7 @@ The popup's redirect page must be on the same origin as the opener to send the O
 
 ### Redirect destinations
 
-The web component always rejects server-provided **non-popup** redirects to non-HTTP(S) URLs (such as script/data URLs) and URLs with embedded credentials. To also restrict redirect origins, opt in by setting the component's `allowedRedirectOrigins` property **before starting the flow**. Once set, redirects may only go to the listed origins, the current page's origin, or the origin of a configured `redirect-url` attribute, and HTTPS-to-HTTP downgrades are rejected:
+The web component always rejects server-provided **non-popup** redirects to unsafe URL schemes (`javascript:`, `data:`, `vbscript:`, `file:`, `blob:`) and URLs with embedded credentials; custom app schemes such as `myapp://` are allowed. To also restrict redirect origins, opt in by setting the component's `allowedRedirectOrigins` property **before starting the flow**. Once set, redirects may only go to the listed origins, the current page's origin, or the origin of a configured `redirect-url` attribute, and HTTPS-to-HTTP downgrades are rejected:
 
 ```js
 const descopeWcEle = document.querySelector('descope-wc');
@@ -163,6 +163,8 @@ descopeWcEle.allowedRedirectOrigins = ['https://accounts.example.com', 'https://
 ```
 
 Entries must include scheme and host (and port if applicable), without paths or trailing slashes. This setting applies to flow `redirect` actions only, not to OAuth popups or to SAML/WS-Fed IdP response form submissions. When enabled, include every external OAuth/SSO provider and app origin your flows redirect to; do not derive allowed origins from untrusted URL parameters or the server redirect response.
+
+When `allowedRedirectOrigins` is set, only http(s) origins in the list (plus the page and `redirect-url` origins) are allowed, so custom app schemes like `myapp://` are blocked. Leave it unset for native app redirects.
 
 ### `errorTransformer` - A function that receives an error object and returns a string. The returned string will be displayed to the user.
 
