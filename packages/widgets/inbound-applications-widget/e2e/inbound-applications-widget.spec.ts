@@ -84,27 +84,22 @@ test.describe('widget', () => {
       const statuses = await page.evaluate(() => {
         const grid = document
           .querySelector('descope-inbound-applications-widget')
-          ?.shadowRoot?.querySelector('[data-id="consents-table"]') as any;
-        return grid?.data?.map(({ id, status }) => ({ id, status }));
+          ?.shadowRoot?.querySelector('descope-inbound-apps') as any;
+        return grid?.data?.map(({ appId, status }) => ({ appId, status }));
       });
       expect(statuses).toEqual(
         expect.arrayContaining([
-          { id: activeConsent.id, status: 'active' },
-          { id: expiredConsent.id, status: 'expired' },
-          { id: blockedConsent.id, status: 'blocked' },
+          { appId: activeConsent.appId, status: 'active' },
+          { appId: expiredConsent.appId, status: 'expired' },
+          { appId: blockedConsent.appId, status: 'blocked' },
         ]),
       );
     });
 
-    test('revoke is disabled until one consent is selected', async ({
-      page,
-    }) => {
-      const revokeTrigger = page.getByTestId('revoke-consent-trigger').first();
-      await expect(revokeTrigger).toBeDisabled();
-
-      await page.locator('descope-checkbox').nth(1).click();
-
-      await expect(revokeTrigger).toBeEnabled();
+    test('blocked consent has no revoke button', async ({ page }) => {
+      await expect(
+        page.locator('descope-inbound-apps descope-button'),
+      ).toHaveCount(2);
     });
   });
 
@@ -129,13 +124,12 @@ test.describe('widget', () => {
 
       await page.goto(`http://localhost:${widgetPort}`);
       await waitForWidgetReady(page);
-      await page.locator('descope-checkbox').nth(1).click();
     });
 
-    test('starts the revoke flow eagerly with the selected app id', async ({
+    test('starts the revoke flow eagerly with the clicked app id', async ({
       page,
     }) => {
-      await page.getByTestId('revoke-consent-trigger').first().click();
+      await page.locator('descope-inbound-apps descope-button').first().click();
 
       const descopeWc = page.locator(revokeModal).locator('descope-wc');
       await expect(descopeWc).toHaveAttribute(
@@ -157,7 +151,7 @@ test.describe('widget', () => {
             (window as any).revokedAppId = e.detail.appId;
           });
       });
-      await page.getByTestId('revoke-consent-trigger').first().click();
+      await page.locator('descope-inbound-apps descope-button').first().click();
 
       await page.unroute(searchConsentsPath);
       await page.route(searchConsentsPath, async (route) =>
@@ -191,12 +185,12 @@ test.describe('widget', () => {
             (window as any).revokeEventsCount += 1;
           });
       });
-      await page.getByTestId('revoke-consent-trigger').first().click();
+      await page.locator('descope-inbound-apps descope-button').first().click();
       await page.evaluate(() => {
         (window as any).gridDataBeforeFlow = (
           document
             .querySelector('descope-inbound-applications-widget')
-            ?.shadowRoot?.querySelector('[data-id="consents-table"]') as any
+            ?.shadowRoot?.querySelector('descope-inbound-apps') as any
         )?.data;
       });
 
@@ -212,9 +206,7 @@ test.describe('widget', () => {
               (
                 document
                   .querySelector('descope-inbound-applications-widget')
-                  ?.shadowRoot?.querySelector(
-                    '[data-id="consents-table"]',
-                  ) as any
+                  ?.shadowRoot?.querySelector('descope-inbound-apps') as any
               )?.data !== (window as any).gridDataBeforeFlow,
           ),
         )
