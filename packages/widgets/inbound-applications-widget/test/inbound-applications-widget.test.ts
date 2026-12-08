@@ -2,11 +2,7 @@ import '@testing-library/jest-dom';
 import '../src/lib/index';
 import { apiPaths } from '../src/lib/widget/api/apiPaths';
 import { createSdk } from '../src/lib/widget/api/sdk';
-import {
-  getCanRevokeSelectedConsent,
-  getConsentsList,
-  getSelectedConsent,
-} from '../src/lib/widget/state/selectors';
+import { getConsentsList } from '../src/lib/widget/state/selectors';
 import { State } from '../src/lib/widget/state/types';
 import {
   activeConsent,
@@ -25,10 +21,9 @@ jest.mock('@descope/web-js-sdk', () => ({
   default: jest.fn(() => ({ httpClient: mockHttpClient })),
 }));
 
-const stateWith = (selectedConsentsIds: string[]): State => ({
+const state: State = {
   consentsList: { data: mockConsents.consents, loading: false, error: null },
-  selectedConsentsIds,
-});
+};
 
 describe('inbound-applications-widget', () => {
   beforeEach(() => {
@@ -65,13 +60,13 @@ describe('inbound-applications-widget', () => {
   });
 
   describe('selectors', () => {
-    it('groups consents by app name and marks status', () => {
-      const rows = getConsentsList(stateWith([]));
+    it('sorts consents by app name and marks status', () => {
+      const rows = getConsentsList(state);
 
-      expect(rows.map(({ id }) => id)).toEqual([
-        activeConsent.id,
-        blockedConsent.id,
-        expiredConsent.id,
+      expect(rows.map(({ appId }) => appId)).toEqual([
+        activeConsent.appId,
+        blockedConsent.appId,
+        expiredConsent.appId,
       ]);
       expect(rows.map(({ status }) => status)).toEqual([
         'active',
@@ -81,42 +76,30 @@ describe('inbound-applications-widget', () => {
     });
 
     it('describes scopes and falls back to the scope name', () => {
-      const [activeRow] = getConsentsList(stateWith([]));
+      const [activeRow] = getConsentsList(state);
 
-      expect(activeRow.scopesDescription).toEqual(
-        'Read your calendar, no-description-scope',
-      );
+      expect(activeRow.scopes).toEqual([
+        'Read your calendar',
+        'no-description-scope',
+      ]);
     });
 
-    it('formats a missing expiry as never', () => {
-      const blockedRow = getConsentsList(stateWith([])).find(
-        ({ id }) => id === blockedConsent.id,
+    it('leaves the expiry empty when the consent has none', () => {
+      const blockedRow = getConsentsList(state).find(
+        ({ appId }) => appId === blockedConsent.appId,
       );
 
-      expect(blockedRow.expireTimeFormatted).toEqual('Never');
+      expect(blockedRow.expiryDate).toEqual('');
     });
 
-    it('allows revoking exactly one selected consent that is not blocked', () => {
-      expect(getCanRevokeSelectedConsent(stateWith([activeConsent.id]))).toBe(
-        true,
-      );
-      expect(getCanRevokeSelectedConsent(stateWith([expiredConsent.id]))).toBe(
-        true,
-      );
-      expect(getCanRevokeSelectedConsent(stateWith([blockedConsent.id]))).toBe(
-        false,
-      );
-      expect(getCanRevokeSelectedConsent(stateWith([]))).toBe(false);
-      expect(
-        getCanRevokeSelectedConsent(
-          stateWith([activeConsent.id, expiredConsent.id]),
-        ),
-      ).toBe(false);
-    });
+    it('formats the granted and updated dates', () => {
+      const [activeRow] = getConsentsList(state);
 
-    it('selects the consent to revoke with its app id', () => {
-      expect(getSelectedConsent(stateWith([activeConsent.id])).appId).toEqual(
-        activeConsent.appId,
+      expect(activeRow.grantedDate).toEqual(
+        new Date(activeConsent.createdTime * 1000).toLocaleString(),
+      );
+      expect(activeRow.updatedDate).toEqual(
+        new Date(activeConsent.modifiedTime * 1000).toLocaleString(),
       );
     });
   });

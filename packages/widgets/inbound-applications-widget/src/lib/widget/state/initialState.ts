@@ -6,5 +6,4 @@ export const initialState: State = {
     loading: false,
     error: null,
   },
-  selectedConsentsIds: [],
 };

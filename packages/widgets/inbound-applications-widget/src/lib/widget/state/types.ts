@@ -8,7 +8,6 @@ export type State = {
     loading: boolean;
     error: unknown;
   };
-  selectedConsentsIds: string[];
 };
 
 type First<T extends any[]> = T extends [infer U, ...any[]] ? U : never;

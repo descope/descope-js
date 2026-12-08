@@ -1,4 +1,4 @@
-import { GridDriver } from '@descope/sdk-component-drivers';
+import { InboundAppsListDriver } from '@descope/sdk-component-drivers';
 import {
   compose,
   createSingletonMixin,
@@ -9,39 +9,28 @@ import { getConsentsList } from '../../../state/selectors';
 import { stateManagementMixin } from '../../stateManagementMixin';
 import { initWidgetRootMixin } from './initWidgetRootMixin';
 
-type ConsentRow = ReturnType<typeof getConsentsList>[number];
-
-export const initConsentsTableMixin = createSingletonMixin(
+export const initConsentsListMixin = createSingletonMixin(
   <T extends CustomElementConstructor>(superclass: T) =>
-    class InitConsentsTableMixinClass extends compose(
+    class InitConsentsListMixinClass extends compose(
       stateManagementMixin,
       loggerMixin,
       initWidgetRootMixin,
     )(superclass) {
-      consentsTable: GridDriver<ConsentRow>;
-
-      #initConsentsTable() {
-        this.consentsTable = new GridDriver(
-          this.shadowRoot?.querySelector('[data-id="consents-table"]'),
-          { logger: this.logger },
-        );
-        this.consentsTable.onSelectedItemsChange((e) => {
-          this.actions.setSelectedConsentsIds(
-            e.detail.value.map(({ id }) => id),
-          );
-        });
-      }
+      consentsList: InboundAppsListDriver;
 
       #onConsentsListUpdate = withMemCache(
         (consentsList: ReturnType<typeof getConsentsList>) => {
-          this.consentsTable.data = consentsList;
+          this.consentsList.data = consentsList;
         },
       );
 
       async onWidgetRootReady() {
         await super.onWidgetRootReady?.();
 
-        this.#initConsentsTable();
+        this.consentsList = new InboundAppsListDriver(
+          () => this.shadowRoot?.querySelector('descope-inbound-apps'),
+          { logger: this.logger },
+        );
         this.#onConsentsListUpdate(getConsentsList(this.state));
         this.subscribe(this.#onConsentsListUpdate.bind(this), getConsentsList);
       }

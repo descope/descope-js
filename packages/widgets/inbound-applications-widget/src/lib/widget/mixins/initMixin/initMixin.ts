@@ -4,7 +4,7 @@ import {
   debuggerMixin,
   themeMixin,
 } from '@descope/sdk-mixins';
-import { initConsentsTableMixin } from './initComponentsMixins/initConsentsTableMixin';
+import { initConsentsListMixin } from './initComponentsMixins/initConsentsListMixin';
 import { initRevokeConsentMixin } from './initComponentsMixins/initRevokeConsentMixin';
 
 export const initMixin = createSingletonMixin(
@@ -13,7 +13,7 @@ export const initMixin = createSingletonMixin(
     class InitMixinClass extends compose(
       debuggerMixin,
       themeMixin,
-      initConsentsTableMixin,
+      initConsentsListMixin,
       initRevokeConsentMixin,
       componentsConditionsMixin,
     )(superclass) {

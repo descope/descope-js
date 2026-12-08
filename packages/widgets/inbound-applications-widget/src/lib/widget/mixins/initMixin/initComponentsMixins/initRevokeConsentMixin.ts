@@ -1,26 +1,15 @@
-import {
-  FlowButtonDriver,
-  FlowDriver,
-  ModalDriver,
-} from '@descope/sdk-component-drivers';
-import {
-  compose,
-  createSingletonMixin,
-  withMemCache,
-} from '@descope/sdk-helpers';
+import { FlowDriver, ModalDriver } from '@descope/sdk-component-drivers';
+import { compose, createSingletonMixin } from '@descope/sdk-helpers';
 import {
   flowInputMixin,
   flowModalMixin,
   localeMixin,
   loggerMixin,
 } from '@descope/sdk-mixins';
-import {
-  getCanRevokeSelectedConsent,
-  getRawConsentsList,
-  getSelectedConsent,
-} from '../../../state/selectors';
+import { getRawConsentsList } from '../../../state/selectors';
 import { flowSyncThemeMixin } from '../../flowSyncThemeMixin';
 import { stateManagementMixin } from '../../stateManagementMixin';
+import { initConsentsListMixin } from './initConsentsListMixin';
 import { initWidgetRootMixin } from './initWidgetRootMixin';
 
 const DEFAULT_REVOKE_FLOW_ID = 'inbound-apps-revoke-consent';
@@ -35,9 +24,8 @@ export const initRevokeConsentMixin = createSingletonMixin(
       flowInputMixin,
       loggerMixin,
       initWidgetRootMixin,
+      initConsentsListMixin,
     )(superclass) {
-      revokeButton: FlowButtonDriver;
-
       #revokeModal: ModalDriver;
 
       #revokeFlow: FlowDriver;
@@ -67,56 +55,34 @@ export const initRevokeConsentMixin = createSingletonMixin(
         });
       }
 
-      async #onRevokeFlowSuccess(consentId: string, appId: string) {
+      async #onRevokeFlowSuccess(appId: string) {
         this.#revokeModal.close();
         await this.actions.searchConsents();
         const consentAfterFlow = getRawConsentsList(this.state).find(
-          (consent) => consent.id === consentId,
+          (consent) => consent.appId === appId,
         );
         if (!consentAfterFlow || consentAfterFlow.blocked) {
           this.dispatchEvent(new CustomEvent('revoke', { detail: { appId } }));
         }
       }
 
-      #startRevokeFlow() {
-        const consent = getSelectedConsent(this.state);
-        if (!consent) return;
-
+      #startRevokeFlow(appId: string) {
         this.#revokeModal.setContent(
           this.createFlowTemplate({
-            flowId: this.revokeButton.flowId || DEFAULT_REVOKE_FLOW_ID,
+            flowId: this.consentsList.revokeFlowId || DEFAULT_REVOKE_FLOW_ID,
             lazyStart: false,
-            thirdPartyAppId: consent.appId,
+            thirdPartyAppId: appId,
           }),
         );
         this.#openRevokeModalOnFirstPage();
-        this.#revokeFlow.onSuccess(() =>
-          this.#onRevokeFlowSuccess(consent.id, consent.appId),
-        );
+        this.#revokeFlow.onSuccess(() => this.#onRevokeFlowSuccess(appId));
       }
-
-      #onCanRevokeUpdate = withMemCache((canRevoke: boolean) => {
-        if (canRevoke) {
-          this.revokeButton.enable();
-        } else {
-          this.revokeButton.disable();
-        }
-      });
 
       async onWidgetRootReady() {
         await super.onWidgetRootReady?.();
 
         this.#initRevokeModal();
-        this.revokeButton = new FlowButtonDriver(
-          this.shadowRoot?.querySelector('[data-id="revoke-consent"]'),
-          { logger: this.logger },
-        );
-        this.revokeButton.onClick(() => this.#startRevokeFlow());
-        this.#onCanRevokeUpdate(getCanRevokeSelectedConsent(this.state));
-        this.subscribe(
-          this.#onCanRevokeUpdate.bind(this),
-          getCanRevokeSelectedConsent,
-        );
+        this.consentsList.onRevokeClick(({ id }) => this.#startRevokeFlow(id));
       }
     },
 );

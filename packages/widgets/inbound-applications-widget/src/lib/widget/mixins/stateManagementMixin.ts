@@ -1,4 +1,3 @@
-/* eslint-disable no-param-reassign */
 import { compose, createSingletonMixin } from '@descope/sdk-helpers';
 import {
   createStateManagementMixin,
@@ -15,11 +14,7 @@ export const stateManagementMixin = createSingletonMixin(
       createStateManagementMixin({
         name: 'widget',
         initialState,
-        reducers: {
-          setSelectedConsentsIds: (state, { payload }) => {
-            state.selectedConsentsIds = payload;
-          },
-        },
+        reducers: {},
         extraReducers: (builder) => {
           searchConsents.reducer(builder);
         },

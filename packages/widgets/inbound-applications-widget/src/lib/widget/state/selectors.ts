@@ -16,43 +16,28 @@ const getConsentStatus = (consent: InboundAppConsent): ConsentStatus => {
 };
 
 const describeScopes = (consent: InboundAppConsent) =>
-  (consent.scopes || [])
-    .map((scope) => consent.scopeDescriptions?.[scope] || scope)
-    .join(', ');
+  (consent.scopes || []).map(
+    (scope) => consent.scopeDescriptions?.[scope] || scope,
+  );
 
 export const getRawConsentsList = (state: State) => state.consentsList.data;
-
-export const getSelectedConsentsIds = (state: State) =>
-  state.selectedConsentsIds;
 
 export const getConsentsList = createSelector(getRawConsentsList, (consents) =>
   consents
     .map((consent) => ({
-      ...consent,
+      appId: consent.appId,
       appName: consent.appName || consent.appId,
-      scopesDescription: describeScopes(consent),
-      createdTimeFormatted: formatEpochSeconds(consent.createdTime),
-      modifiedTimeFormatted: formatEpochSeconds(consent.modifiedTime),
-      expireTimeFormatted: formatEpochSeconds(consent.ExpireTime) || 'Never',
+      appLogo: consent.appLogo,
+      scopes: describeScopes(consent),
+      grantedDate: formatEpochSeconds(consent.createdTime),
+      updatedDate: formatEpochSeconds(consent.modifiedTime),
+      expiryDate: formatEpochSeconds(consent.ExpireTime),
       status: getConsentStatus(consent),
+      createdTime: consent.createdTime,
     }))
     .sort(
       (first, second) =>
         first.appName.localeCompare(second.appName) ||
         (second.createdTime || 0) - (first.createdTime || 0),
     ),
-);
-
-export const getSelectedConsent = createSelector(
-  getConsentsList,
-  getSelectedConsentsIds,
-  (consents, selectedIds) =>
-    selectedIds.length === 1
-      ? consents.find((consent) => consent.id === selectedIds[0])
-      : undefined,
-);
-
-export const getCanRevokeSelectedConsent = createSelector(
-  getSelectedConsent,
-  (consent) => !!consent && consent.status !== 'blocked',
 );
