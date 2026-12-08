@@ -15,7 +15,7 @@ const InboundApplicationsWC = lazy(async () => {
   return {
     default: withPropsMapping(
       React.forwardRef<HTMLElement>((props, ref) => (
-	<descope-inbound-applications-widget ref={ref} {...props} />
+        <descope-inbound-applications-widget ref={ref} {...props} />
       )),
     ),
   };
@@ -59,8 +59,8 @@ const InboundApplications = React.forwardRef<
     }, [innerRef, onReady, onRevoke]);
 
     return (
-	<Suspense fallback={null}>
-		<InboundApplicationsWC
+      <Suspense fallback={null}>
+        <InboundApplicationsWC
           ref={setInnerRef}
           projectId={projectId}
           widgetId={widgetId}
@@ -78,7 +78,7 @@ const InboundApplications = React.forwardRef<
             'logger.prop': logger,
           }}
         />
-	</Suspense>
+      </Suspense>
     );
   },
 );
