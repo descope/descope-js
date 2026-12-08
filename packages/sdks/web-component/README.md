@@ -164,7 +164,7 @@ descopeWcEle.allowedRedirectOrigins = ['https://accounts.example.com', 'https://
 
 Entries must include scheme and host (and port if applicable), without paths or trailing slashes. This setting applies to flow `redirect` actions only, not to OAuth popups or to SAML/WS-Fed IdP response form submissions. When enabled, include every external OAuth/SSO provider and app origin your flows redirect to; do not derive allowed origins from untrusted URL parameters or the server redirect response.
 
-When `allowedRedirectOrigins` is set, only http(s) origins in the list (plus the page and `redirect-url` origins) are allowed, so custom app schemes like `myapp://` are blocked. Leave it unset for native app redirects.
+When `allowedRedirectOrigins` is set, list only http(s) origins. Custom app schemes like `myapp://` have no listable origin (their origin is `"null"`), so they are blocked; do not add `"null"` to the list. Leave it unset for native app redirects.
 
 ### `errorTransformer` - A function that receives an error object and returns a string. The returned string will be displayed to the user.
 
