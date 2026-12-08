@@ -904,7 +904,6 @@ export const injectSamlIdpForm = (
   relayState: string,
   submitCallback: (form: HTMLFormElement) => void,
 ) => {
-  if (isUnsafeNavigationUrl(url)) return;
   const formEle = document.createElement('form');
   formEle.method = 'POST';
   formEle.action = url;
@@ -927,7 +926,6 @@ export const injectWsFedIdpForm = (
   wctx: string,
   submitCallback: (form: HTMLFormElement) => void,
 ) => {
-  if (isUnsafeNavigationUrl(url)) return;
   const formEle = document.createElement('form');
   formEle.method = 'POST';
   formEle.action = url;

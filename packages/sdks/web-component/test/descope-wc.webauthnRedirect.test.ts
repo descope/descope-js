@@ -308,4 +308,41 @@ describe('web-component redirect', () => {
       timeout: WAIT_TIMEOUT,
     });
   });
+
+  it('When "openInNewTabUrl" has an unsupported scheme it does not open it and still renders the screen', async () => {
+    nextMock.mockReturnValueOnce(
+      generateSdkResponse({
+        openInNewTabUrl: 'data:text/html,x',
+      }),
+    );
+
+    fixtures.pageContent = '<span>It works!</span>';
+    window.location.search = `?${URL_RUN_IDS_PARAM_NAME}=0_0&${URL_CODE_PARAM_NAME}=code1`;
+    document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc flow-id="versioned-flow" project-id="1"></descope-wc>`;
+
+    await waitFor(() => screen.findByShadowText('It works!'), {
+      timeout: WAIT_TIMEOUT,
+    });
+    expect(window.open).not.toHaveBeenCalled();
+  });
+
+  it('When action type is "redirect" with a custom app scheme navigates to it', async () => {
+    nextMock.mockReturnValueOnce(
+      generateSdkResponse({
+        action: RESPONSE_ACTIONS.redirect,
+        redirectUrl: 'myapp://callback',
+      }),
+    );
+
+    window.location.search = `?${URL_RUN_IDS_PARAM_NAME}=0_0&${URL_CODE_PARAM_NAME}=code1`;
+    document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc flow-id="versioned-flow" project-id="1"></descope-wc>`;
+
+    await waitFor(
+      () =>
+        expect(window.location.assign).toHaveBeenCalledWith('myapp://callback'),
+      {
+        timeout: WAIT_TIMEOUT,
+      },
+    );
+  });
 });

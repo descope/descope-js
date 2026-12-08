@@ -1,9 +1,5 @@
 /* eslint-disable no-script-url */
-import {
-  isUnsafeNavigationUrl,
-  injectSamlIdpForm,
-  injectWsFedIdpForm,
-} from '../../src/lib/helpers';
+import { isUnsafeNavigationUrl } from '../../src/lib/helpers';
 
 describe('isUnsafeNavigationUrl', () => {
   it.each([
@@ -29,14 +25,5 @@ describe('isUnsafeNavigationUrl', () => {
     'myapp://cb',
   ])('allows %p', (url) => {
     expect(isUnsafeNavigationUrl(url)).toBe(false);
-  });
-
-  it('does not submit idp forms to an unsafe url', () => {
-    const cb = jest.fn();
-    injectSamlIdpForm('javascript:alert(1)', 'r', 's', cb);
-    injectWsFedIdpForm('data:text/html,x', 'r', 's', cb);
-    expect(cb).not.toHaveBeenCalled();
-    injectSamlIdpForm('https://example.com/acs', 'r', 's', cb);
-    expect(cb).toHaveBeenCalledTimes(1);
   });
 });

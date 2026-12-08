@@ -1080,6 +1080,7 @@ class DescopeWc extends BaseDescopeWc {
       samlIdpResponseUrl &&
       samlProps.some((samlProp) => isChanged(samlProp))
     ) {
+      if (this.#skipUnsafeNavigation(samlIdpResponseUrl)) return;
       if (!samlIdpResponseSamlResponse) {
         this.loggerWrapper.error('Did not get saml idp params data to load');
         return;
@@ -1104,6 +1105,7 @@ class DescopeWc extends BaseDescopeWc {
       wsFedIdpResponseUrl &&
       wsFedProps.some((wsFedProp) => isChanged(wsFedProp))
     ) {
+      if (this.#skipUnsafeNavigation(wsFedIdpResponseUrl)) return;
       if (!wsFedIdpResponseWresult) {
         this.loggerWrapper.error('Did not get wsfed idp params data to load');
         return;
@@ -1138,10 +1140,8 @@ class DescopeWc extends BaseDescopeWc {
         });
         return;
       }
-      if (isUnsafeNavigationUrl(redirectTo)) {
-        this.loggerWrapper.warn('Redirect skipped: unsupported URL scheme');
+      if (this.#skipUnsafeNavigation(redirectTo)) {
         this.flowState.update({ redirectTo: 'no-op' });
-        this.#dispatch('popupclosed', {});
         return;
       }
 
@@ -1488,6 +1488,14 @@ class DescopeWc extends BaseDescopeWc {
   // eslint-disable-next-line class-methods-use-this
   handleRedirect = (redirectTo: string) => {
     window.location.assign(redirectTo);
+  };
+
+  // skips navigation to non-navigable schemes and resets the loading state
+  #skipUnsafeNavigation = (url: string) => {
+    if (!isUnsafeNavigationUrl(url)) return false;
+    this.loggerWrapper.warn('Navigation skipped: unsupported URL scheme');
+    this.#dispatch('popupclosed', {});
+    return true;
   };
 
   #toggleScreenVisibility = (isCustomScreen: boolean) => {
