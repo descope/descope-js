@@ -1,0 +1,22 @@
+{
+  "packages/libs/debug-logs": "0.1.2",
+  "packages/libs/escape-markdown": "0.1.7",
+  "packages/libs/sdk-component-drivers": "0.19.1",
+  "packages/libs/sdk-helpers": "0.12.0",
+  "packages/libs/sdk-mixins": "0.30.1",
+  "packages/sdks/angular-sdk": "0.30.4",
+  "packages/sdks/core-js-sdk": "2.80.0",
+  "packages/sdks/nextjs-sdk": "1.0.0",
+  "packages/sdks/react-sdk": "3.6.4",
+  "packages/sdks/vue-sdk": "3.3.4",
+  "packages/sdks/web-component": "4.9.0",
+  "packages/sdks/web-js-sdk": "1.56.0",
+  "packages/widgets/access-key-management-widget": "0.11.0",
+  "packages/widgets/applications-portal-widget": "0.9.21",
+  "packages/widgets/audit-management-widget": "0.9.21",
+  "packages/widgets/outbound-applications-widget": "0.7.31",
+  "packages/widgets/role-management-widget": "0.10.21",
+  "packages/widgets/tenant-profile-widget": "0.11.25",
+  "packages/widgets/user-management-widget": "0.22.0",
+  "packages/widgets/user-profile-widget": "0.21.11"
+}

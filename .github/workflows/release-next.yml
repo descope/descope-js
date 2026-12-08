@@ -54,8 +54,17 @@ jobs:
         run: pnpm run build:ci
       - name: Bump version
         run: pnpm print-affected:ci | xargs -I {} pnpm --filter={} exec npm version "${NEXT_VERSION}" --git-tag-version=false
+      # Only what the step above versioned as next. A plain `pnpm -r publish` would also
+      # push any unpublished release version, unbuilt, and burn its number.
       - name: Publish
-        run: pnpm -r publish --access=public --no-git-checks --tag=next
+        run: |
+          filters=$(pnpm ls -r --depth -1 --json | jq -r --arg v "$NEXT_VERSION" \
+            '.[] | select(.version == $v) | "--filter=" + .name')
+          if [ -z "$filters" ]; then
+            echo "No package was versioned as next, nothing to publish"
+            exit 0
+          fi
+          pnpm $filters publish --access=public --no-git-checks --tag=next
         env:
           CI: true
           NODE_AUTH_TOKEN: ${{ secrets.CI_NPM_REGISTRY }}
