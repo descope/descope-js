@@ -107,6 +107,11 @@ const LIVE_KEY = process.env.AMPLITUDE_E2E_BROWSER_KEY;
 
 const PASSWORD = 'Pw-SeCrEt-9137';
 const OTP = '864279';
+const SECURITY_ANSWER = 'answer-SeCrEt-label';
+const RECOVERY_CODE = 'recovery-SeCrEt-code';
+const SHOWN_CODE = 'shown-SeCrEt-code';
+const TOTP_IMAGE = 'TotpSeCrEtQrImage';
+const TOTP_URL = 'otpauth://totp/e2e?secret=TOTPSECRETKEY';
 
 const ampScript = (serverZone?: string, key = BROWSER_KEY) => ({
   id: 'amplitude',
@@ -119,6 +124,17 @@ const screens: Record<string, string> = {
     <descope-password name="password" label="Password"></descope-password>
     <descope-passcode name="code" digits="6" label="Code"></descope-passcode>
     <descope-button id="submitAmp1" type="button">Continue</descope-button>`,
+  ampSecrets: `<span>AMP-SECRETS-VISIBLE-TEXT</span>
+    <descope-text-field name="answer" label="Security answer"></descope-text-field>
+    <descope-text-area name="recovery" label="Recovery code"></descope-text-area>
+    <descope-button id="submitSecrets" type="button">Continue</descope-button>`,
+  nonAmpCodes: `<span>NON-AMP-CODES-VISIBLE-TEXT</span>
+    <descope-recovery-codes data='[{"value":"${SHOWN_CODE}"}]'></descope-recovery-codes>
+    <descope-button id="submitShown" type="button">Continue</descope-button>`,
+  ampTotp: `<span>AMP-TOTP-VISIBLE-TEXT</span>
+    <descope-totp-image></descope-totp-image>
+    <descope-link data-type="totp-link">Open authenticator</descope-link>
+    <descope-button id="submitTotp" type="button">Continue</descope-button>`,
   amp2: `<span>AMP-TWO-VISIBLE-TEXT</span>
     <descope-button id="submitAmp2" type="button">Continue</descope-button>`,
   amp3: `<span>AMP-THREE-VISIBLE-TEXT</span>
@@ -223,6 +239,8 @@ type Setup = {
   query?: string;
   // send Amplitude requests to the real hosts instead of answering them here
   live?: boolean;
+  // privacy settings the Amplitude project sends (sr_privacy_config)
+  privacy?: Record<string, any>;
 };
 
 const setup = async (page: Page, options: Setup) => {
@@ -342,14 +360,15 @@ const setup = async (page: Page, options: Setup) => {
     }
     if (url.host.startsWith('sr-client-cfg.')) {
       await options.hold?.cfg;
-      // capture on, every session sampled, no privacy settings: Amplitude's default
-      // masking applies
+      // capture on, every session sampled. Without privacy settings Amplitude's
+      // default masking applies
       return route.fulfill({
         headers: cors,
         json: {
           configs: {
             sessionReplay: {
               sr_sampling_config: { capture_enabled: true, sample_rate: 1 },
+              ...(options.privacy && { sr_privacy_config: options.privacy }),
             },
           },
         },
@@ -431,6 +450,10 @@ const trackProbe = (page: Page, name: string) =>
     await shared.client.flush().promise;
   }, name);
 
+// the web component ignores a submit within 100ms of the previous one, and a mocked
+// next screen can render faster than that
+const waitSubmitDebounce = (page: Page) => page.waitForTimeout(150);
+
 // the web component downloaded amplitude.js (it runs the module right after), so a
 // "nothing happened" check below cannot pass only because the script never ran
 const waitForScript = (page: Page) =>
@@ -491,6 +514,19 @@ const inactiveActivity = async (page: Page, marker: string) => {
   }
   await trackProbe(page, `probe-${marker}-late`);
   await page.waitForTimeout(1500);
+};
+
+// typing reached the replay as input events, and every typed value in them is masked
+const expectInputsMasked = (net: Net) => {
+  const inputTexts = net
+    .replayEvents()
+    .filter((e) => e?.type === 3 && e?.data?.source === 5)
+    .map((e) => e.data.text);
+  expect(
+    inputTexts.length,
+    'typing was recorded as input events',
+  ).toBeGreaterThan(0);
+  inputTexts.forEach((text) => expect(text).toMatch(/^\**$/));
 };
 
 const expectNothingSentSince = (net: Net, since: number, marker: string) => {
@@ -605,15 +641,7 @@ test.describe('amplitude flow script', () => {
     const replay = net.replayText();
     expect(replay).not.toContain(PASSWORD);
     expect(replay).not.toContain(OTP);
-    const inputTexts = net
-      .replayEvents()
-      .filter((e) => e?.type === 3 && e?.data?.source === 5)
-      .map((e) => e.data.text);
-    expect(
-      inputTexts.length,
-      'typing was recorded as input events',
-    ).toBeGreaterThan(0);
-    inputTexts.forEach((text) => expect(text).toMatch(/^\**$/));
+    expectInputsMasked(net);
 
     const since = await net.quiet();
     await wc(page)
@@ -624,6 +652,117 @@ test.describe('amplitude flow script', () => {
     expectNothingSentSince(net, since, 'INACTIVE-AFTER-SUBMIT');
     expect(net.replayText()).not.toContain('NON-AMP-VISIBLE-TEXT');
     report(net, 'masking');
+  });
+
+  test('masks typed text fields even when the Amplitude project sets the light masking level and unmasks inputs', async ({
+    page,
+  }) => {
+    // light masks only password, hidden, email, tel and card inputs, and the project's unmask
+    // selectors match these inputs, so they stay masked only because the script's maskSelector
+    // is checked first and is not overwritten by them
+    const net = await setup(page, {
+      start: () => screenResponse('ampSecrets', { amp: true }),
+      next: () => screenResponse('nonAmp', { amp: false }),
+      privacy: {
+        defaultMaskLevel: 'light',
+        unmaskSelector: ['input', 'textarea'],
+      },
+    });
+
+    await expect(wc(page).getByText('AMP-SECRETS-VISIBLE-TEXT')).toBeVisible();
+    await waitForInit(page);
+
+    const answer = wc(page).locator('descope-text-field input').first();
+    await answer.focus();
+    await answer.pressSequentially(SECURITY_ANSWER, { delay: 20 });
+    const recovery = wc(page).locator('descope-text-area textarea').first();
+    await recovery.focus();
+    await recovery.pressSequentially(RECOVERY_CODE, { delay: 20 });
+    // the secrets really are in the components, so their absence below means masking
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const root = document.querySelector('descope-wc').shadowRoot;
+          return [
+            (root.querySelector('descope-text-field') as any).value,
+            (root.querySelector('descope-text-area') as any).value,
+          ];
+        }),
+      )
+      .toEqual([SECURITY_ANSWER, RECOVERY_CODE]);
+
+    await wc(page).locator('descope-button#submitSecrets').click();
+    await expect(wc(page).getByText('NON-AMP-VISIBLE-TEXT')).toBeVisible();
+
+    // leaving the screen stops the replay, which sends what it recorded
+    await expectReplayText(net, 'AMP-SECRETS-VISIBLE-TEXT');
+    const replay = net.replayText();
+    expect(replay).not.toContain(SECURITY_ANSWER);
+    expect(replay).not.toContain(RECOVERY_CODE);
+    expectInputsMasked(net);
+    report(net, 'light masking');
+  });
+
+  test('does not record recovery codes on a screen without Amplitude, nor the TOTP setup or later while its QR code stays', async ({
+    page,
+  }) => {
+    const totp = { image: TOTP_IMAGE, provisionUrl: TOTP_URL };
+    const net = await setup(page, {
+      start: () => screenResponse('amp1', { amp: true }),
+      next: (_body, call) =>
+        [
+          screenResponse('nonAmpCodes', { amp: false }),
+          screenResponse('ampTotp', { amp: true, state: { totp } }),
+          screenResponse('amp2', { amp: true }),
+          screenResponse('nonAmp', { amp: false }),
+        ][call - 1],
+    });
+
+    await expect(wc(page).getByText('AMP-ONE-VISIBLE-TEXT')).toBeVisible();
+    await waitForInit(page);
+    await wc(page).locator('descope-button#submitAmp1').click();
+
+    await expect(
+      wc(page).getByText('NON-AMP-CODES-VISIBLE-TEXT'),
+    ).toBeVisible();
+    // the secrets really are on the page, so their absence below means not recorded
+    await expect(wc(page).getByText(SHOWN_CODE)).toBeVisible();
+    await waitSubmitDebounce(page);
+    await wc(page).locator('descope-button#submitShown').click();
+
+    await expect(wc(page).getByText('AMP-TOTP-VISIBLE-TEXT')).toBeVisible();
+    const qrOnPage = () =>
+      page.evaluate(
+        (image) =>
+          !!document
+            .querySelector('descope-wc')
+            .shadowRoot.querySelector('#content-root')
+            ?.getAttribute('style')
+            ?.includes(image),
+        TOTP_IMAGE,
+      );
+    expect(await qrOnPage()).toBe(true);
+    await waitSubmitDebounce(page);
+    await wc(page).locator('descope-button#submitTotp').click();
+
+    // the web component leaves the QR code on its content root after the TOTP screen
+    await expect(wc(page).getByText('AMP-TWO-VISIBLE-TEXT')).toBeVisible();
+    expect(await qrOnPage()).toBe(true);
+    await waitSubmitDebounce(page);
+    await wc(page).locator('descope-button#submitAmp2').click();
+    await expect(wc(page).getByText('NON-AMP-VISIBLE-TEXT')).toBeVisible();
+
+    await expectReplayText(net, 'AMP-ONE-VISIBLE-TEXT');
+    // a replay that recorded a later screen sends it when that screen is left, after this
+    await net.quiet();
+    const replay = net.replayText();
+    expect(replay).not.toContain(SHOWN_CODE);
+    expect(replay).not.toContain('NON-AMP-CODES-VISIBLE-TEXT');
+    expect(replay).not.toContain(TOTP_IMAGE);
+    expect(replay).not.toContain('TOTPSECRETKEY');
+    expect(replay).not.toContain('AMP-TOTP-VISIBLE-TEXT');
+    expect(replay).not.toContain('AMP-TWO-VISIBLE-TEXT');
+    report(net, 'shown secrets');
   });
 
   test('keeps sending from one Amplitude screen to the next, stops when the element is removed', async ({
