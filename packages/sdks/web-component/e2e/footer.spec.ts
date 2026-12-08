@@ -135,7 +135,7 @@ const setup = async (
     }),
   );
   // block fonts and other external requests, they make screenshots flaky
-  await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) =>
+  await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, (route) =>
     route.fulfill({ body: '' }),
   );
 
