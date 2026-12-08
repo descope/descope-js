@@ -30,11 +30,6 @@ import {
   transformFlowInputFormData,
 } from '../helpers/flowInputs';
 import { setCustomStorage } from '../helpers/storage';
-import {
-  createFooterComponentElement,
-  FOOTER_ID,
-  getFooterComponents,
-} from '../helpers/footer';
 import { IsChanged } from '../helpers/state';
 import {
   formMountMixin,
@@ -43,6 +38,8 @@ import {
   passwordManagerMixin,
   emailVerificationMixin,
   validationTrackingMixin,
+  footerMixin,
+  FOOTER_STYLE,
 } from '../mixins';
 import {
   AutoFocusOptions,
@@ -73,6 +70,7 @@ const BaseClass = compose(
   injectStyleMixin,
   telemetryMixin,
   validationTrackingMixin,
+  footerMixin,
 )(HTMLElement);
 
 // this base class is responsible for WC initialization
@@ -161,12 +159,6 @@ class BaseDescopeWc extends BaseClass {
 
   slotElement: HTMLSlotElement;
 
-  // generic host for Component UI elements shown below the flow (e.g. a
-  // project notice), filled from config.json; empty and hidden by default
-  footerElement: HTMLDivElement;
-
-  #footerRenderId = 0;
-
   #debuggerEle: HTMLElement & {
     updateData: (data: DebuggerMessage | DebuggerMessage[]) => void;
   };
@@ -218,19 +210,7 @@ class BaseDescopeWc extends BaseClass {
     .hidden {
       display: none;
     }
-
-    /* the footer is a style-less host: no box of its own, so an empty footer
-       never changes the flow layout, even when it is not hidden. Spacing and
-       visuals belong to the component rendered inside it */
-    #${FOOTER_ID} {
-      all: initial;
-      display: block;
-    }
-
-    #${FOOTER_ID}[hidden], #${FOOTER_ID}:empty {
-      display: none !important;
-    }
-    `);
+${FOOTER_STYLE}`);
   }
 
   #initShadowDom() {
@@ -239,47 +219,7 @@ class BaseDescopeWc extends BaseClass {
     this.slotElement.classList.add('hidden');
     this.rootElement.appendChild(this.slotElement);
 
-    this.footerElement = document.createElement('div');
-    this.footerElement.id = FOOTER_ID;
-    this.footerElement.hidden = true;
-    this.rootElement.appendChild(this.footerElement);
-  }
-
-  // Renders the footer components listed in config.json. Projects without a
-  // footer config never load anything here. Components the loaded Component UI
-  // version does not have are skipped silently (older pinned versions), and any
-  // failure leaves the footer empty: the footer must never break the flow.
-  async #renderFooter() {
-    this.#footerRenderId += 1;
-    const renderId = this.#footerRenderId;
-    const isStale = () => renderId !== this.#footerRenderId;
-
-    const projectConfig = await this.getProjectConfig();
-    const footerComponents = getFooterComponents(
-      projectConfig?.footer?.components,
-    );
-
-    let elements: HTMLElement[] = [];
-    if (footerComponents.length) {
-      try {
-        const descopeUI = await this.descopeUi;
-        // only components the loaded Component UI provides (an element
-        // defined on the page by anyone else is not enough)
-        const supported = footerComponents.filter(
-          ({ name }) => typeof descopeUI?.[name] === 'function',
-        );
-        await this.loadDescopeUiComponents(supported.map(({ name }) => name));
-        elements = supported.map(createFooterComponentElement);
-      } catch (e) {
-        this.loggerWrapper.debug('Could not render footer', e?.message);
-        elements = [];
-      }
-    }
-
-    if (isStale()) return;
-
-    this.footerElement.replaceChildren(...elements);
-    this.footerElement.hidden = elements.length === 0;
+    this.mountFooter();
   }
 
   get client() {
@@ -688,7 +628,7 @@ class BaseDescopeWc extends BaseClass {
     // we want to simulate submit when the user presses Enter
     this.rootElement.onkeydown = (e) => {
       // the footer is not part of the screen form
-      if (this.footerElement?.contains(e.target as Node)) return;
+      if (this.isInFooter(e.target as Node)) return;
 
       // we do not want to submit the form if the focus is on a link element
       const isLinkEleFocused =
@@ -710,7 +650,7 @@ class BaseDescopeWc extends BaseClass {
       // buttons of the screen only, never a component rendered in the footer
       const buttons = Array.from(
         this.rootElement.querySelectorAll<HTMLButtonElement>('descope-button'),
-      ).filter((button) => !this.footerElement?.contains(button));
+      ).filter((button) => !this.isInFooter(button));
 
       // in case there is a single button on the page, click on it
       if (
@@ -835,12 +775,7 @@ class BaseDescopeWc extends BaseClass {
 
     this.#flowState.subscribe(this.#onFlowChange.bind(this));
 
-    // not awaited, the footer must not delay the flow
-    this.#renderFooter();
-    // config is refetched after a reset (e.g. flow restart), so is the footer
-    this.onReset('footer', () => {
-      this.#renderFooter();
-    });
+    this.startFooter();
 
     this.#flowState.update({
       projectId: this.projectId,
