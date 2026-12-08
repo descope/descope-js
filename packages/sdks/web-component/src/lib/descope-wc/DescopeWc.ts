@@ -46,6 +46,7 @@ import {
   leadingDebounce,
   linkRunToSsoContext,
   openCenteredPopup,
+  isUnsafeNavigationUrl,
   pickSsoQueryParams,
   setTOTPVariable,
   showFirstScreenOnExecutionInit,
@@ -1480,6 +1481,11 @@ class DescopeWc extends BaseDescopeWc {
   // it can be overridden by the user to handle redirects in a custom way
   // eslint-disable-next-line class-methods-use-this
   handleRedirect = (redirectTo: string) => {
+    if (isUnsafeNavigationUrl(redirectTo)) {
+      // eslint-disable-next-line no-console
+      console.warn('Redirect skipped: unsupported URL scheme');
+      return;
+    }
     window.location.assign(redirectTo);
   };
 
@@ -1767,7 +1773,7 @@ class DescopeWc extends BaseDescopeWc {
       setLastAuth(lastAuth, true);
     }
 
-    if (openInNewTabUrl) {
+    if (openInNewTabUrl && !isUnsafeNavigationUrl(openInNewTabUrl)) {
       window.open(openInNewTabUrl, '_blank');
       // we should not return here so the screen will be rendered
     }
