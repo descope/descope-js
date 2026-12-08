@@ -1782,9 +1782,13 @@ class DescopeWc extends BaseDescopeWc {
       setLastAuth(lastAuth, true);
     }
 
-    if (openInNewTabUrl && !isUnsafeNavigationUrl(openInNewTabUrl)) {
+    // we should not return here so the screen will be rendered
+    if (openInNewTabUrl && isUnsafeNavigationUrl(openInNewTabUrl)) {
+      this.loggerWrapper.warn(
+        'Open in new tab skipped: unsupported URL scheme',
+      );
+    } else if (openInNewTabUrl) {
       window.open(openInNewTabUrl, '_blank');
-      // we should not return here so the screen will be rendered
     }
 
     const {
