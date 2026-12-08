@@ -31,6 +31,8 @@ export interface PausableHost {
     subscribe: (cb: (v: { isLoading: boolean }) => void) => string;
     unsubscribe?: (token: string) => void;
   };
+  // the step on screen; a submit that moves on changes it before loading ends
+  flowState?: { current?: { stepId?: string | null } };
 }
 
 // Sends the live inputs to the server and resolves with its answers
@@ -385,10 +387,28 @@ export const componentConditionsMixin = createSingletonMixin(
         // evaluation could run between submit and the next screen render and
         // change components that are about to be replaced — causing flicker,
         // or hiding something the next screen needs visible.
-        const pauseState = (this as unknown as PausableHost).nextRequestStatus;
+        const host = this as unknown as PausableHost;
+        const pauseState = host.nextRequestStatus;
         if (pauseState?.subscribe) {
+          let pausedStepId: string | null | undefined;
           const handler = ({ isLoading }: { isLoading: boolean }) => {
+            const wasPaused = runtime.paused;
             runtime.paused = isLoading;
+            // Input typed during the submit was not sent. When the submit
+            // stays on this step (an error), send it now; on a new step the
+            // next screen asks for itself.
+            if (isLoading && !wasPaused) {
+              pausedStepId = host.flowState?.current?.stepId;
+            }
+            if (
+              !isLoading &&
+              wasPaused &&
+              runtime.live &&
+              this.#rtRuntime === runtime &&
+              host.flowState?.current?.stepId === pausedStepId
+            ) {
+              this.#scheduleLiveConditions(true);
+            }
             if (isLoading && runtime.debounceTimer) {
               clearTimeout(runtime.debounceTimer);
               runtime.debounceTimer = null;

@@ -29,6 +29,7 @@ interface HostWithMixin extends HTMLElement {
     emit: (v: { isLoading: boolean }) => void;
     subscriberCount: () => number;
   };
+  rtTestStepId: string;
 }
 
 // A no-frills mixin that gives the host a fake nextRequestStatus shaped like
@@ -62,6 +63,12 @@ const nextRequestStatusStubMixin = createSingletonMixin(
 
       get nextRequestStatus() {
         return this.rtTestStatus;
+      }
+
+      rtTestStepId = 'S1';
+
+      get flowState() {
+        return { current: { stepId: this.rtTestStepId } };
       }
     },
 );
@@ -1543,6 +1550,39 @@ describe('componentConditionsMixin live conditions', () => {
     await typeAndWait(els.email, 'jane@acme.com');
     expect(sender).toHaveBeenCalledTimes(2);
     expect(comp).toHaveClass('hidden');
+  });
+
+  it('sends what was typed during a submit that stays on the same step', async () => {
+    const { host, els } = setup(
+      { form: {}, liveConditions: liveState({ 'liveConditions.0': false }) },
+      { email: '' },
+    );
+
+    host.nextRequestStatus.emit({ isLoading: true });
+    dispatchInput(els.email, 'jane@acme.com');
+    jest.advanceTimersByTime(LIVE_CONDITION_DEBOUNCE_MS + 1);
+    await flushMicrotasks();
+    expect(sender).not.toHaveBeenCalled();
+
+    host.nextRequestStatus.emit({ isLoading: false });
+    await flushMicrotasks();
+    expect(sender).toHaveBeenCalledTimes(1);
+    expect(sender).toHaveBeenCalledWith({ email: 'jane@acme.com' });
+  });
+
+  it('does not send old inputs when the submit moved to a new step', async () => {
+    const { host, els } = setup(
+      { form: {}, liveConditions: liveState({ 'liveConditions.0': false }) },
+      { email: '' },
+    );
+
+    host.nextRequestStatus.emit({ isLoading: true });
+    dispatchInput(els.email, 'jane@acme.com');
+    host.rtTestStepId = 'S2';
+    host.nextRequestStatus.emit({ isLoading: false });
+    jest.advanceTimersByTime(LIVE_CONDITION_DEBOUNCE_MS + 1);
+    await flushMicrotasks();
+    expect(sender).not.toHaveBeenCalled();
   });
 
   it('drops an answer that arrives after the screen changed', async () => {
