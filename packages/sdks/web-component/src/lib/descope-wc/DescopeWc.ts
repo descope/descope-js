@@ -803,7 +803,6 @@ class DescopeWc extends BaseDescopeWc {
       redirectIsPopup,
       redirectUrl,
       token,
-      claimToken,
       code,
       isPopup,
       exchangeError,
@@ -937,6 +936,7 @@ class DescopeWc extends BaseDescopeWc {
 
       // As an optimization - we want to show the first screen if it is possible
       if (!showFirstScreenOnExecutionInit(startScreenId, ssoQueryParams)) {
+        const claimToken = this.takeClaimToken();
         const sdkResp = await this.sdk.flow.start(
           flowId,
           {
@@ -970,14 +970,8 @@ class DescopeWc extends BaseDescopeWc {
         );
 
         this.#handleSdkResponse(sdkResp);
-        // a completed start never stores an execution id, so a state change
-        // here would run the flow change handler again and start a new run
         if (sdkResp?.data?.status !== 'completed') {
-          this.flowState.update({
-            code: undefined,
-            token: undefined,
-            claimToken: undefined,
-          });
+          this.flowState.update({ code: undefined, token: undefined });
         }
         return;
       }
@@ -1345,6 +1339,7 @@ class DescopeWc extends BaseDescopeWc {
         const screenScripts = flowConfig?.clientScripts || [];
         await this.#runSdkScriptsModules(screenScripts);
 
+        const claimToken = this.takeClaimToken();
         const res = await this.sdk.flow.start(
           flowId,
           {
@@ -1379,15 +1374,6 @@ class DescopeWc extends BaseDescopeWc {
         );
 
         this.#handleSdkResponse(res);
-        // sent once: a started run does not need it, and a restart would resend
-        // it. Not after a completed start, see the matching comment above
-        if (
-          claimToken &&
-          res?.data?.executionId &&
-          res?.data?.status !== 'completed'
-        ) {
-          this.flowState.update({ claimToken: undefined });
-        }
 
         return res;
       };

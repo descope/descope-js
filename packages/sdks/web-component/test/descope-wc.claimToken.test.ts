@@ -105,7 +105,7 @@ describe('web-component claim token url param', () => {
     expect(window.location.search).toBe('?foo=bar');
   });
 
-  it('drops the token from flow state once the flow started', async () => {
+  it('never keeps the token in flow state', async () => {
     startMock.mockReturnValueOnce(generateSdkResponse());
     fixtures.pageContent = '<span>It works!</span>';
 
@@ -115,8 +115,9 @@ describe('web-component claim token url param', () => {
     await waitFor(() => expect(startMock).toHaveBeenCalledTimes(1), {
       timeout: WAIT_TIMEOUT,
     });
+    // flow state is readable from the host page
     const wc = document.querySelector('descope-wc');
-    await waitFor(() => expect(wc.flowState.current.claimToken).toBeUndefined());
+    expect(JSON.stringify(wc.flowState.current)).not.toContain(CLAIM_TOKEN);
   });
 
   // State.update notifies subscribers in a timer, so a state change made after
@@ -180,7 +181,35 @@ describe('web-component claim token url param', () => {
     expect(startMock).toHaveBeenCalledTimes(1);
   });
 
-  it('drops the token from flow state once the first screen started the flow', async () => {
+  it('does not resend the token when a completed flow starts again', async () => {
+    startMock.mockReturnValueOnce(
+      generateSdkResponse({ status: 'completed', action: undefined }),
+    );
+    fixtures.pageContent = '<span>It works!</span>';
+
+    window.location.search = `?${URL_CLAIM_TOKEN_PARAM_NAME}=${CLAIM_TOKEN}`;
+    document.body.innerHTML = `<descope-wc flow-id="sign-in" project-id="1"></descope-wc>`;
+
+    await waitFor(() => expect(startMock).toHaveBeenCalledTimes(1), {
+      timeout: WAIT_TIMEOUT,
+    });
+    expect(startInput()).toEqual(
+      expect.objectContaining({ [CLAIM_TOKEN_INPUT]: CLAIM_TOKEN }),
+    );
+
+    // any later state change (tab visible again, a locale change) runs the
+    // flow change handler with no execution id, which starts a new run
+    startMock.mockReturnValueOnce(generateSdkResponse());
+    const wc = document.querySelector('descope-wc');
+    wc.flowState.update({ locale: 'fr' });
+
+    await waitFor(() => expect(startMock).toHaveBeenCalledTimes(2), {
+      timeout: WAIT_TIMEOUT,
+    });
+    expect(startInput(1)).not.toHaveProperty([CLAIM_TOKEN_INPUT]);
+  });
+
+  it('sends the first screen start the token once and never keeps it in flow state', async () => {
     fixtures.configContent = {
       flows: { 'sign-in': { startScreenId: 'screen-0' } },
     };
@@ -195,14 +224,15 @@ describe('web-component claim token url param', () => {
       timeout: WAIT_TIMEOUT,
     });
     const wc = document.querySelector('descope-wc');
-    expect(wc.flowState.current.claimToken).toBe(CLAIM_TOKEN);
+    expect(JSON.stringify(wc.flowState.current)).not.toContain(CLAIM_TOKEN);
 
     fireEvent.click(screen.getByShadowText('click'));
-
     await waitFor(() => expect(startMock).toHaveBeenCalledTimes(1), {
       timeout: WAIT_TIMEOUT,
     });
-    await waitFor(() => expect(wc.flowState.current.claimToken).toBeUndefined());
+    expect(startInput()).toEqual(
+      expect.objectContaining({ [CLAIM_TOKEN_INPUT]: CLAIM_TOKEN }),
+    );
   });
 
   it('does not send the token on next', async () => {
@@ -235,7 +265,7 @@ describe('web-component claim token url param', () => {
     await waitFor(() => expect(startMock).toHaveBeenCalledTimes(1), {
       timeout: WAIT_TIMEOUT,
     });
-    expect(startInput()).not.toHaveProperty(CLAIM_TOKEN_INPUT);
+    expect(startInput()).not.toHaveProperty([CLAIM_TOKEN_INPUT]);
   });
 
   it('reads the token when the url carries a run of another flow', async () => {
@@ -267,7 +297,7 @@ describe('web-component claim token url param', () => {
     await waitFor(() => expect(startMock).toHaveBeenCalledTimes(1), {
       timeout: WAIT_TIMEOUT,
     });
-    expect(startInput()).not.toHaveProperty(CLAIM_TOKEN_INPUT);
+    expect(startInput()).not.toHaveProperty([CLAIM_TOKEN_INPUT]);
     expect(window.location.search).toBe('?claimToken=customer-value');
   });
 });
