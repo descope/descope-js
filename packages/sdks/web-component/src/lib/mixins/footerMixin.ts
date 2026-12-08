@@ -9,7 +9,7 @@ import type { DescopeUI, ProjectConfiguration } from '../types';
 
 // What the mixin needs from its host. Defined as an interface (not imported)
 // to avoid a circular dependency on BaseDescopeWc.
-interface FooterHost {
+export interface FooterHost {
   rootElement: HTMLDivElement;
   descopeUi: Promise<DescopeUI>;
   loggerWrapper: { debug: (message: string, description?: string) => void };
