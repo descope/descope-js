@@ -198,28 +198,50 @@ describe('web-component redirect', () => {
     // eslint-disable-next-line no-script-url
     'javascript:alert(1)',
     'data:text/html,<script>alert(1)</script>',
-    'http://user@localhost/steal',
     'http://[invalid',
-  ])('blocks unsafe server redirect %s', async (redirectUrl) => {
+  ])('skips unsafe server redirect %s', async (redirectUrl) => {
     startMock.mockReturnValueOnce(
       generateSdkResponse({ action: RESPONSE_ACTIONS.redirect, redirectUrl }),
     );
-    const errorSpy = jest.spyOn(console, 'error');
+    const warnSpy = jest.spyOn(console, 'warn');
     document.body.innerHTML = `<descope-wc flow-id="versioned-flow" project-id="1"></descope-wc>`;
 
     await waitFor(
       () =>
-        expect(errorSpy).toHaveBeenCalledWith(
+        expect(warnSpy).toHaveBeenCalledWith(
           '[Descope]',
-          expect.stringContaining('Blocked'),
+          'Navigation skipped: unsupported URL scheme',
           '',
-          expect.any(Error),
         ),
       { timeout: WAIT_TIMEOUT },
     );
     expect(window.location.assign).not.toHaveBeenCalled();
     expect(clearSsoContextOnAppRedirect).not.toHaveBeenCalled();
   });
+
+  it.each(['http://user@localhost/steal', 'myapp://user:pass@callback'])(
+    'blocks server redirect with embedded credentials %s',
+    async (redirectUrl) => {
+      startMock.mockReturnValueOnce(
+        generateSdkResponse({ action: RESPONSE_ACTIONS.redirect, redirectUrl }),
+      );
+      const errorSpy = jest.spyOn(console, 'error');
+      document.body.innerHTML = `<descope-wc flow-id="versioned-flow" project-id="1"></descope-wc>`;
+
+      await waitFor(
+        () =>
+          expect(errorSpy).toHaveBeenCalledWith(
+            '[Descope]',
+            'Blocked unsafe redirect URL',
+            '',
+            expect.any(Error),
+          ),
+        { timeout: WAIT_TIMEOUT },
+      );
+      expect(window.location.assign).not.toHaveBeenCalled();
+      expect(clearSsoContextOnAppRedirect).not.toHaveBeenCalled();
+    },
+  );
 
   it('follows a cross-origin server redirect when no allowlist is set', async () => {
     startMock.mockReturnValueOnce(
