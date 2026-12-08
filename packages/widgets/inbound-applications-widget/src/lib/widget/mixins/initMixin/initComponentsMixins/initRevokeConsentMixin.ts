@@ -6,7 +6,7 @@ import {
   localeMixin,
   loggerMixin,
 } from '@descope/sdk-mixins';
-import { getRawConsentsList } from '../../../state/selectors';
+import { getConsentsList, getRawConsentsList } from '../../../state/selectors';
 import { flowSyncThemeMixin } from '../../flowSyncThemeMixin';
 import { stateManagementMixin } from '../../stateManagementMixin';
 import { initConsentsListMixin } from './initConsentsListMixin';
@@ -55,18 +55,23 @@ export const initRevokeConsentMixin = createSingletonMixin(
         });
       }
 
-      async #onRevokeFlowSuccess(appId: string) {
+      async #onRevokeFlowSuccess(appId: string, appIds: string[]) {
         this.#revokeModal.close();
         await this.actions.searchConsents();
-        const consentAfterFlow = getRawConsentsList(this.state).find(
-          (consent) => consent.appId === appId,
+        const consentsAfterFlow = getRawConsentsList(this.state).filter(
+          (consent) => appIds.includes(consent.appId),
         );
-        if (!consentAfterFlow || consentAfterFlow.blocked) {
-          this.dispatchEvent(new CustomEvent('revoke', { detail: { appId } }));
+        if (consentsAfterFlow.every((consent) => consent.blocked)) {
+          this.dispatchEvent(
+            new CustomEvent('revoke', { detail: { appId, appIds } }),
+          );
         }
       }
 
       #startRevokeFlow(appId: string) {
+        const appIds = getConsentsList(this.state).find(
+          (row) => row.appId === appId,
+        )?.appIds || [appId];
         this.#revokeModal.setContent(
           this.createFlowTemplate({
             flowId: this.consentsList.revokeFlowId || DEFAULT_REVOKE_FLOW_ID,
@@ -75,7 +80,9 @@ export const initRevokeConsentMixin = createSingletonMixin(
           }),
         );
         this.#openRevokeModalOnFirstPage();
-        this.#revokeFlow.onSuccess(() => this.#onRevokeFlowSuccess(appId));
+        this.#revokeFlow.onSuccess(() =>
+          this.#onRevokeFlowSuccess(appId, appIds),
+        );
       }
 
       async onWidgetRootReady() {

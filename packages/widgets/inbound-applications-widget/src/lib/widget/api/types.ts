@@ -16,4 +16,5 @@ export type InboundAppConsent = {
   ExpireTime?: number;
   authMethod?: string;
   blocked?: boolean;
+  dynamicallyRegistered?: boolean;
 };

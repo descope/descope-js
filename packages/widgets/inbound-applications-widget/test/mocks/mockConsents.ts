@@ -35,6 +35,55 @@ export const blockedConsent = {
   blocked: true,
 };
 
+const dcrBase = {
+  scopes: ['calendar:read'],
+  scopeDescriptions: { 'calendar:read': 'Read your calendar' },
+  dynamicallyRegistered: true,
+};
+
+export const dcrOlderActive = {
+  ...dcrBase,
+  id: 'consent-dcr-1',
+  appId: 'dcr-1',
+  appName: 'Wayfair Agent',
+  scopes: ['calendar:read', 'mail:read'],
+  scopeDescriptions: { 'calendar:read': 'Read your calendar' },
+  createdTime: nowInSeconds - 30 * dayInSeconds,
+  modifiedTime: nowInSeconds - 20 * dayInSeconds,
+  ExpireTime: nowInSeconds + 5 * dayInSeconds,
+};
+
+export const dcrNewerBlocked = {
+  ...dcrBase,
+  id: 'consent-dcr-2',
+  appId: 'dcr-2',
+  appName: '  wayfair agent ',
+  createdTime: nowInSeconds - 3 * dayInSeconds,
+  modifiedTime: nowInSeconds - dayInSeconds,
+  ExpireTime: nowInSeconds + 20 * dayInSeconds,
+  blocked: true,
+};
+
+export const dcrExpired = {
+  ...dcrBase,
+  id: 'consent-dcr-3',
+  appId: 'dcr-3',
+  appName: 'Other DCR',
+  createdTime: nowInSeconds - 40 * dayInSeconds,
+  modifiedTime: nowInSeconds - 40 * dayInSeconds,
+  ExpireTime: nowInSeconds - dayInSeconds,
+};
+
+export const dcrBlockedSameNameAsOther = {
+  ...dcrBase,
+  id: 'consent-dcr-4',
+  appId: 'dcr-4',
+  appName: 'Other DCR',
+  createdTime: nowInSeconds - 50 * dayInSeconds,
+  modifiedTime: nowInSeconds - 50 * dayInSeconds,
+  blocked: true,
+};
+
 export const mockConsents = {
   consents: [expiredConsent, blockedConsent, activeConsent],
 };
