@@ -53,6 +53,21 @@ describe('accesskey', () => {
       );
     });
 
+    it('should send the resource in the request body', () => {
+      const loginOptions = { resource: 'https://api.example.com' };
+      sdk.accessKey.exchange('key', loginOptions);
+
+      expect(mockHttpClient.post).toHaveBeenCalledWith(
+        apiPaths.accessKey.exchange,
+        {
+          loginOptions: { resource: 'https://api.example.com' },
+        },
+        {
+          token: 'key',
+        },
+      );
+    });
+
     it('should return the correct response', async () => {
       const httpResponse = {
         ok: true,

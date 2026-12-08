@@ -141,6 +141,12 @@ export type LoginOptions = {
 export type AccessKeyLoginOptions = {
   customClaims?: Record<string, any>;
   selectedTenant?: string;
+  /**
+   * The resource URI to exchange the access key for, when the key is scoped to a resource.
+   * Must exactly match one of the resource's URIs. The resulting token's audience is the
+   * resource's URIs.
+   */
+  resource?: string;
 };
 
 /** Sign Up options to be added to the different authentication methods */
