@@ -1542,10 +1542,12 @@ class DescopeWc extends BaseDescopeWc {
     } catch (e) {
       // Ignore an invalid redirect-url; same-origin navigation remains safe.
     }
+    // an opaque destination origin ("null") must never match an opaque page origin
     if (
-      destination.origin !== window.location.origin &&
-      destination.origin !== configuredOrigin &&
-      !this.allowedRedirectOrigins.includes(destination.origin)
+      destination.origin === 'null' ||
+      (destination.origin !== window.location.origin &&
+        destination.origin !== configuredOrigin &&
+        !this.allowedRedirectOrigins.includes(destination.origin))
     ) {
       this.loggerWrapper.error('Blocked redirect to untrusted origin');
       return false;
