@@ -936,7 +936,6 @@ class DescopeWc extends BaseDescopeWc {
 
       // As an optimization - we want to show the first screen if it is possible
       if (!showFirstScreenOnExecutionInit(startScreenId, ssoQueryParams)) {
-        const claimToken = this.takeClaimToken();
         const sdkResp = await this.sdk.flow.start(
           flowId,
           {
@@ -962,7 +961,6 @@ class DescopeWc extends BaseDescopeWc {
             ...(code ? { exchangeCode: code, idpInitiated: true } : {}),
             ...(ssoQueryParams.descopeIdpInitiated && { idpInitiated: true }),
             ...(token ? { token } : {}),
-            ...(claimToken ? { 'form.claimToken': claimToken } : {}),
             ...(ssoQueryParams.oidcLoginHint
               ? { externalId: ssoQueryParams.oidcLoginHint }
               : {}),
@@ -1339,7 +1337,6 @@ class DescopeWc extends BaseDescopeWc {
         const screenScripts = flowConfig?.clientScripts || [];
         await this.#runSdkScriptsModules(screenScripts);
 
-        const claimToken = this.takeClaimToken();
         const res = await this.sdk.flow.start(
           flowId,
           {
@@ -1368,7 +1365,6 @@ class DescopeWc extends BaseDescopeWc {
             ...(code && { exchangeCode: code, idpInitiated: true }),
             ...(ssoQueryParams.descopeIdpInitiated && { idpInitiated: true }),
             ...(token && { token }),
-            ...(claimToken && { 'form.claimToken': claimToken }),
           },
           stepStateUpdate.next.isCustomScreen,
         );

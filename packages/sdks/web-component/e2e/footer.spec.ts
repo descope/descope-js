@@ -323,7 +323,6 @@ test.describe('flow footer - claim banner', () => {
             background: innerStyle.backgroundColor,
             color: innerStyle.color,
             links: ele.shadowRoot.querySelectorAll('a, button, [href]').length,
-            wcHtml: sr.innerHTML + ele.shadowRoot.innerHTML,
           };
         });
 
@@ -345,7 +344,6 @@ test.describe('flow footer - claim banner', () => {
         expect(banner.background).not.toBe('rgba(0, 0, 0, 0)');
         // informational only: no link or button in the public flow
         expect(banner.links).toBe(0);
-        expect(banner.wcHtml).not.toMatch(/claimToken/i);
 
         if (layout === 'embedded') {
           // content after the flow moves down by the banner, nothing else

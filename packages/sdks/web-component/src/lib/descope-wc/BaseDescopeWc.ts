@@ -139,12 +139,6 @@ class BaseDescopeWc extends BaseClass {
 
   #flowState = new State<FlowState>();
 
-  // The claim token from the URL, sent once on the next flow start (see
-  // takeClaimToken). Kept out of flow state: clearing it there notifies the
-  // flow change handler, which can start a new run, and flow state is readable
-  // from the host page.
-  #claimToken: string | undefined;
-
   #debugState = new State<DebugState>();
 
   #componentsContext = {};
@@ -480,14 +474,6 @@ ${FOOTER_STYLE}`);
     this.#updateExecState(currentState);
   }
 
-  // Returns the claim token once and forgets it, so it goes out with a single
-  // flow start whatever that start returns
-  takeClaimToken() {
-    const claimToken = this.#claimToken;
-    this.#claimToken = undefined;
-    return claimToken;
-  }
-
   async #getIsFlowsVersionMismatch() {
     const config = await this.getConfig();
 
@@ -749,7 +735,6 @@ ${FOOTER_STYLE}`);
       executionId,
       stepId,
       token,
-      claimToken,
       code,
       isPopup,
       exchangeError,
@@ -760,7 +745,6 @@ ${FOOTER_STYLE}`);
       ssoQueryParams,
       adoptedSsoQueryParams,
     } = handleUrlParams(this.flowId, this.projectId, this.loggerWrapper);
-    this.#claimToken = claimToken;
     this.#adoptedSsoQueryParams = adoptedSsoQueryParams ?? null;
 
     // we want to update the state when user clicks on back in the browser
