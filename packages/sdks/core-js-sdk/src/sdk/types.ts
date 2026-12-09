@@ -142,9 +142,10 @@ export type AccessKeyLoginOptions = {
   customClaims?: Record<string, any>;
   selectedTenant?: string;
   /**
-   * The resource URI to exchange the access key for, when the key is scoped to a resource.
-   * Must exactly match one of the resource's URIs. The resulting token's audience is the
-   * resource's URIs.
+   * Optional. One of the URIs of the resource the access key is bound to. It must match one of the
+   * resource's concrete URIs exactly (a wildcard URI never matches), or the exchange fails. The token
+   * is scoped by the key's resource either way: its audience is the resource's concrete URIs whether
+   * or not this is passed. For a key that isn't bound to a resource it is ignored.
    */
   resource?: string;
 };
