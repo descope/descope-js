@@ -6,6 +6,10 @@
     "@angular/core": ">=16.0.0"
   },
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/descope/descope-js.git"
+  },
   "module": "dist/fesm2022/descope-angular-sdk.mjs",
   "typings": "dist/index.d.ts",
   "exports": {

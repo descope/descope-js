@@ -5,6 +5,10 @@
   "module": "dist/index.mjs",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/descope/descope-js.git"
+  },
   "exports": {
     "require": {
       "types": "./dist/index.d.ts",

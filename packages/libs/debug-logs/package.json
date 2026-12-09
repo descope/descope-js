@@ -3,6 +3,10 @@
   "version": "0.1.2",
   "author": "Descope Team <info@descope.com>",
   "description": "CloudWatch RUM-based telemetry collector for Descope SDK",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/descope/descope-js.git"
+  },
   "main": "dist/cjs/index.cjs.js",
   "module": "dist/index.esm.js",
   "types": "dist/types/index.d.ts",
