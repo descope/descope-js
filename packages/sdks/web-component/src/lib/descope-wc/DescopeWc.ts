@@ -1490,7 +1490,7 @@ class DescopeWc extends BaseDescopeWc {
     this.stepState.update(stepStateUpdate);
   }
 
-  // non-web schemes and embedded credentials are always blocked. The origin
+  // non-navigable schemes and embedded credentials are always blocked. The origin
   // allowlist is opt-in: it applies only once allowedRedirectOrigins is set, and
   // then also permits the page origin and the redirect-url origin
   #isRedirectAllowed(redirectTo: string): boolean {
@@ -1503,7 +1503,7 @@ class DescopeWc extends BaseDescopeWc {
     }
 
     if (
-      (destination.protocol !== 'https:' && destination.protocol !== 'http:') ||
+      isUnsafeNavigationUrl(redirectTo) ||
       !!destination.username ||
       !!destination.password
     ) {
@@ -1542,10 +1542,12 @@ class DescopeWc extends BaseDescopeWc {
     } catch (e) {
       // Ignore an invalid redirect-url; same-origin navigation remains safe.
     }
+    // an opaque destination origin ("null") must never match an opaque page origin
     if (
-      destination.origin !== window.location.origin &&
-      destination.origin !== configuredOrigin &&
-      !this.allowedRedirectOrigins.includes(destination.origin)
+      destination.origin === 'null' ||
+      (destination.origin !== window.location.origin &&
+        destination.origin !== configuredOrigin &&
+        !this.allowedRedirectOrigins.includes(destination.origin))
     ) {
       this.loggerWrapper.error('Blocked redirect to untrusted origin');
       return false;
@@ -1562,7 +1564,7 @@ class DescopeWc extends BaseDescopeWc {
   // skips navigation to non-navigable schemes and resets the loading state
   #skipUnsafeNavigation = (url: string) => {
     if (!isUnsafeNavigationUrl(url)) return false;
-    this.loggerWrapper.warn('Navigation skipped: unsupported URL scheme');
+    this.loggerWrapper.error('Blocked unsafe redirect URL');
     this.#dispatch('popupclosed', {});
     return true;
   };
