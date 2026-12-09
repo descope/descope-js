@@ -128,6 +128,19 @@ test.describe('widget', () => {
     });
   });
 
+  test('shows an error when the consents search fails', async ({ page }) => {
+    await page.route(searchConsentsPath, async (route) =>
+      route.fulfill({ status: 500, json: { errorDescription: 'boom' } }),
+    );
+
+    await page.goto(`http://localhost:${widgetPort}`);
+    await waitForWidgetReady(page);
+
+    await expect(
+      page.getByText('Failed to load connected applications'),
+    ).toBeVisible();
+  });
+
   test.describe('revoke flow', () => {
     test.beforeEach(async ({ page }) => {
       await page.addInitScript(() => {
@@ -135,12 +148,16 @@ test.describe('widget', () => {
           'descope-wc',
           class extends HTMLElement {
             connectedCallback() {
-              this.innerHTML = '<button>Finish Flow</button>';
+              this.innerHTML =
+                '<button>Finish Flow</button><button>Fail Flow</button>';
               setTimeout(() => {
                 this.dispatchEvent(new CustomEvent('page-updated'));
               });
               this.querySelector('button').onclick = () => {
                 this.dispatchEvent(new CustomEvent('success'));
+              };
+              this.querySelectorAll('button')[1].onclick = () => {
+                this.dispatchEvent(new CustomEvent('error'));
               };
             }
           },
@@ -237,6 +254,50 @@ test.describe('widget', () => {
         )
         .toBe(true);
 
+      expect(
+        await page.evaluate(() => (window as any).revokeEventsCount),
+      ).toEqual(0);
+    });
+
+    test('keeps the consent listed and shows an error when the flow fails', async ({
+      page,
+    }) => {
+      await page.evaluate(() => {
+        (window as any).revokeEventsCount = 0;
+        document
+          .querySelector('descope-inbound-applications-widget')
+          ?.addEventListener('revoke', () => {
+            (window as any).revokeEventsCount += 1;
+          });
+      });
+      let searchCount = 0;
+      await page.unroute(searchConsentsPath);
+      await page.route(searchConsentsPath, async (route) => {
+        searchCount += 1;
+        await route.fulfill({ json: mockConsents });
+      });
+
+      await page.locator('descope-inbound-apps descope-button').first().click();
+      await page
+        .locator(revokeModal)
+        .locator('button', { hasText: 'Fail Flow' })
+        .click();
+
+      await expect(page.getByText('Failed to revoke access')).toBeVisible();
+      await expect(
+        page.locator(revokeModal).locator('button', { hasText: 'Fail Flow' }),
+      ).toBeHidden();
+      expect(
+        await page.evaluate(
+          () =>
+            (
+              document
+                .querySelector('descope-inbound-applications-widget')
+                ?.shadowRoot?.querySelector('descope-inbound-apps') as any
+            )?.data?.map(({ appId }) => appId),
+        ),
+      ).toContain(activeConsent.appId);
+      expect(searchCount).toEqual(0);
       expect(
         await page.evaluate(() => (window as any).revokeEventsCount),
       ).toEqual(0);

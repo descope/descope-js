@@ -83,6 +83,12 @@ export const initRevokeConsentMixin = createSingletonMixin(
         this.#revokeFlow.onSuccess(() =>
           this.#onRevokeFlowSuccess(appId, appIds),
         );
+        this.#revokeFlow.onError(() => this.#onRevokeFlowError());
+      }
+
+      #onRevokeFlowError() {
+        this.#revokeModal.close();
+        this.showErrorNotification('Failed to revoke access');
       }
 
       async onWidgetRootReady() {

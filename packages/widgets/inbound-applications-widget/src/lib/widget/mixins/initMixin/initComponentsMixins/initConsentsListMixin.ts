@@ -4,7 +4,11 @@ import {
   createSingletonMixin,
   withMemCache,
 } from '@descope/sdk-helpers';
-import { localeMixin, loggerMixin } from '@descope/sdk-mixins';
+import {
+  localeMixin,
+  loggerMixin,
+  notificationsMixin,
+} from '@descope/sdk-mixins';
 import { getConsentsList } from '../../../state/selectors';
 import { State } from '../../../state/types';
 import { stateManagementMixin } from '../../stateManagementMixin';
@@ -16,6 +20,7 @@ export const initConsentsListMixin = createSingletonMixin(
       localeMixin,
       stateManagementMixin,
       loggerMixin,
+      notificationsMixin,
       initWidgetRootMixin,
     )(superclass) {
       consentsList: InboundAppsListDriver;
@@ -25,6 +30,25 @@ export const initConsentsListMixin = createSingletonMixin(
           this.consentsList.data = consentsList;
         },
       );
+
+      showErrorNotification(message: string) {
+        const notification = this.createNotification({
+          mode: 'error',
+          duration: 0,
+          'has-close-button': true,
+          position: 'bottom-start',
+          size: 'sm',
+          'data-id': 'error-notification',
+        });
+        notification.setContent(message);
+        notification.show();
+      }
+
+      #onConsentsListError = withMemCache((error: unknown) => {
+        if (error) {
+          this.showErrorNotification('Failed to load connected applications');
+        }
+      });
 
       async onWidgetRootReady() {
         await super.onWidgetRootReady?.();
@@ -39,6 +63,12 @@ export const initConsentsListMixin = createSingletonMixin(
         this.subscribe(
           this.#onConsentsListUpdate.bind(this),
           getLocalizedConsentsList,
+        );
+        const getConsentsListError = (state: State) => state.consentsList.error;
+        this.#onConsentsListError(getConsentsListError(this.state));
+        this.subscribe(
+          this.#onConsentsListError.bind(this),
+          getConsentsListError,
         );
       }
     },

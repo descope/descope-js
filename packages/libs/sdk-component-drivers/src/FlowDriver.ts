@@ -34,6 +34,12 @@ export class FlowDriver extends BaseDriver {
 
     return () => this.ele?.removeEventListener('success', cb);
   }
+
+  onError(cb: () => void) {
+    this.ele?.addEventListener('error', cb);
+
+    return () => this.ele?.removeEventListener('error', cb);
+  }
   onPageUpdated(cb: () => void) {
     this.ele?.addEventListener('page-updated', cb);
 
