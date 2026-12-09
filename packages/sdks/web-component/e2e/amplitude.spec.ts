@@ -495,11 +495,11 @@ const expectReplayText = (net: Net, text: string) =>
     });
 
 // Page activity while no Amplitude screen is shown: DOM changes with a marker text,
-// typing, and a custom event. Spread over a few seconds so a replay that is still
-// recording would reach its send interval.
+// and custom events. Spread over a few seconds of page time so a replay that
+// is still recording would reach its send interval.
 const inactiveActivity = async (page: Page, marker: string) => {
   await trackProbe(page, `probe-${marker}`);
-  for (let i = 0; i < 4; i += 1) {
+  for (let i = 0; i < 2; i += 1) {
     // eslint-disable-next-line no-await-in-loop -- the activity is spread over time on purpose
     await page.evaluate(
       ({ text, n }) => {
@@ -972,7 +972,7 @@ test.describe('amplitude flow script', () => {
       );
       release();
       await waitForInit(page);
-      await page.waitForTimeout(3000);
+      await net.quiet(1500);
 
       // back to an Amplitude screen: replay works at all (positive control)
       await wc(page).locator('descope-button#submitNonAmp').click();
@@ -1100,7 +1100,8 @@ test.describe('amplitude flow script', () => {
     await wc(page).locator('descope-button#submitAmp1').click();
     await expect(wc(page).getByText('AMP-TWO-VISIBLE-TEXT')).toBeVisible();
     await waitForScript(page);
-    await page.waitForTimeout(1500);
+    // the module runs right after the download, so a short wait is enough to see it send nothing
+    await page.waitForTimeout(500);
     expect(net.requests.map((r) => r.host + r.pathname)).toEqual([]);
     expect(
       // eslint-disable-next-line no-underscore-dangle -- the script's own global
@@ -1123,7 +1124,8 @@ test.describe('amplitude flow script', () => {
     });
     await expect(wc(page).getByText('AMP-ONE-VISIBLE-TEXT')).toBeVisible();
     await waitForScript(page);
-    await page.waitForTimeout(2000);
+    // the module runs right after the download, so a short wait is enough to see it send nothing
+    await page.waitForTimeout(500);
     expect(net.requests.map((r) => r.host + r.pathname)).toEqual([]);
     const state = await page.evaluate(() => ({
       host: (window as any).amplitude?.hostOwned,

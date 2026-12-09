@@ -629,21 +629,18 @@ class DescopeWc extends BaseDescopeWc {
       this.#eventsCbRefs.visibilitychange,
     );
 
-    // Stop loaded SDK script modules. Elements and subscriptions stay as they are.
-    try {
-      this.loadSdkScriptsModules().forEach((module) => {
-        try {
-          module.stop?.();
-        } catch (e) {
-          this.loggerWrapper.error(
-            `Failed to stop ${module.id} script module`,
-            e?.message,
-          );
-        }
-      });
-    } catch (e) {
-      this.loggerWrapper.error('Failed to stop script modules', e?.message);
-    }
+    // Tell the SDK script modules that want it. Other modules are left running, because
+    // nothing calls start() again when the element is attached again.
+    this.loadSdkScriptsModules().forEach((module) => {
+      try {
+        module.onDisconnect?.();
+      } catch (e) {
+        this.loggerWrapper.error(
+          `Failed to run onDisconnect of ${module.id} script module`,
+          e?.message,
+        );
+      }
+    });
   }
 
   async getPageContent(htmlFilename: string, htmlLocaleFilename: string) {
