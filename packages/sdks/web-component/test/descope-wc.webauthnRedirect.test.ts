@@ -271,6 +271,40 @@ describe('web-component redirect', () => {
     },
   );
 
+  it('blocks a custom scheme on an opaque-origin page when an allowlist is set', async () => {
+    Object.defineProperty(window.location, 'origin', {
+      get: () => 'null',
+      configurable: true,
+    });
+    try {
+      startMock.mockReturnValueOnce(
+        generateSdkResponse({
+          action: RESPONSE_ACTIONS.redirect,
+          redirectUrl: 'myapp://evil/cb',
+        }),
+      );
+      const errorSpy = jest.spyOn(console, 'error');
+      document.body.innerHTML = `<descope-wc flow-id="versioned-flow" project-id="1"></descope-wc>`;
+      document.querySelector('descope-wc').allowedRedirectOrigins = [
+        'https://accounts.example',
+      ];
+
+      await waitFor(
+        () =>
+          expect(errorSpy).toHaveBeenCalledWith(
+            '[Descope]',
+            'Blocked redirect to untrusted origin',
+            '',
+            expect.any(Error),
+          ),
+        { timeout: WAIT_TIMEOUT },
+      );
+      expect(window.location.assign).not.toHaveBeenCalled();
+    } finally {
+      delete window.location.origin;
+    }
+  });
+
   it('clears SSO context when a server redirect is allowed', async () => {
     startMock.mockReturnValueOnce(
       generateSdkResponse({
