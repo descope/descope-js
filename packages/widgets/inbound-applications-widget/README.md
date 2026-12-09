@@ -1,6 +1,6 @@
 # @descope/inbound-applications-widget
 
-Lets a signed-in user see the inbound applications (third-party OAuth apps, agentic or not) they consented to in their current tenant, and revoke that consent.
+Lets a signed-in user see the inbound applications (third-party OAuth apps, agentic or not) they consented to, across all their tenants and including consents not tied to a tenant, and revoke that consent.
 
 ## Setup
 
@@ -44,7 +44,7 @@ DESCOPE_THEME=      # "light" / "dark" / "os", default: "light"
 ### Authenticate
 
 In order to work with the widget, you must be logged in.
-The listed consents are the session user's consents in the session's current tenant.
+The listed consents are all of the session user's consents: those in every tenant the user belongs to, plus consents not tied to a tenant.
 
 ### Start the widget
 
