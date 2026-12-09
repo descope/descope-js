@@ -410,8 +410,9 @@ const setup = async (page: Page, options: Setup) => {
         }
       }),
     eventTypes: (since = 0) => net.events(since).map((e) => e.event_type),
-    // waits until no Amplitude request was made for `ms`, then returns the time
-    quiet: async (ms = 2000) => {
+    // waits until no Amplitude request was made for `ms`, then returns the time. The default
+    // outlasts the second replay send that amplitude.js makes 3s after a stop.
+    quiet: async (ms = 3500) => {
       await expect
         .poll(
           () => {
@@ -789,6 +790,45 @@ test.describe('amplitude flow script', () => {
     await inactiveActivity(page, 'INACTIVE-AFTER-REMOVE');
     expectNothingSentSince(net, since, 'INACTIVE-AFTER-REMOVE');
     report(net, 'amp-to-amp');
+  });
+
+  test('sends what was recorded just before the element is removed', async ({
+    page,
+  }) => {
+    // The replay compresses recorded changes later (idle callback, then a web worker), and
+    // its stop() sends only what is compressed. Slow the worker down so the last screen is
+    // still being compressed when the element is removed.
+    await page.addInitScript(() => {
+      const Orig = window.Worker;
+      (window as any).Worker = class extends Orig {
+        set onmessage(fn: any) {
+          super.onmessage = (e: MessageEvent) =>
+            setTimeout(() => fn.call(this, e), 300);
+        }
+
+        get onmessage() {
+          return super.onmessage;
+        }
+      };
+    });
+    const net = await setup(page, {
+      start: () => screenResponse('amp1', { amp: true }),
+      next: () => screenResponse('amp2', { amp: true }),
+    });
+    await expect(wc(page).getByText('AMP-ONE-VISIBLE-TEXT')).toBeVisible();
+    await waitForInit(page);
+    await trackProbe(page, 'probe-amp1');
+    await expectEvent(net, 'probe-amp1');
+
+    await wc(page).locator('descope-button#submitAmp1').click();
+    await expect(wc(page).getByText('AMP-TWO-VISIBLE-TEXT')).toBeVisible();
+    await page.evaluate(() => document.querySelector('descope-wc').remove());
+    await expectReplayText(net, 'AMP-TWO-VISIBLE-TEXT');
+
+    const since = await net.quiet();
+    await inactiveActivity(page, 'INACTIVE-AFTER-LATE-SEND');
+    expectNothingSentSince(net, since, 'INACTIVE-AFTER-LATE-SEND');
+    report(net, 'late-send');
   });
 
   test('stays stopped after a same-screen error on a screen without Amplitude (restore path)', async ({
