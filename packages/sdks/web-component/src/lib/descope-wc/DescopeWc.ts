@@ -631,16 +631,23 @@ class DescopeWc extends BaseDescopeWc {
 
     // Tell the SDK script modules that want it. Other modules are left running, because
     // nothing calls start() again when the element is attached again.
-    this.loadSdkScriptsModules().forEach((module) => {
-      try {
-        module.onDisconnect?.();
-      } catch (e) {
-        this.loggerWrapper.error(
-          `Failed to run onDisconnect of ${module.id} script module`,
-          e?.message,
-        );
-      }
-    });
+    try {
+      this.loadSdkScriptsModules().forEach((module) => {
+        try {
+          module.onDisconnect?.();
+        } catch (e) {
+          this.loggerWrapper.error(
+            `Failed to run onDisconnect of ${module.id} script module`,
+            e?.message,
+          );
+        }
+      });
+    } catch (e) {
+      this.loggerWrapper.error(
+        'Failed to run onDisconnect of script modules',
+        e?.message,
+      );
+    }
   }
 
   async getPageContent(htmlFilename: string, htmlLocaleFilename: string) {
