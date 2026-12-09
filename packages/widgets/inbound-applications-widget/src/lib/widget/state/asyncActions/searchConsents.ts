@@ -13,6 +13,7 @@ const reducer = buildAsyncReducer(action)(
   {
     onFulfilled: (state, action) => {
       state.consentsList.data = action.payload?.consents || [];
+      state.consentsList.total = action.payload?.total;
     },
   },
   withRequestStatus((state: State) => state.consentsList),

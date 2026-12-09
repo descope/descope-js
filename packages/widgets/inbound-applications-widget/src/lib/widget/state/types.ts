@@ -4,6 +4,7 @@ import { InboundAppConsent } from '../api/types';
 export type State = {
   consentsList: {
     data: InboundAppConsent[];
+    total?: number;
     loading: boolean;
     error: unknown;
   };

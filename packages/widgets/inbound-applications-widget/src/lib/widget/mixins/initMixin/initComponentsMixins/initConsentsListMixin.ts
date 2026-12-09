@@ -9,7 +9,11 @@ import {
   loggerMixin,
   notificationsMixin,
 } from '@descope/sdk-mixins';
-import { getConsentsList } from '../../../state/selectors';
+import { CONSENTS_SEARCH_LIMIT } from '../../../api/sdk/createConsentsSdk';
+import {
+  getConsentsList,
+  isConsentsListTruncated,
+} from '../../../state/selectors';
 import { State } from '../../../state/types';
 import { stateManagementMixin } from '../../stateManagementMixin';
 import { initWidgetRootMixin } from './initWidgetRootMixin';
@@ -44,6 +48,27 @@ export const initConsentsListMixin = createSingletonMixin(
         notification.show();
       }
 
+      showTruncationNotification(message: string) {
+        const notification = this.createNotification({
+          mode: 'success',
+          duration: 0,
+          'has-close-button': true,
+          position: 'bottom-start',
+          size: 'sm',
+          'data-id': 'truncation-notification',
+        });
+        notification.setContent(message);
+        notification.show();
+      }
+
+      #onConsentsListTruncated = withMemCache((isTruncated: boolean) => {
+        if (isTruncated) {
+          this.showTruncationNotification(
+            `Showing the first ${CONSENTS_SEARCH_LIMIT} connected applications`,
+          );
+        }
+      });
+
       #onConsentsListError = withMemCache((error: unknown) => {
         if (error) {
           this.showErrorNotification('Failed to load connected applications');
@@ -69,6 +94,11 @@ export const initConsentsListMixin = createSingletonMixin(
         this.subscribe(
           this.#onConsentsListError.bind(this),
           getConsentsListError,
+        );
+        this.#onConsentsListTruncated(isConsentsListTruncated(this.state));
+        this.subscribe(
+          this.#onConsentsListTruncated.bind(this),
+          isConsentsListTruncated,
         );
       }
     },

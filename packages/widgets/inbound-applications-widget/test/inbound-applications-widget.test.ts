@@ -2,7 +2,10 @@ import '@testing-library/jest-dom';
 import '../src/lib/index';
 import { apiPaths } from '../src/lib/widget/api/apiPaths';
 import { createSdk } from '../src/lib/widget/api/sdk';
-import { getConsentsList } from '../src/lib/widget/state/selectors';
+import {
+  getConsentsList,
+  isConsentsListTruncated,
+} from '../src/lib/widget/state/selectors';
 import { State } from '../src/lib/widget/state/types';
 import {
   activeConsent,
@@ -48,13 +51,13 @@ describe('inbound-applications-widget', () => {
   });
 
   describe('sdk', () => {
-    it('searches the session user consents with an empty body', async () => {
+    it('searches the session user consents capped at 1000', async () => {
       const sdk = createSdk({ projectId: 'mockProjectId' }, false);
       const result = await sdk.consents.searchConsents();
 
       expect(mockHttpClient.post).toHaveBeenCalledWith(
         apiPaths.consents.search,
-        {},
+        { limit: 1000 },
       );
       expect(result).toEqual(mockConsents);
     });
@@ -73,6 +76,18 @@ describe('inbound-applications-widget', () => {
   });
 
   describe('selectors', () => {
+    it('flags a truncated list only when total exceeds the returned consents', () => {
+      const withTotal = (total?: number): State => ({
+        consentsList: { ...state.consentsList, total },
+      });
+
+      expect(isConsentsListTruncated(withTotal(1001))).toBe(true);
+      expect(
+        isConsentsListTruncated(withTotal(mockConsents.consents.length)),
+      ).toBe(false);
+      expect(isConsentsListTruncated(withTotal(undefined))).toBe(false);
+    });
+
     it('sorts consents by app name and marks status', () => {
       const rows = getConsentsList(state);
 

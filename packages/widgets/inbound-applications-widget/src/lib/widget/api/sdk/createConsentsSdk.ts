@@ -3,6 +3,8 @@ import { HttpClient } from '../types';
 import { withErrorHandler } from './helpers';
 import { consents } from './mocks';
 
+export const CONSENTS_SEARCH_LIMIT = 1000;
+
 export const createConsentsSdk = ({
   httpClient,
   mock,
@@ -14,7 +16,9 @@ export const createConsentsSdk = ({
     if (mock) {
       return consents.searchConsents();
     }
-    const res = await httpClient.post(apiPaths.consents.search, {});
+    const res = await httpClient.post(apiPaths.consents.search, {
+      limit: CONSENTS_SEARCH_LIMIT,
+    });
 
     await withErrorHandler(res);
 

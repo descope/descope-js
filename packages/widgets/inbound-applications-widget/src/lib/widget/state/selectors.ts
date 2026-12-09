@@ -24,6 +24,9 @@ const describeScopes = (consent: InboundAppConsent) =>
     (scope) => consent.scopeDescriptions?.[scope] || scope,
   );
 
+export const isConsentsListTruncated = (state: State) =>
+  (state.consentsList.total ?? 0) > state.consentsList.data.length;
+
 export const getRawConsentsList = (state: State) => state.consentsList.data;
 
 const statusPriority: ConsentStatus[] = ['active', 'blocked', 'expired'];
