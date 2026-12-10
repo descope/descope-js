@@ -30,7 +30,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/descope/sdk-component-drivers.git"
+    "url": "https://github.com/descope/descope-js.git"
   },
   "files": [
     "dist"
