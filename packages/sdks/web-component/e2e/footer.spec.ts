@@ -241,7 +241,7 @@ test.describe('flow footer - empty footer changes nothing', () => {
           children: 0,
         });
 
-        // Nir's alternative: footer always visible, zero footprint when empty
+        // variant: footer always visible, zero footprint when empty
         await setFooterState(page, 'visible-empty');
         const visibleEmpty = await snapshot(page);
         expect(visibleEmpty.footer.hidden).toBe(false);
@@ -413,6 +413,29 @@ test.describe('flow footer - compatibility', () => {
     const errors: string[] = [];
     page.on('console', (msg) => {
       if (msg.type() === 'error') errors.push(msg.text());
+    });
+    // An old Component UI, whatever version is installed: the loaded DescopeUI
+    // has no claim banner
+    await page.addInitScript(() => {
+      let descopeUI: unknown;
+      Object.defineProperty(window, 'DescopeUI', {
+        configurable: true,
+        get: () => descopeUI,
+        set: (value) => {
+          descopeUI =
+            value &&
+            new Proxy(value, {
+              get: (target, key) =>
+                key === 'descope-claim-banner' ? undefined : target[key],
+              has: (target, key) =>
+                key !== 'descope-claim-banner' && key in target,
+              ownKeys: (target) =>
+                Reflect.ownKeys(target).filter(
+                  (key) => key !== 'descope-claim-banner',
+                ),
+            });
+        },
+      });
     });
     await setup(page, { footer: BANNER_FOOTER, uiDist: DEFAULT_UI_DIST });
     await page.waitForTimeout(500);

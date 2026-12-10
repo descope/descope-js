@@ -128,6 +128,83 @@ describe('web-component footer', () => {
     );
   });
 
+  // must run before a test that defines NOTICE on the page: the loader is
+  // only called while the element is not defined yet
+  it('ignores a footer render that a newer render replaced', async () => {
+    startMock.mockReturnValue(generateSdkResponse());
+    fixtures.pageContent = '<span>It works!</span>';
+    let finishFirstLoad;
+    const loader = jest
+      .fn()
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishFirstLoad = resolve;
+          }),
+      )
+      .mockResolvedValue(undefined);
+    globalThis.DescopeUI = { [NOTICE]: loader };
+    const withText = (text) => ({
+      ...fixtures.configContent,
+      footer: { components: [{ name: NOTICE, attributes: { text } }] },
+    });
+    fixtures.configContent = withText('first');
+
+    renderWc();
+
+    await waitFor(() => expect(loader).toHaveBeenCalledTimes(1), {
+      timeout: WAIT_TIMEOUT,
+    });
+
+    // the first render is still loading when a reset renders the new config
+    fixtures.configContent = withText('second');
+    await getWc().reset();
+
+    await waitFor(
+      () =>
+        expect(getFooter().firstElementChild).toHaveAttribute('text', 'second'),
+      { timeout: WAIT_TIMEOUT },
+    );
+
+    finishFirstLoad();
+    for (let i = 0; i < 20; i += 1) {
+      // eslint-disable-next-line no-await-in-loop
+      await Promise.resolve();
+    }
+
+    expect(getFooter().childElementCount).toBe(1);
+    expect(getFooter().firstElementChild).toHaveAttribute('text', 'second');
+  });
+
+  it('keeps the footer hidden and the flow running when reading the Component UI fails', async () => {
+    startMock.mockReturnValueOnce(generateSdkResponse());
+    fixtures.pageContent = '<span>It works!</span>';
+    globalThis.DescopeUI = {
+      get [NOTICE]() {
+        throw new Error('broken Component UI');
+      },
+    };
+    fixtures.configContent = {
+      ...fixtures.configContent,
+      footer: { components: [{ name: NOTICE }] },
+    };
+    const errorSpy = jest.spyOn(console, 'error');
+
+    renderWc();
+
+    await waitFor(() => screen.getByShadowText('It works!'), {
+      timeout: WAIT_TIMEOUT,
+    });
+
+    expect(getFooter()).toHaveAttribute('hidden');
+    expect(getFooter().childElementCount).toBe(0);
+    expect(errorSpy).not.toHaveBeenCalledWith(
+      expect.anything(),
+      expect.stringContaining('broken Component UI'),
+      expect.anything(),
+    );
+  });
+
   it('keeps the footer hidden when no configured component is available', async () => {
     startMock.mockReturnValueOnce(generateSdkResponse());
     fixtures.pageContent = '<span>It works!</span>';
