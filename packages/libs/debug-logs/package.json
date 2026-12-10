@@ -1,6 +1,6 @@
 {
   "name": "@descope/debug-logs",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "author": "Descope Team <info@descope.com>",
   "description": "CloudWatch RUM-based telemetry collector for Descope SDK",
   "repository": {

@@ -199,6 +199,7 @@ describe('web-component redirect', () => {
     'javascript:alert(1)',
     'data:text/html,<script>alert(1)</script>',
     'http://user@localhost/steal',
+    'myapp://user:pass@callback',
     'http://[invalid',
   ])('blocks unsafe server redirect %s', async (redirectUrl) => {
     startMock.mockReturnValueOnce(
@@ -341,6 +342,23 @@ describe('web-component redirect', () => {
         'https://app.example/callback?code=123',
       ),
     );
+  });
+
+  it.each([
+    // eslint-disable-next-line no-script-url
+    'javascript:alert(1)',
+    // eslint-disable-next-line no-script-url
+    ' javascript:alert(1)',
+  ])('blocks a direct handleRedirect to %s', (redirectUrl) => {
+    document.body.innerHTML = `<descope-wc flow-id="versioned-flow" project-id="1"></descope-wc>`;
+    document.querySelector('descope-wc').handleRedirect(redirectUrl);
+    expect(window.location.assign).not.toHaveBeenCalled();
+  });
+
+  it('allows a direct handleRedirect to a custom app scheme', () => {
+    document.body.innerHTML = `<descope-wc flow-id="versioned-flow" project-id="1"></descope-wc>`;
+    document.querySelector('descope-wc').handleRedirect('myapp://callback');
+    expect(window.location.assign).toHaveBeenCalledWith('myapp://callback');
   });
 
   it('permits an explicitly allowed OAuth provider origin', async () => {

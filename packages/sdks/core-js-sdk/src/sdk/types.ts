@@ -141,6 +141,13 @@ export type LoginOptions = {
 export type AccessKeyLoginOptions = {
   customClaims?: Record<string, any>;
   selectedTenant?: string;
+  /**
+   * Optional. One of the URIs of the resource the access key is bound to. It must match one of the
+   * resource's concrete URIs exactly (a wildcard URI never matches), or the exchange fails. The token
+   * is scoped by the key's resource either way: its audience is the resource's concrete URIs whether
+   * or not this is passed. For a key that isn't bound to a resource it is ignored.
+   */
+  resource?: string;
 };
 
 /** Sign Up options to be added to the different authentication methods */

@@ -2,6 +2,42 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [3.6.6](https://github.com/descope/descope-js/compare/react-sdk-3.6.5...react-sdk-3.6.6) (2026-12-10)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.2`
+* `applications-portal-widget` updated to version `0.9.23`
+* `audit-management-widget` updated to version `0.9.23`
+* `core-js-sdk` updated to version `2.81.0`
+* `outbound-applications-widget` updated to version `0.7.33`
+* `role-management-widget` updated to version `0.10.23`
+* `tenant-profile-widget` updated to version `0.11.27`
+* `user-management-widget` updated to version `0.22.2`
+* `user-profile-widget` updated to version `0.21.13`
+* `web-component` updated to version `4.9.2`
+* `web-js-sdk` updated to version `1.57.1`
+## [3.6.5](https://github.com/descope/descope-js/compare/react-sdk-3.6.4...react-sdk-3.6.5) (2026-12-10)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.1`
+* `applications-portal-widget` updated to version `0.9.22`
+* `audit-management-widget` updated to version `0.9.22`
+* `core-js-sdk` updated to version `2.80.0`
+* `outbound-applications-widget` updated to version `0.7.32`
+* `role-management-widget` updated to version `0.10.22`
+* `sdk-helpers` updated to version `0.12.1`
+* `tenant-profile-widget` updated to version `0.11.26`
+* `user-management-widget` updated to version `0.22.1`
+* `user-profile-widget` updated to version `0.21.12`
+* `web-component` updated to version `4.9.1`
+* `web-js-sdk` updated to version `1.57.0`
+
+### Bug Fixes
+
+* **web-sdk:** warn on refresh token storage and restrict redirects and p ([#1571](https://github.com/descope/descope-js/issues/1571)) ([8353671](https://github.com/descope/descope-js/commit/835367110e78575b791c9808e61b107c01c2cf34))
+
 ## [3.6.3](https://github.com/descope/descope-js/compare/react-sdk-3.6.2...react-sdk-3.6.3) (2026-12-03)
 
 ### Dependency Updates
