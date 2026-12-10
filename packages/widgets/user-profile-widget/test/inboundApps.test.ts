@@ -1,5 +1,4 @@
-import '@testing-library/jest-dom';
-import '../src/lib/index';
+import createWebSdk from '@descope/web-js-sdk';
 import { apiPaths } from '../src/lib/widget/api/apiPaths';
 import { createSdk } from '../src/lib/widget/api/sdk';
 import {
@@ -28,20 +27,19 @@ jest.mock('@descope/web-js-sdk', () => ({
   default: jest.fn(() => ({ httpClient: mockHttpClient })),
 }));
 
-const state: State = {
-  consentsList: { data: mockConsents.consents, loading: false, error: null },
-};
+const stateOf = (consents: any[]) =>
+  ({
+    consentsList: { data: consents, loading: false, error: null },
+  }) as State;
+
+const state = stateOf(mockConsents.consents);
 
 const formatDate = (epochSeconds: number, locale?: string) =>
   new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(
     new Date(epochSeconds * 1000),
   );
 
-const stateOf = (consents: any[]): State => ({
-  consentsList: { data: consents, loading: false, error: null },
-});
-
-describe('inbound-applications-widget', () => {
+describe('user profile inbound apps', () => {
   beforeEach(() => {
     mockHttpClient.post.mockResolvedValue({
       ok: true,
@@ -73,13 +71,27 @@ describe('inbound-applications-widget', () => {
 
       await expect(sdk.consents.searchConsents()).rejects.toThrow('Forbidden');
     });
+
+    it('searches consents through the web sdk that sends the user profile widget type', async () => {
+      const sdk = createSdk({ projectId: 'mockProjectId' }, false);
+      await sdk.consents.searchConsents();
+
+      expect(createWebSdk).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          baseHeaders: expect.objectContaining({
+            'x-descope-widget-type': 'user-profile-widget',
+          }),
+        }),
+      );
+    });
   });
 
   describe('selectors', () => {
     it('flags a truncated list only when total exceeds the returned consents', () => {
-      const withTotal = (total?: number): State => ({
-        consentsList: { ...state.consentsList, total },
-      });
+      const withTotal = (total?: number) =>
+        ({
+          consentsList: { ...state.consentsList, total },
+        }) as State;
 
       expect(isConsentsListTruncated(withTotal(1001))).toBe(true);
       expect(

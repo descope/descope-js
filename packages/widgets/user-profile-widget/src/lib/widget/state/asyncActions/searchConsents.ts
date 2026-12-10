@@ -2,7 +2,12 @@
 /* eslint-disable @typescript-eslint/no-shadow */
 import { createAsyncThunk } from '@reduxjs/toolkit';
 import { State, ThunkConfigExtraApi } from '../types';
-import { buildAsyncReducer, withRequestStatus } from './helpers';
+import { CONSENTS_SEARCH_LIMIT } from '../../api/sdk/createConsentsSdk';
+import {
+  buildAsyncReducer,
+  withNotifications,
+  withRequestStatus,
+} from './helpers';
 
 const action = createAsyncThunk<any, void, ThunkConfigExtraApi>(
   'consents/search',
@@ -17,6 +22,13 @@ const reducer = buildAsyncReducer(action)(
     },
   },
   withRequestStatus((state: State) => state.consentsList),
+  withNotifications({
+    getErrorMsg: () => 'Failed to load connected applications',
+    getSuccessMsg: (action) =>
+      (action?.payload?.total ?? 0) > (action?.payload?.consents?.length ?? 0)
+        ? `Showing the first ${CONSENTS_SEARCH_LIMIT} connected applications`
+        : '',
+  }),
 );
 
 export const searchConsents = { action, reducer };

@@ -15,7 +15,6 @@ import { AccessKeyManagementComponent } from './components/access-key-management
 import { AuditManagementComponent } from './components/audit-management/audit-management.component';
 import { UserProfileComponent } from './components/user-profile/user-profile.component';
 import { ApplicationsPortalComponent } from './components/applications-portal/applications-portal.component';
-import { InboundApplicationsComponent } from './components/inbound-applications/inbound-applications.component';
 import { DescopeAuthConfig } from './types/types';
 
 @NgModule({
@@ -30,8 +29,7 @@ import { DescopeAuthConfig } from './types/types';
     AccessKeyManagementComponent,
     AuditManagementComponent,
     UserProfileComponent,
-    ApplicationsPortalComponent,
-    InboundApplicationsComponent
+    ApplicationsPortalComponent
   ],
   exports: [
     DescopeComponent,
@@ -43,8 +41,7 @@ import { DescopeAuthConfig } from './types/types';
     AccessKeyManagementComponent,
     AuditManagementComponent,
     UserProfileComponent,
-    ApplicationsPortalComponent,
-    InboundApplicationsComponent
+    ApplicationsPortalComponent
   ]
 })
 export class DescopeAuthModule {

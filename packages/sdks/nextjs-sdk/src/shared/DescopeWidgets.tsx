@@ -12,8 +12,7 @@ import type {
 	UserProfile as UserProfileWC,
 	ApplicationsPortal as ApplicationsPortalWC,
 	TenantProfile as TenantProfileWC,
-	OutboundApplications as OutboundApplicationsWC,
-	InboundApplications as InboundApplicationsWC
+	OutboundApplications as OutboundApplicationsWC
 } from '@descope/react-sdk';
 
 export type UserManagementProps = React.ComponentProps<typeof UserManagementWC>;
@@ -31,9 +30,6 @@ export type ApplicationsPortalProps = React.ComponentProps<
 export type TenantProfileProps = React.ComponentProps<typeof TenantProfileWC>;
 export type OutboundApplicationsProps = React.ComponentProps<
 	typeof OutboundApplicationsWC
->;
-export type InboundApplicationsProps = React.ComponentProps<
-	typeof InboundApplicationsWC
 >;
 
 function makeWidget<T extends Record<string, any>>(name: string) {
@@ -65,5 +61,3 @@ export const TenantProfile: React.ComponentType<TenantProfileProps> =
 	makeWidget<TenantProfileProps>('TenantProfile');
 export const OutboundApplications: React.ComponentType<OutboundApplicationsProps> =
 	makeWidget<OutboundApplicationsProps>('OutboundApplications');
-export const InboundApplications: React.ComponentType<InboundApplicationsProps> =
-	makeWidget<InboundApplicationsProps>('InboundApplications');

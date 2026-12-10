@@ -19,12 +19,14 @@ import { initTotpUserAuthMethodMixin } from './initComponentsMixins/initTotpUser
 import { initUserBuiltinAttributesMixin } from './initComponentsMixins/initUserBuiltinAttributesMixin';
 import { initUserCustomAttributesMixin } from './initComponentsMixins/initUserCustomAttributesMixin';
 import { initTrustedDevicesMixin } from './initComponentsMixins/initTrustedDevicesMixin';
+import { initInboundAppsMixin } from './initComponentsMixins/initInboundAppsMixin';
 import { initUserPasskeysMixin } from './initComponentsMixins/initUserPasskeysMixin';
 import { initNotificationsMixin } from './initComponentsMixins/initNotificationsMixin';
 import { initTenantSelectorMixin } from './initComponentsMixins/initTenantSelectorMixin';
 import { initGenericFlowButtonMixin } from './initComponentsMixins/initGenericFlowButtonMixin';
 
 export const initMixin = createSingletonMixin(
+  /* @ts-ignore */
   <T extends CustomElementConstructor>(superclass: T) =>
     /* @ts-ignore */
     class InitMixinClass extends compose(
@@ -47,6 +49,7 @@ export const initMixin = createSingletonMixin(
       // nativeBridgeMixin overrides `init()`, `handleLogout()` and `getWidgetConfig()` from the mixins above it
       nativeBridgeMixin,
       initTrustedDevicesMixin,
+      initInboundAppsMixin,
       initUserPasskeysMixin,
       initNotificationsMixin,
       initTenantSelectorMixin,

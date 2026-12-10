@@ -1,7 +1,7 @@
 import { apiPaths } from '../apiPaths';
 import { HttpClient } from '../types';
 import { withErrorHandler } from './helpers';
-import { consents } from './mocks';
+import { consents } from './consentsMocks';
 
 export const CONSENTS_SEARCH_LIMIT = 1000;
 
