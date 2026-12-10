@@ -38,6 +38,8 @@ import {
   passwordManagerMixin,
   emailVerificationMixin,
   validationTrackingMixin,
+  footerMixin,
+  FOOTER_STYLE,
 } from '../mixins';
 import {
   AutoFocusOptions,
@@ -68,6 +70,7 @@ const BaseClass = compose(
   injectStyleMixin,
   telemetryMixin,
   validationTrackingMixin,
+  footerMixin,
 )(HTMLElement);
 
 // this base class is responsible for WC initialization
@@ -202,7 +205,7 @@ class BaseDescopeWc extends BaseClass {
     .hidden {
       display: none;
     }
-    `);
+${FOOTER_STYLE}`);
   }
 
   #initShadowDom() {
@@ -210,6 +213,8 @@ class BaseDescopeWc extends BaseClass {
     this.slotElement = document.createElement('slot');
     this.slotElement.classList.add('hidden');
     this.rootElement.appendChild(this.slotElement);
+
+    this.mountFooter();
   }
 
   get client() {
@@ -615,6 +620,9 @@ class BaseDescopeWc extends BaseClass {
     this.logger.debug('Enable key press handler');
     // we want to simulate submit when the user presses Enter
     this.rootElement.onkeydown = (e) => {
+      // the footer is not part of the screen form
+      if (this.isInFooter(e.target as Node)) return;
+
       // we do not want to submit the form if the focus is on a link element
       const isLinkEleFocused =
         !!this.shadowRoot.activeElement?.getAttribute('href');
@@ -632,8 +640,10 @@ class BaseDescopeWc extends BaseClass {
         return;
 
       e.preventDefault();
-      const buttons: NodeListOf<HTMLButtonElement> =
-        this.rootElement.querySelectorAll('descope-button');
+      // buttons of the screen only, never a component rendered in the footer
+      const buttons = Array.from(
+        this.rootElement.querySelectorAll<HTMLButtonElement>('descope-button'),
+      ).filter((button) => !this.isInFooter(button));
 
       // in case there is a single button on the page, click on it
       if (
@@ -755,6 +765,8 @@ class BaseDescopeWc extends BaseClass {
     );
 
     this.#flowState.subscribe(this.#onFlowChange.bind(this));
+
+    this.startFooter();
 
     this.#flowState.update({
       projectId: this.projectId,
