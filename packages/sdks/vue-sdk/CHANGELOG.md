@@ -2,6 +2,25 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [3.3.5](https://github.com/descope/descope-js/compare/vue-sdk-3.3.4...vue-sdk-3.3.5) (2026-12-10)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.1`
+* `audit-management-widget` updated to version `0.9.22`
+* `role-management-widget` updated to version `0.10.22`
+* `user-management-widget` updated to version `0.22.1`
+* `user-profile-widget` updated to version `0.21.12`
+* `applications-portal-widget` updated to version `0.9.22`
+* `web-component` updated to version `4.9.1`
+* `web-js-sdk` updated to version `1.57.0`
+* `core-js-sdk` updated to version `2.80.0`
+
+### Bug Fixes
+
+* **ci:** set descope-js repository url for npm provenance ([#1600](https://github.com/descope/descope-js/issues/1600)) ([46313c9](https://github.com/descope/descope-js/commit/46313c9083bbda3112006c69571b9b9b1a9e57c8))
+* **web-sdk:** warn on refresh token storage and restrict redirects and p ([#1571](https://github.com/descope/descope-js/issues/1571)) ([8353671](https://github.com/descope/descope-js/commit/835367110e78575b791c9808e61b107c01c2cf34))
+
 ## [3.3.3](https://github.com/descope/descope-js/compare/vue-sdk-3.3.2...vue-sdk-3.3.3) (2026-12-03)
 
 ### Dependency Updates
