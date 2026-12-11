@@ -13,6 +13,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
+  // Live specs need a real backend: run them with playwright.live.config.ts
+  testIgnore: '**/*.live.spec.ts',
 
   /* Run tests in files in parallel */
   fullyParallel: true,

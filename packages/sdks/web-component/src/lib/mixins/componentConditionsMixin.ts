@@ -2,6 +2,7 @@
 import { compose, createSingletonMixin } from '@descope/sdk-helpers';
 import { loggerMixin } from '@descope/sdk-mixins';
 import {
+  LIVE_CONDITION_DEBOUNCE_MS,
   REALTIME_CONDITION_DEBOUNCE_MS,
   REALTIME_CONDITION_EVENTS,
 } from '../helpers/realtime-conditions/config';
@@ -30,6 +31,31 @@ export interface PausableHost {
     subscribe: (cb: (v: { isLoading: boolean }) => void) => string;
     unsubscribe?: (token: string) => void;
   };
+  // the step on screen; a submit that moves on changes it before loading ends
+  flowState?: { current?: { stepId?: string | null } };
+}
+
+// Sends the live inputs to the server and resolves with its answers
+// (`liveConditions.<n>` -> boolean), or undefined when the call failed.
+// Provided by the host, so the mixin knows nothing about the SDK.
+export type LiveConditionsSender = (
+  inputs: Record<string, unknown>,
+) => Promise<Record<string, unknown> | undefined>;
+
+// Synthetic snapshot keys the server answers for. Never a real input name
+// (the server leaves `liveConditions` out when an input starts with it).
+const LIVE_KEY_PREFIX = 'liveConditions.';
+
+interface LiveRuntime {
+  // field names as the server listed them; these are the keys we send
+  inputs: string[];
+  // the same names as `form.x`, to match input events
+  formKeys: Set<string>;
+  timer: ReturnType<typeof setTimeout> | null;
+  // JSON of the last values sent, to skip sending the same set twice
+  lastSent: string | null;
+  // bumped on every send and on teardown; only the latest answer is used
+  seq: number;
 }
 
 export interface RealtimeRuntime {
@@ -54,6 +80,8 @@ export interface RealtimeRuntime {
   inputHandler: (e: Event) => void;
   // the screen root we work against
   root: HTMLElement | null;
+  // server re-evaluated conditions; null when the screen has none
+  live: LiveRuntime | null;
 }
 
 // Some inputs already have `name="form.x"`, others use `name="x"`. Always
@@ -96,6 +124,49 @@ function readInputValue(el: Element): unknown {
   return undefined;
 }
 
+function isPasswordField(el: Element): boolean {
+  return (
+    el.localName === 'descope-password' ||
+    el.localName === 'descope-new-password' ||
+    (el instanceof HTMLInputElement && el.type === 'password')
+  );
+}
+
+// Checkboxes, toggles and selects change in one step, so no typing pause
+// to wait for.
+function isChoiceField(el: Element, value: unknown): boolean {
+  return (
+    typeof value === 'boolean' ||
+    el instanceof HTMLSelectElement ||
+    /select|combo-box/.test(el.localName)
+  );
+}
+
+// Current values of the live inputs, with their JSON type (a checkbox is a
+// boolean). Passwords and excluded fields are never read, even if listed.
+function readLiveInputs(
+  root: ParentNode,
+  names: string[],
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  names.forEach((name) => {
+    const el = findInputForFormKey(root, toFormKey(name));
+    if (!el) return;
+    if (el.hasAttribute(DESCOPE_ATTRIBUTE_EXCLUDE_FIELD)) return;
+    if (isPasswordField(el)) return;
+    const v = readInputValue(el);
+    if (v !== undefined) out[name] = v;
+  });
+  return out;
+}
+
+// Empty, missing and unchecked all read as "no value" on both sides.
+function sameAsRender(domValue: unknown, renderValue: unknown): boolean {
+  const norm = (v: unknown) =>
+    v === undefined || v === null || v === false ? '' : String(v);
+  return norm(domValue) === norm(renderValue);
+}
+
 function shallowEqualStringMap(
   a: Record<string, string>,
   b: Record<string, string>,
@@ -118,6 +189,7 @@ function emptyRuntime(): RealtimeRuntime {
     unsubscribePauseListener: null,
     inputHandler: () => {},
     root: null,
+    live: null,
   };
 }
 
@@ -150,6 +222,12 @@ export const componentConditionsMixin = createSingletonMixin(
     return class ComponentConditionsMixin extends BaseClass {
       // One runtime per <descope-wc> element.
       #rtRuntime: RealtimeRuntime = emptyRuntime();
+
+      #liveSender: LiveConditionsSender | null = null;
+
+      setLiveConditionsSender(sender: LiveConditionsSender): void {
+        this.#liveSender = sender;
+      }
 
       /**
        * Apply the server's hide/disable/read-only actions to the DOM.
@@ -188,7 +266,14 @@ export const componentConditionsMixin = createSingletonMixin(
       ): void {
         this.#teardownRealtimeRuntime();
 
-        const conditions = screenState?.realtimeComponentsConditions ?? [];
+        // A new backend sends `liveConditions` when some rules on this screen
+        // are re-evaluated by the server while typing. Its lists replace the
+        // top-level ones, which stay as they were for older SDKs.
+        const liveState = screenState?.liveConditions;
+        const conditions =
+          (liveState
+            ? liveState.realtimeComponentsConditions
+            : screenState?.realtimeComponentsConditions) ?? [];
         if (!conditions.length) {
           this.logger.debug(
             `${LOG_PREFIX} no real-time rules to apply on this screen`,
@@ -205,12 +290,17 @@ export const componentConditionsMixin = createSingletonMixin(
         Object.entries(screenState?.form ?? {}).forEach(([k, v]) => {
           initialSnapshot[`form.${k}`] = v;
         });
+        // live answers come from the render, not from the DOM
+        Object.entries(liveState?.values ?? {}).forEach(([k, v]) => {
+          initialSnapshot[k] = v;
+        });
 
         // For every key the rules reference, read the current DOM value.
         // Component defaults (e.g. `checked="true"` on a descope-checkbox)
         // live only in the HTML and don't make it into screenState.form, so
         // without this read the first evaluation would miss them.
         collectReferencedFormKeys(conditions).forEach((formKey) => {
+          if (formKey.startsWith(LIVE_KEY_PREFIX)) return;
           const el = findInputForFormKey(rootElement, formKey);
           if (!el) return;
           const v = readInputValue(el);
@@ -234,13 +324,15 @@ export const componentConditionsMixin = createSingletonMixin(
           },
         );
 
-        Object.entries(screenState?.serverOnlyComponentsState ?? {}).forEach(
-          ([id, action]) => {
-            if (touchedIds.has(id)) {
-              serverBaseline[id] = action;
-            }
-          },
-        );
+        Object.entries(
+          (liveState
+            ? liveState.serverOnlyComponentsState
+            : screenState?.serverOnlyComponentsState) ?? {},
+        ).forEach(([id, action]) => {
+          if (touchedIds.has(id)) {
+            serverBaseline[id] = action;
+          }
+        });
 
         const runtime: RealtimeRuntime = {
           conditions,
@@ -253,6 +345,15 @@ export const componentConditionsMixin = createSingletonMixin(
           unsubscribePauseListener: null,
           inputHandler: () => {},
           root: rootElement,
+          live: liveState
+            ? {
+                inputs: liveState.inputs ?? [],
+                formKeys: new Set((liveState.inputs ?? []).map(toFormKey)),
+                timer: null,
+                lastSent: null,
+                seq: 0,
+              }
+            : null,
         };
 
         // Re-run the rules now that we've read the real DOM values. The
@@ -286,13 +387,35 @@ export const componentConditionsMixin = createSingletonMixin(
         // evaluation could run between submit and the next screen render and
         // change components that are about to be replaced — causing flicker,
         // or hiding something the next screen needs visible.
-        const pauseState = (this as unknown as PausableHost).nextRequestStatus;
+        const host = this as unknown as PausableHost;
+        const pauseState = host.nextRequestStatus;
         if (pauseState?.subscribe) {
+          let pausedStepId: string | null | undefined;
           const handler = ({ isLoading }: { isLoading: boolean }) => {
+            const wasPaused = runtime.paused;
             runtime.paused = isLoading;
+            // Input typed during the submit was not sent. When the submit
+            // stays on this step (an error), send it now; on a new step the
+            // next screen asks for itself.
+            if (isLoading && !wasPaused) {
+              pausedStepId = host.flowState?.current?.stepId;
+            }
+            if (
+              !isLoading &&
+              wasPaused &&
+              runtime.live &&
+              this.#rtRuntime === runtime &&
+              host.flowState?.current?.stepId === pausedStepId
+            ) {
+              this.#scheduleLiveConditions(true);
+            }
             if (isLoading && runtime.debounceTimer) {
               clearTimeout(runtime.debounceTimer);
               runtime.debounceTimer = null;
+            }
+            if (isLoading && runtime.live?.timer) {
+              clearTimeout(runtime.live.timer);
+              runtime.live.timer = null;
             }
           };
           // subscribe returns a token; unsubscribe needs that token, not the
@@ -307,6 +430,91 @@ export const componentConditionsMixin = createSingletonMixin(
         }
 
         this.#rtRuntime = runtime;
+
+        if (runtime.live) {
+          // The render did not see HTML defaults or autofill. If the live
+          // inputs on screen differ from what it used, ask once now;
+          // otherwise its answers already match these values.
+          const values = readLiveInputs(rootElement, runtime.live.inputs);
+          const differs = Object.entries(values).some(
+            ([name, v]) =>
+              !sameAsRender(
+                v,
+                screenState?.form?.[
+                  name.startsWith('form.') ? name.slice('form.'.length) : name
+                ],
+              ),
+          );
+          if (differs) {
+            this.#sendLiveConditions();
+          } else {
+            runtime.live.lastSent = JSON.stringify(values);
+          }
+        }
+      }
+
+      #scheduleLiveConditions(immediate: boolean): void {
+        const { live } = this.#rtRuntime;
+        if (!live) return;
+        if (live.timer) {
+          clearTimeout(live.timer);
+          live.timer = null;
+        }
+        if (immediate) {
+          this.#sendLiveConditions();
+          return;
+        }
+        live.timer = setTimeout(() => {
+          live.timer = null;
+          this.#sendLiveConditions();
+        }, LIVE_CONDITION_DEBOUNCE_MS);
+      }
+
+      // Best-effort: on any failure the screen keeps its last answers.
+      async #sendLiveConditions(): Promise<void> {
+        const runtime = this.#rtRuntime;
+        const { live, root } = runtime;
+        const sender = this.#liveSender;
+        if (!live || !root || runtime.paused || !sender) return;
+
+        const values = readLiveInputs(root, live.inputs);
+        const sent = JSON.stringify(values);
+        if (sent === live.lastSent) return;
+        live.lastSent = sent;
+        live.seq += 1;
+        const { seq } = live;
+
+        let answer: Record<string, unknown> | undefined;
+        try {
+          answer = await sender(values);
+        } catch (e) {
+          answer = undefined;
+        }
+
+        // screen changed, or a newer request was sent
+        if (this.#rtRuntime !== runtime || seq !== live.seq) return;
+
+        if (
+          !answer ||
+          runtime.paused ||
+          JSON.stringify(readLiveInputs(root, live.inputs)) !== sent
+        ) {
+          // keep the last answers; the next input sends again
+          if (!answer) {
+            this.logger.debug(
+              `${LOG_PREFIX} live conditions request failed — keeping the previous state`,
+            );
+          }
+          live.lastSent = null;
+          return;
+        }
+
+        Object.entries(answer).forEach(([k, v]) => {
+          if (k.startsWith(LIVE_KEY_PREFIX) && typeof v === 'boolean') {
+            runtime.snapshot[k] = v;
+          }
+        });
+        this.#reEvaluateRealtime();
       }
 
       #handleRealtimeInput(e: InputEvent): void {
@@ -324,7 +532,14 @@ export const componentConditionsMixin = createSingletonMixin(
         // so checkboxes read the same way as at mount; otherwise `target.value`
         // would be the string "on" for native checkboxes and break is-true rules.
         const key = toFormKey(name);
-        runtime.snapshot[key] = readInputValue(target);
+        const value = readInputValue(target);
+        runtime.snapshot[key] = value;
+
+        if (runtime.live?.formKeys.has(key)) {
+          this.#scheduleLiveConditions(
+            e.type === 'change' && isChoiceField(target, value),
+          );
+        }
 
         if (runtime.debounceTimer) {
           clearTimeout(runtime.debounceTimer);
@@ -382,6 +597,11 @@ export const componentConditionsMixin = createSingletonMixin(
         }
         if (r.unsubscribePauseListener) {
           r.unsubscribePauseListener();
+        }
+        if (r.live) {
+          if (r.live.timer) clearTimeout(r.live.timer);
+          // an answer still in flight belongs to the old screen
+          r.live.seq += 1;
         }
         if (r.root) {
           // Deliberately NOT undoing what we applied. `r.root` is the host's

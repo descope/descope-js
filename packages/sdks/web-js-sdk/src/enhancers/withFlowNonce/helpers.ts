@@ -8,6 +8,7 @@ import {
   setLocalStorage,
 } from '../helpers';
 import {
+  FLOW_LIVE_CONDITIONS_PATH,
   FLOW_DATA_SOURCE_PATH_PREFIX,
   FLOW_NEXT_PATH,
   FLOW_NEXT_TTL,
@@ -157,6 +158,7 @@ const extractFlowNonce = async (
 const getExecutionIdFromRequest = (req: RequestConfig): string | null => {
   if (
     (req.path === FLOW_NEXT_PATH ||
+      req.path === FLOW_LIVE_CONDITIONS_PATH ||
       req.path?.startsWith(FLOW_DATA_SOURCE_PATH_PREFIX)) &&
     req.body?.executionId
   ) {

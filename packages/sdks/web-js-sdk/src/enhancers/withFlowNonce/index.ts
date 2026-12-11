@@ -2,6 +2,7 @@ import { CreateWebSdk } from '../../sdk';
 import { AfterRequestHook, BeforeRequestHook } from '../../types';
 import { addHooks } from '../helpers';
 import {
+  FLOW_LIVE_CONDITIONS_PATH,
   FLOW_DATA_SOURCE_PATH_PREFIX,
   FLOW_NEXT_PATH,
   FLOW_NONCE_HEADER,
@@ -64,12 +65,13 @@ export const withFlowNonce =
       setFlowNonce(executionId, nonce, isStart, nonceStoragePrefix, nextSeq);
     };
 
-    // data source requests carry the current nonce so the server can bind the
-    // request to the rendered screen, but only start/next responses rotate
-    // it (afterRequest ignores every other path).
+    // live conditions and data source requests carry the current nonce so the
+    // server can bind the request to the rendered screen, but only start/next
+    // responses rotate it (afterRequest ignores every other path).
     const beforeRequest: BeforeRequestHook = (req) => {
       if (
         req.path === FLOW_NEXT_PATH ||
+        req.path === FLOW_LIVE_CONDITIONS_PATH ||
         req.path?.startsWith(FLOW_DATA_SOURCE_PATH_PREFIX)
       ) {
         const executionId = getExecutionIdFromRequest(req);

@@ -124,5 +124,6 @@ export default {
     start: '/v1/flow/start',
     next: '/v1/flow/next',
     event: '/v1/flow/event',
+    liveConditions: '/v1/flow/component/conditions/live',
   },
 };

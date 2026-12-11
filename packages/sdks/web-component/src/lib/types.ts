@@ -159,6 +159,20 @@ export interface ScreenState {
   // Client-evaluable visibility conditions, populated only by new backends.
   // Absent on old backends; new SDKs ignore when absent.
   realtimeComponentsConditions?: RealtimeComponentsCondition[];
+  // Conditions the server re-evaluates while the user types. When present,
+  // its lists replace the top-level `realtimeComponentsConditions` and
+  // `serverOnlyComponentsState`. Absent on old backends and when the
+  // project has no live condition on this screen.
+  liveConditions?: LiveConditionsState;
+}
+
+export interface LiveConditionsState {
+  realtimeComponentsConditions: RealtimeComponentsCondition[];
+  serverOnlyComponentsState: Record<string, string>;
+  // `liveConditions.<n>` -> the render result of that condition
+  values: Record<string, boolean>;
+  // on-screen field names to send when one of them changes
+  inputs: string[];
 }
 
 export type SSOQueryParams = {
