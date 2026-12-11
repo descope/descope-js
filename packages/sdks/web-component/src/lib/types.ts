@@ -354,6 +354,11 @@ export type ScriptModule = {
    */
   stop?: () => void;
   /**
+   * Called when the web component is removed from the page. Optional: a module that
+   * does not need it is left untouched (stop is not called on removal).
+   */
+  onDisconnect?: () => void;
+  /**
    * Presents the user with any required interaction to get a refreshed token or state,
    * e.g., a challenge or captcha.
    *

@@ -873,6 +873,14 @@ describe('web-component', () => {
         fixtures.pageContent = `<descope-button type="button" id="submitterId">Click</descope-button>`;
       });
 
+      // adds a loaded script module next to forter, the way loadSdkScripts stores it
+      const addModule = (wc: Element, moduleRes: Record<string, unknown>) => {
+        const el = document.createElement('div') as any;
+        el.setAttribute('data-script-id', moduleRes.id);
+        el.moduleRes = moduleRes;
+        wc.shadowRoot.appendChild(el);
+      };
+
       it('should remove script element from DOM and unsubscribe when stop returns truthy', async () => {
         mockStopFn.mockReturnValue(true);
 
@@ -929,6 +937,94 @@ describe('web-component', () => {
         expect(
           wc.shadowRoot.querySelector('[data-script-id="forter"]'),
         ).toBeTruthy();
+      });
+
+      it('should not call stop on a module without onDisconnect when the element is removed from the DOM', async () => {
+        document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc flow-id="sign-in" project-id="1"></descope-wc>`;
+
+        await waitFor(() => screen.findByShadowText('Click'), {
+          timeout: WAIT_TIMEOUT,
+        });
+        await waitFor(() => expect(mockForterScript).toHaveBeenCalled(), {
+          timeout: WAIT_TIMEOUT,
+        });
+
+        document.querySelector('descope-wc').remove();
+
+        expect(mockStopFn).not.toHaveBeenCalled();
+      });
+
+      it('should call onDisconnect on a module that has it when the element is removed from the DOM', async () => {
+        document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc flow-id="sign-in" project-id="1"></descope-wc>`;
+
+        await waitFor(() => screen.findByShadowText('Click'), {
+          timeout: WAIT_TIMEOUT,
+        });
+        await waitFor(() => expect(mockForterScript).toHaveBeenCalled(), {
+          timeout: WAIT_TIMEOUT,
+        });
+
+        const wc = document.querySelector('descope-wc');
+        const onDisconnect = jest.fn();
+        const stop = jest.fn();
+        addModule(wc, { id: 'second', stop, onDisconnect });
+
+        expect(onDisconnect).not.toHaveBeenCalled();
+
+        wc.remove();
+
+        expect(onDisconnect).toHaveBeenCalledTimes(1);
+        expect(stop).not.toHaveBeenCalled();
+        expect(mockStopFn).not.toHaveBeenCalled();
+      });
+
+      it('should not call onDisconnect on submit', async () => {
+        mockStopFn.mockReturnValue(false);
+
+        document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc flow-id="sign-in" project-id="1"></descope-wc>`;
+
+        await waitFor(() => screen.findByShadowText('Click'), {
+          timeout: WAIT_TIMEOUT,
+        });
+        await waitFor(() => expect(mockForterScript).toHaveBeenCalled(), {
+          timeout: WAIT_TIMEOUT,
+        });
+
+        const wc = document.querySelector('descope-wc');
+        const onDisconnect = jest.fn();
+        addModule(wc, { id: 'second', onDisconnect });
+
+        fireEvent.click(screen.getByShadowText('Click'));
+
+        await waitFor(() => expect(mockStopFn).toHaveBeenCalled(), {
+          timeout: WAIT_TIMEOUT,
+        });
+
+        expect(onDisconnect).not.toHaveBeenCalled();
+      });
+
+      it('should call onDisconnect on the other modules when one onDisconnect throws', async () => {
+        document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc flow-id="sign-in" project-id="1"></descope-wc>`;
+
+        await waitFor(() => screen.findByShadowText('Click'), {
+          timeout: WAIT_TIMEOUT,
+        });
+        await waitFor(() => expect(mockForterScript).toHaveBeenCalled(), {
+          timeout: WAIT_TIMEOUT,
+        });
+
+        const wc = document.querySelector('descope-wc');
+        const first = jest.fn(() => {
+          throw new Error('onDisconnect failed');
+        });
+        const second = jest.fn();
+        addModule(wc, { id: 'first', onDisconnect: first });
+        addModule(wc, { id: 'second', onDisconnect: second });
+
+        expect(() => wc.remove()).not.toThrow();
+
+        expect(first).toHaveBeenCalledTimes(1);
+        expect(second).toHaveBeenCalledTimes(1);
       });
     });
   });
