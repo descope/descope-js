@@ -2,6 +2,33 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [1.58.0](https://github.com/descope/descope-js/compare/web-js-sdk-1.57.1...web-js-sdk-1.58.0) (2026-12-10)
+
+
+### Features
+
+* **web-component:** data source requests for flow components RELEASE ([#1506](https://github.com/descope/descope-js/issues/1506)) ([acc7da0](https://github.com/descope/descope-js/commit/acc7da06095b68489dc35facd5243176a8f44d4d)), closes [content#2512](https://github.com/descope/content/issues/2512) [backend#2936](https://github.com/descope/backend/issues/2936)
+
+## [1.57.1](https://github.com/descope/descope-js/compare/web-js-sdk-1.57.0...web-js-sdk-1.57.1) (2026-12-10)
+
+### Dependency Updates
+
+* `core-js-sdk` updated to version `2.81.0`
+## [1.57.0](https://github.com/descope/descope-js/compare/web-js-sdk-1.56.0...web-js-sdk-1.57.0) (2026-12-10)
+
+### Dependency Updates
+
+* `core-js-sdk` updated to version `2.80.0`
+
+### Features
+
+* add wallet APIs and handle wallet flow steps ([#1582](https://github.com/descope/descope-js/issues/1582)) ([c05a8cf](https://github.com/descope/descope-js/commit/c05a8cfa23634e1a705737b1cf5040771752b555))
+
+
+### Bug Fixes
+
+* **web-sdk:** warn on refresh token storage and restrict redirects and p ([#1571](https://github.com/descope/descope-js/issues/1571)) ([8353671](https://github.com/descope/descope-js/commit/835367110e78575b791c9808e61b107c01c2cf34))
+
 ## [1.55.0](https://github.com/descope/descope-js/compare/web-js-sdk-1.54.7...web-js-sdk-1.55.0) (2026-11-26)
 
 ### Dependency Updates

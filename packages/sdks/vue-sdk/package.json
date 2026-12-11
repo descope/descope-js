@@ -1,10 +1,14 @@
 {
   "name": "@descope/vue-sdk",
-  "version": "3.3.3",
+  "version": "3.3.7",
   "main": "dist/index.cjs",
   "module": "dist/index.mjs",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/descope/descope-js.git"
+  },
   "exports": {
     "require": {
       "types": "./dist/index.d.ts",

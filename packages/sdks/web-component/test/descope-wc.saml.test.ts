@@ -169,5 +169,30 @@ describe('web-component', () => {
 
       expect(inputs.length).toBe(2);
     });
+
+    it('should not submit saml idp form to an unsupported url scheme', async () => {
+      startMock.mockReturnValue(
+        generateSdkResponse({
+          action: RESPONSE_ACTIONS.loadForm,
+          // eslint-disable-next-line no-script-url
+          samlIdpResponseUrl: 'javascript:void(0)',
+          samlIdpResponseSamlResponse: 'saml-response-dummy-value',
+        }),
+      );
+      const mockSubmitForm = jest.spyOn(helpers, 'submitForm');
+      mockSubmitForm.mockImplementation(() => {});
+
+      document.body.innerHTML = `<descope-wc flow-id="versioned-flow" project-id="1"></descope-wc>`;
+      const onClosed = jest.fn();
+      document
+        .querySelector('descope-wc')
+        .addEventListener('popupclosed', onClosed);
+
+      await waitFor(() => expect(onClosed).toHaveBeenCalled(), {
+        timeout: WAIT_TIMEOUT,
+      });
+      expect(mockSubmitForm).not.toHaveBeenCalled();
+      expect(document.querySelector('form')).toBeNull();
+    });
   });
 });

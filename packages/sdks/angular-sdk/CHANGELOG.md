@@ -2,6 +2,53 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [0.30.7](https://github.com/descope/descope-js/compare/angular-sdk-0.30.6...angular-sdk-0.30.7) (2026-12-10)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.3`
+* `audit-management-widget` updated to version `0.9.24`
+* `role-management-widget` updated to version `0.10.24`
+* `user-management-widget` updated to version `0.22.3`
+* `user-profile-widget` updated to version `0.21.14`
+* `tenant-profile-widget` updated to version `0.11.28`
+* `applications-portal-widget` updated to version `0.9.24`
+* `web-component` updated to version `4.10.0`
+* `web-js-sdk` updated to version `1.58.0`
+## [0.30.6](https://github.com/descope/descope-js/compare/angular-sdk-0.30.5...angular-sdk-0.30.6) (2026-12-10)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.2`
+* `audit-management-widget` updated to version `0.9.23`
+* `role-management-widget` updated to version `0.10.23`
+* `user-management-widget` updated to version `0.22.2`
+* `user-profile-widget` updated to version `0.21.13`
+* `tenant-profile-widget` updated to version `0.11.27`
+* `applications-portal-widget` updated to version `0.9.23`
+* `web-component` updated to version `4.9.2`
+* `web-js-sdk` updated to version `1.57.1`
+* `core-js-sdk` updated to version `2.81.0`
+## [0.30.5](https://github.com/descope/descope-js/compare/angular-sdk-0.30.4...angular-sdk-0.30.5) (2026-12-10)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.1`
+* `audit-management-widget` updated to version `0.9.22`
+* `role-management-widget` updated to version `0.10.22`
+* `user-management-widget` updated to version `0.22.1`
+* `user-profile-widget` updated to version `0.21.12`
+* `tenant-profile-widget` updated to version `0.11.26`
+* `applications-portal-widget` updated to version `0.9.22`
+* `web-component` updated to version `4.9.1`
+* `web-js-sdk` updated to version `1.57.0`
+* `core-js-sdk` updated to version `2.80.0`
+
+### Bug Fixes
+
+* **ci:** set descope-js repository url for npm provenance ([#1600](https://github.com/descope/descope-js/issues/1600)) ([46313c9](https://github.com/descope/descope-js/commit/46313c9083bbda3112006c69571b9b9b1a9e57c8))
+* **web-sdk:** warn on refresh token storage and restrict redirects and p ([#1571](https://github.com/descope/descope-js/issues/1571)) ([8353671](https://github.com/descope/descope-js/commit/835367110e78575b791c9808e61b107c01c2cf34))
+
 ## [0.30.3](https://github.com/descope/descope-js/compare/angular-sdk-0.30.2...angular-sdk-0.30.3) (2026-12-03)
 
 ### Dependency Updates
