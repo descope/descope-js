@@ -1,6 +1,6 @@
 /* istanbul ignore file */
 
-import type { JWTResponse } from '@descope/web-js-sdk';
+import type { JWTResponse, WalletStartResponse } from '@descope/web-js-sdk';
 import { createSdk } from '@descope/web-js-sdk';
 
 export type SdkConfig = Parameters<typeof createSdk>[0];
@@ -202,6 +202,8 @@ export type FlowState = {
   exchangeError: string;
   webauthnTransactionId: string;
   webauthnOptions: string;
+  walletTransactionId: string;
+  walletRequests: WalletStartResponse['requests'];
   redirectAuthCodeChallenge: string;
   redirectAuthCallbackUrl: string;
   redirectAuthBackupCallbackUri: string;

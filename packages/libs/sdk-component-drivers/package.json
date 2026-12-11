@@ -1,6 +1,6 @@
 {
   "name": "@descope/sdk-component-drivers",
-  "version": "0.19.0",
+  "version": "0.19.2",
   "author": "Descope Team <info@descope.com>",
   "homepage": "https://github.com/descope/sdk-component-drivers",
   "bugs": {
@@ -30,7 +30,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/descope/sdk-component-drivers.git"
+    "url": "https://github.com/descope/descope-js.git"
   },
   "files": [
     "dist"

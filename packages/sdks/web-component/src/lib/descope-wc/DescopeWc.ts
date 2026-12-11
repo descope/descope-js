@@ -46,6 +46,7 @@ import {
   leadingDebounce,
   linkRunToSsoContext,
   openCenteredPopup,
+  isUnsafeNavigationUrl,
   pickSsoQueryParams,
   setTOTPVariable,
   showFirstScreenOnExecutionInit,
@@ -91,6 +92,7 @@ import {
   StepState,
   FlowJWTResponse,
 } from '../types';
+import { createDataSources, DATA_SOURCE_EVENT } from '../helpers/dataSources';
 import BaseDescopeWc from './BaseDescopeWc';
 
 // Resolved with, not thrown: timeoutPromise rejects with a plain Error, which
@@ -135,6 +137,11 @@ class DescopeWc extends BaseDescopeWc {
     ref: typeof this,
   ) => boolean | Promise<boolean>;
 
+  // opt-in redirect origin allowlist. When non-empty, flow redirects may only go to
+  // these origins, the page origin, or the redirect-url origin. Entries must be
+  // full origins (for example, https://accounts.example.com), not URL paths.
+  allowedRedirectOrigins: string[] = [];
+
   #sdkScriptsLoading = null;
 
   // script id -> its flow-scripts download, while it is still downloading
@@ -165,7 +172,18 @@ class DescopeWc extends BaseDescopeWc {
 
   #eventsCbRefs = {
     visibilitychange: this.#syncStateWithVisibility.bind(this),
+    dataSource: (e: CustomEvent) => this.#dataSources.handleEvent(e),
   };
+
+  // Screen components get data through the data sources they ship with
+  // (@descope/components-data-sources). The components run them; the SDK only sends their
+  // requests to /v1/flow/ds/<name> with the flow and component identity.
+  #dataSources = createDataSources({
+    getFlowState: () => this.flowState.current,
+    post: (path, body) =>
+      this.sdk.httpClient.post(path, body, { disableRetry: true }),
+    logger: this.loggerWrapper,
+  });
 
   #syncStateWithVisibility() {
     if (!document.hidden) {
@@ -273,7 +291,7 @@ class DescopeWc extends BaseDescopeWc {
       this.nativeCallbacks.screenNext = null;
       screenNext?.(interactionId, form);
     } else {
-      // expected: 'oauthNative', 'webauthnCreate', 'webauthnGet', 'failure'
+      // expected: 'oauthNative', 'webauthnCreate', 'webauthnGet', 'walletGet', 'failure'
       this.nativeCallbacks.complete?.(response);
     }
   }
@@ -601,6 +619,13 @@ class DescopeWc extends BaseDescopeWc {
         'visibilitychange',
         this.#eventsCbRefs.visibilitychange,
       );
+
+      // contentRootElement outlives screen changes, so one delegated listener
+      // serves every render; the stable ref makes a re-init a no-op
+      this.contentRootElement.addEventListener(
+        DATA_SOURCE_EVENT,
+        this.#eventsCbRefs.dataSource,
+      );
     }
     await super.init?.();
   }
@@ -627,6 +652,10 @@ class DescopeWc extends BaseDescopeWc {
     window.removeEventListener(
       'visibilitychange',
       this.#eventsCbRefs.visibilitychange,
+    );
+    this.contentRootElement.removeEventListener(
+      DATA_SOURCE_EVENT,
+      this.#eventsCbRefs.dataSource,
     );
 
     // Tell the SDK script modules that want it. Other modules are left running, because
@@ -826,6 +855,14 @@ class DescopeWc extends BaseDescopeWc {
     }
   }
 
+  async #runWalletRequest(requests: FlowState['walletRequests']) {
+    const outcome = await this.sdk.wallet.helpers.get(requests);
+    if (outcome.failure === 'WalletFailed') {
+      this.loggerWrapper.warn('Wallet request failed', outcome.failureMessage);
+    }
+    return outcome;
+  }
+
   async onFlowChange(
     currentState: FlowState,
     prevState: FlowState,
@@ -849,6 +886,8 @@ class DescopeWc extends BaseDescopeWc {
       exchangeError,
       webauthnTransactionId,
       webauthnOptions,
+      walletTransactionId,
+      walletRequests,
       redirectAuthCodeChallenge,
       redirectAuthCallbackUrl,
       redirectAuthBackupCallbackUri,
@@ -1089,6 +1128,7 @@ class DescopeWc extends BaseDescopeWc {
       samlIdpResponseUrl &&
       samlProps.some((samlProp) => isChanged(samlProp))
     ) {
+      if (this.#skipUnsafeNavigation(samlIdpResponseUrl)) return;
       if (!samlIdpResponseSamlResponse) {
         this.loggerWrapper.error('Did not get saml idp params data to load');
         return;
@@ -1113,6 +1153,7 @@ class DescopeWc extends BaseDescopeWc {
       wsFedIdpResponseUrl &&
       wsFedProps.some((wsFedProp) => isChanged(wsFedProp))
     ) {
+      if (this.#skipUnsafeNavigation(wsFedIdpResponseUrl)) return;
       if (!wsFedIdpResponseWresult) {
         this.loggerWrapper.error('Did not get wsfed idp params data to load');
         return;
@@ -1145,6 +1186,10 @@ class DescopeWc extends BaseDescopeWc {
         this.flowState.update({
           deferredRedirect: true,
         });
+        return;
+      }
+      if (this.#skipUnsafeNavigation(redirectTo)) {
+        this.flowState.update({ redirectTo: 'no-op' });
         return;
       }
 
@@ -1234,19 +1279,21 @@ class DescopeWc extends BaseDescopeWc {
         }
       } else {
         // the final redirect back to the app ends an OIDC login, so its stored
-        // context goes now. A magic link page keeps its adopted context out of
-        // flow state, so it is passed in separately.
-        clearSsoContextOnAppRedirect(
-          redirectTo,
-          getIdFromExecId(executionId),
-          {
-            ...this.adoptedSsoQueryParams,
-            ...pickSsoQueryParams(ssoQueryParams),
-          },
-          projectId,
-          flowId,
-        );
-        this.handleRedirect(redirectTo);
+        // context goes now, but only once the redirect passed validation. A magic
+        // link page keeps its adopted context out of flow state, so it is passed in separately.
+        if (this.#isRedirectAllowed(redirectTo)) {
+          clearSsoContextOnAppRedirect(
+            redirectTo,
+            getIdFromExecId(executionId),
+            {
+              ...this.adoptedSsoQueryParams,
+              ...pickSsoQueryParams(ssoQueryParams),
+            },
+            projectId,
+            flowId,
+          );
+          this.handleRedirect(redirectTo);
+        }
         // on web we should not get here as when a redirect is performed the contents of the page immediately change,
         // but on mobile, there is usually no redirect in place, instead the url is opened in a new browser tab
         // while the flow continues to run inside a webview.
@@ -1284,6 +1331,29 @@ class DescopeWc extends BaseDescopeWc {
         projectConfig.componentsVersion,
         {
           transactionId: webauthnTransactionId,
+          ...outcome,
+        },
+      );
+      this.#handleSdkResponse(sdkResp);
+    }
+
+    if (action === RESPONSE_ACTIONS.walletGet) {
+      if (!walletTransactionId || !walletRequests?.length) {
+        this.loggerWrapper.error(
+          'Did not get wallet transaction id or requests',
+        );
+        return;
+      }
+
+      const outcome = await this.#runWalletRequest(walletRequests);
+      const sdkResp = await this.sdk.flow.next(
+        executionId,
+        stepId,
+        CUSTOM_INTERACTIONS.submit,
+        flowConfig.version,
+        projectConfig.componentsVersion,
+        {
+          transactionId: walletTransactionId,
           ...outcome,
         },
       );
@@ -1463,11 +1533,83 @@ class DescopeWc extends BaseDescopeWc {
     this.stepState.update(stepStateUpdate);
   }
 
+  // non-navigable schemes and embedded credentials are always blocked. The origin
+  // allowlist is opt-in: it applies only once allowedRedirectOrigins is set, and
+  // then also permits the page origin and the redirect-url origin
+  #isRedirectAllowed(redirectTo: string): boolean {
+    let destination: URL;
+    try {
+      destination = new URL(redirectTo, window.location.href);
+    } catch (e) {
+      this.loggerWrapper.error('Blocked unsafe redirect URL');
+      return false;
+    }
+
+    if (
+      isUnsafeNavigationUrl(redirectTo) ||
+      !!destination.username ||
+      !!destination.password
+    ) {
+      this.loggerWrapper.error('Blocked unsafe redirect URL');
+      return false;
+    }
+
+    if (
+      !Array.isArray(this.allowedRedirectOrigins) ||
+      !this.allowedRedirectOrigins.length
+    ) {
+      return true;
+    }
+
+    if (
+      window.location.protocol === 'https:' &&
+      destination.protocol !== 'https:'
+    ) {
+      this.loggerWrapper.error('Blocked unsafe redirect URL');
+      return false;
+    }
+
+    let configuredOrigin: string | undefined;
+    try {
+      const configuredRedirect = this.redirectUrl;
+      if (configuredRedirect) {
+        const url = new URL(configuredRedirect, window.location.href);
+        if (
+          (url.protocol === 'https:' || url.protocol === 'http:') &&
+          !url.username &&
+          !url.password
+        ) {
+          configuredOrigin = url.origin;
+        }
+      }
+    } catch (e) {
+      // Ignore an invalid redirect-url; same-origin navigation remains safe.
+    }
+    // an opaque destination origin ("null") must never match an opaque page origin
+    if (
+      destination.origin === 'null' ||
+      (destination.origin !== window.location.origin &&
+        destination.origin !== configuredOrigin &&
+        !this.allowedRedirectOrigins.includes(destination.origin))
+    ) {
+      this.loggerWrapper.error('Blocked redirect to untrusted origin');
+      return false;
+    }
+    return true;
+  }
+
   // this function is used to handle redirects in the web component
   // it can be overridden by the user to handle redirects in a custom way
-  // eslint-disable-next-line class-methods-use-this
   handleRedirect = (redirectTo: string) => {
-    window.location.assign(redirectTo);
+    if (this.#isRedirectAllowed(redirectTo)) window.location.assign(redirectTo);
+  };
+
+  // skips navigation to non-navigable schemes and resets the loading state
+  #skipUnsafeNavigation = (url: string) => {
+    if (!isUnsafeNavigationUrl(url)) return false;
+    this.loggerWrapper.error('Blocked unsafe redirect URL');
+    this.#dispatch('popupclosed', {});
+    return true;
   };
 
   #toggleScreenVisibility = (isCustomScreen: boolean) => {
@@ -1754,9 +1896,13 @@ class DescopeWc extends BaseDescopeWc {
       setLastAuth(lastAuth, true);
     }
 
-    if (openInNewTabUrl) {
+    // we should not return here so the screen will be rendered
+    if (openInNewTabUrl && isUnsafeNavigationUrl(openInNewTabUrl)) {
+      this.loggerWrapper.warn(
+        'Open in new tab skipped: unsupported URL scheme',
+      );
+    } else if (openInNewTabUrl) {
       window.open(openInNewTabUrl, '_blank');
-      // we should not return here so the screen will be rendered
     }
 
     const {
@@ -1766,6 +1912,7 @@ class DescopeWc extends BaseDescopeWc {
       screen,
       redirect,
       webauthn,
+      wallet,
       error,
       samlIdpResponse,
       wsFedIdpResponse,
@@ -1813,6 +1960,8 @@ class DescopeWc extends BaseDescopeWc {
       screenState: screen?.state,
       webauthnTransactionId: webauthn?.transactionId,
       webauthnOptions: webauthn?.options,
+      walletTransactionId: wallet?.transactionId,
+      walletRequests: wallet?.requests,
       samlIdpResponseUrl: samlIdpResponse?.url,
       samlIdpResponseSamlResponse: samlIdpResponse?.samlResponse,
       samlIdpResponseRelayState: samlIdpResponse?.relayState,
@@ -2172,6 +2321,30 @@ class DescopeWc extends BaseDescopeWc {
         value: input.value,
       })),
     );
+
+    // Each input sends one value under its name. An input that needs to send more
+    // (e.g. the login ID suggest sends impersonateTenantId with the picked login ID)
+    // exposes them as `extraFormValues`, a { name: string } object merged into the
+    // form. Values that aren't strings are ignored, and an extra value never replaces a
+    // field another input (or an earlier extra value) already sends.
+    const names = new Set(values.map(({ name }) => name));
+    inputs.forEach((input) => {
+      const { extraFormValues } = input as unknown as {
+        extraFormValues?: unknown;
+      };
+      if (
+        !extraFormValues ||
+        typeof extraFormValues !== 'object' ||
+        Array.isArray(extraFormValues)
+      ) {
+        return;
+      }
+      Object.entries(extraFormValues).forEach(([name, value]) => {
+        if (typeof value !== 'string' || names.has(name)) return;
+        names.add(name);
+        values.push({ name, value });
+      });
+    });
 
     // reduce to object
     return values.reduce(
@@ -2574,12 +2747,18 @@ class DescopeWc extends BaseDescopeWc {
   // Determine if we should use postMessage fallback (popup-origin attribute exists)
   protected shouldUsePopupPostMessage(): boolean {
     if (!this.popupOrigin) return false;
+    let origin: string;
     try {
-      // validate origin format
-      // eslint-disable-next-line no-new
-      new URL(this.popupOrigin);
+      origin = new URL(this.popupOrigin).origin;
     } catch {
       return false; // malformed origin -> ignore
+    }
+    if (origin !== window.location.origin) {
+      this.loggerWrapper.warn(
+        'Cross-origin popup-origin is not supported; host the popup redirect page on this origin',
+        this.popupOrigin,
+      );
+      return false;
     }
     return true;
   }
@@ -2593,14 +2772,14 @@ class DescopeWc extends BaseDescopeWc {
       : undefined;
     if (requestsPostMessage && !targetOrigin) {
       this.loggerWrapper.warn(
-        'Popup opener origin is not approved for this project, add it to the approved domains to send the OAuth result to it',
+        'Cross-origin popup postMessage is not supported; host the popup redirect page on the opener origin',
         openerOrigin,
       );
     }
 
     const message = { data: { code, exchangeError }, action: 'code' };
 
-    // PostMessage fallback path (for cross-origin popups)
+    // postMessage fallback only targets a same-origin opener.
     if (targetOrigin) {
       this.loggerWrapper.debug(
         'Using postMessage fallback to notify opener in origin',
@@ -2613,7 +2792,7 @@ class DescopeWc extends BaseDescopeWc {
           'Failed to send postMessage fallback (likely COOP isolation)',
           (err as any)?.message,
         );
-        // If blocked by COOP, we cannot communicate cross-origin; log & abort silently
+        // If blocked by COOP, log and leave the fallback channel untouched.
       }
     } else {
       // BroadcastChannel path (original behavior)

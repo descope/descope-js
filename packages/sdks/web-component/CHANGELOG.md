@@ -2,6 +2,35 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [4.10.0](https://github.com/descope/descope-js/compare/web-component-4.9.2...web-component-4.10.0) (2026-12-10)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.0`
+
+### Features
+
+* **web-component:** data source requests for flow components RELEASE ([#1506](https://github.com/descope/descope-js/issues/1506)) ([acc7da0](https://github.com/descope/descope-js/commit/acc7da06095b68489dc35facd5243176a8f44d4d)), closes [content#2512](https://github.com/descope/content/issues/2512) [backend#2936](https://github.com/descope/backend/issues/2936)
+
+## [4.9.2](https://github.com/descope/descope-js/compare/web-component-4.9.1...web-component-4.9.2) (2026-12-10)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.57.1`
+## [4.9.1](https://github.com/descope/descope-js/compare/web-component-4.9.0...web-component-4.9.1) (2026-12-10)
+
+### Dependency Updates
+
+* `sdk-helpers` updated to version `0.12.1`
+* `sdk-mixins` updated to version `0.30.2`
+* `web-js-sdk` updated to version `1.57.0`
+
+### Bug Fixes
+
+* **web-component:** allow custom app schemes in redirect guard ([#1601](https://github.com/descope/descope-js/issues/1601)) ([8722dbc](https://github.com/descope/descope-js/commit/8722dbc36b2a43f25360676ed22e62c13ee7bdf4))
+* **web-component:** reject non-navigable url schemes in redirects ([#1597](https://github.com/descope/descope-js/issues/1597)) ([b9e4dfd](https://github.com/descope/descope-js/commit/b9e4dfd9a605d10071ab8e48e67ae2b618432247))
+* **web-sdk:** warn on refresh token storage and restrict redirects and p ([#1571](https://github.com/descope/descope-js/issues/1571)) ([8353671](https://github.com/descope/descope-js/commit/835367110e78575b791c9808e61b107c01c2cf34))
+
 ## [4.8.3](https://github.com/descope/descope-js/compare/web-component-4.8.2...web-component-4.8.3) (2026-12-03)
 
 

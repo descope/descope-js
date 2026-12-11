@@ -84,6 +84,20 @@ export default {
       finish: '/v1/auth/webauthn/update/finish',
     },
   },
+  wallet: {
+    signIn: {
+      start: '/v1/auth/wallet/signin/start',
+      finish: '/v1/auth/wallet/signin/finish',
+    },
+    enroll: {
+      start: '/v1/auth/wallet/update/start',
+      finish: '/v1/auth/wallet/update/finish',
+    },
+    verify: {
+      start: '/v1/auth/wallet/verify/start',
+      finish: '/v1/auth/wallet/verify/finish',
+    },
+  },
   password: {
     signUp: '/v1/auth/password/signup',
     signIn: '/v1/auth/password/signin',
