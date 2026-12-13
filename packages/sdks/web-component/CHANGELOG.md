@@ -2,6 +2,11 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [4.10.1](https://github.com/descope/descope-js/compare/web-component-4.10.0...web-component-4.10.1) (2026-12-13)
+
+### Dependency Updates
+
+* `sdk-mixins` updated to version `0.30.3`
 ## [4.10.0](https://github.com/descope/descope-js/compare/web-component-4.9.2...web-component-4.10.0) (2026-12-10)
 
 ### Dependency Updates
