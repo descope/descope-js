@@ -135,12 +135,13 @@ export const withPersistTokens =
       getSessionToken(storagePrefix, sessionTokenViaCookie);
     const idToken = () => getIdToken(storagePrefix);
 
+    wrapWith(
+      wrappedSdk,
+      ['refresh'],
+      serializeRefresh(`descope-refresh-${config.projectId}`, refreshToken),
+    );
+
     return Object.assign(wrappedSdk, {
-      refresh: serializeRefresh(
-        sdk.refresh,
-        `descope-refresh-${config.projectId}`,
-        refreshToken,
-      ),
       getRefreshToken: refreshToken,
       getSessionToken: sessionToken,
       getIdToken: idToken,

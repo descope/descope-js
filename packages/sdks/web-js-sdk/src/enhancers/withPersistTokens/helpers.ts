@@ -1,7 +1,7 @@
-import { JWTResponse } from '@descope/core-js-sdk';
+import { JWTResponse, SdkFnWrapper } from '@descope/core-js-sdk';
 import Cookies from 'js-cookie';
 import { jwtDecode } from 'jwt-decode';
-import { BeforeRequestHook, CoreSdk, WebJWTResponse } from '../../types';
+import { BeforeRequestHook, WebJWTResponse } from '../../types';
 import {
   ID_TOKEN_KEY,
   KNOWN_DEVICE_TOKEN_KEY,
@@ -50,11 +50,6 @@ const withLock = async <T>(name: string, fn: () => Promise<T>): Promise<T> => {
     clearTimeout(timer);
   }
 };
-
-type Refresh = (
-  token?: string,
-  tryRefresh?: boolean,
-) => ReturnType<CoreSdk['refresh']>;
 
 /**
  * Store the session JWT as a cookie on the given domain and path with the given expiration.
@@ -380,30 +375,29 @@ export const beforeRequest =
  * so a refresh holds a lock shared by all tabs until the new tokens are persisted,
  * and concurrent calls with the same arguments share the refresh already in flight
  */
-export const serializeRefresh = (
-  refresh: Refresh,
-  lockName: string,
-  getPersistedToken: () => string,
-): Refresh => {
-  let inFlight: { key: string; promise: ReturnType<Refresh> } | undefined;
+export const serializeRefresh =
+  (lockName: string, getPersistedToken: () => string): SdkFnWrapper<{}> =>
+  (fn) => {
+    let inFlight: { key: string; promise: ReturnType<typeof fn> } | undefined;
 
-  return (token, tryRefresh) => {
-    const key = JSON.stringify([token, tryRefresh]);
-    if (inFlight?.key === key) return inFlight.promise;
+    return (...args) => {
+      const key = JSON.stringify(args);
+      if (inFlight?.key === key) return inFlight.promise;
 
-    const persistedToken = getPersistedToken();
-    const promise = withLock(lockName, () => {
-      // If the caller sent the persisted token and another tab rotated it while we waited, send the new one
-      const latestToken = getPersistedToken();
-      return refresh(
-        token && token === persistedToken && latestToken ? latestToken : token,
-        tryRefresh,
-      );
-    }).finally(() => {
-      if (inFlight?.promise === promise) inFlight = undefined;
-    });
+      const [token] = args;
+      const persistedToken = getPersistedToken();
+      const promise = withLock(lockName, () => {
+        // If the caller sent the persisted token and another tab rotated it while we waited, send the new one
+        const latestToken = getPersistedToken();
+        if (token && token === persistedToken && latestToken) {
+          args[0] = latestToken;
+        }
+        return fn(...args);
+      }).finally(() => {
+        if (inFlight?.promise === promise) inFlight = undefined;
+      });
 
-    inFlight = { key, promise };
-    return promise;
+      inFlight = { key, promise };
+      return promise;
+    };
   };
-};
