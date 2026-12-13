@@ -86,6 +86,15 @@ export const sdk = {
       get: jest.fn(),
     },
   },
+  httpClient: {
+    post: jest.fn().mockName('httpClient.post'),
+  },
+  wallet: {
+    helpers: {
+      isSupported: jest.fn(),
+      get: jest.fn(),
+    },
+  },
   emailVerification: {
     start: jest.fn().mockName('emailVerification.start'),
   },
@@ -96,8 +105,10 @@ export const sdk = {
 export const nextMock = sdk.flow.next as jest.Mock;
 export const startMock = sdk.flow.start as jest.Mock;
 export const flowEventMock = sdk.flow.event as jest.Mock;
+export const httpPostMock = sdk.httpClient.post as jest.Mock;
 export const isWebauthnSupportedMock = sdk.webauthn.helpers
   .isSupported as jest.Mock;
+export const walletGetMock = sdk.wallet.helpers.get as jest.Mock;
 export const emailVerificationStartMock = sdk.emailVerification
   .start as jest.Mock;
 export const getLastUserLoginIdMock = sdk.getLastUserLoginId as jest.Mock;

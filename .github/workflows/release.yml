@@ -30,11 +30,15 @@ jobs:
             echo "release=true" >> "$GITHUB_OUTPUT"
           fi
 
-  release:
-    name: Release
+  release-build:
+    name: Release - Build & Version
     needs: gate
     if: needs.gate.outputs.release == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.push.outputs.sha }}
     steps:
       - name: Get token
         id: get_token
@@ -46,7 +50,6 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
-          # persist-credentials: false
           token: ${{ steps.get_token.outputs.token }}
           ref: ${{ github.ref }}
       - run: |
@@ -60,18 +63,91 @@ jobs:
         with:
           cache: 'pnpm'
           node-version-file: package.json
-          registry-url: https://registry.npmjs.org/
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
-      - name: Build
+      - name: Build & Version
         run: npm run version:ci
         env:
           GITHUB_TOKEN: ${{ steps.get_token.outputs.token }}
-      - name: Run pnpm publish
-        run: pnpm -r publish --access=public --no-git-checks
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.CI_NPM_REGISTRY }}
       - name: Push versions, changelog and tags
-        run: git push --atomic origin main $(git tag -l)
+        id: push
+        run: |
+          git push --atomic origin main $(git tag -l)
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
         env:
           GITHUB_TOKEN: ${{ steps.get_token.outputs.token }}
+
+  release-publish:
+    name: Release - Publish to npm
+    needs: release-build
+    if: needs.release-build.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          ref: ${{ needs.release-build.outputs.sha }}
+      - name: Setup pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
+      - name: Setup Node
+        uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with:
+          cache: 'pnpm'
+          node-version-file: package.json
+          registry-url: https://registry.npmjs.org/
+      - name: Use npm with trusted publishing support
+        run: npm install -g npm@^11.5.1 --ignore-scripts
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Build
+        # affected:ci diffs against the tags release-build just pushed, so build everything here
+        run: pnpm nx run-many --target build --parallel 1
+      - name: Publish to npm
+        run: pnpm -r publish --access=public --no-git-checks --provenance
+
+  # Next release runs on every push to main, after the stable release when there is one
+  release-next-publish:
+    name: Release Next - Publish to npm
+    needs: release-publish
+    if: ${{ !cancelled() && (needs.release-publish.result == 'success' || needs.release-publish.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          ref: ${{ github.sha }}
+      - name: Setup pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
+      - name: Setup Node
+        uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with:
+          cache: 'pnpm'
+          node-version-file: package.json
+          registry-url: https://registry.npmjs.org/
+      - name: Use npm with trusted publishing support
+        run: npm install -g npm@^11.5.1 --ignore-scripts
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+        env:
+          CI: true
+      - name: Set Next Version
+        run: |
+          SHORT_SHA=$(echo ${{ github.sha }} | cut -c1-8)
+          CURRENT_DATE=$(date +'%Y%m%d')
+          echo "NEXT_VERSION=0.0.0-next-${SHORT_SHA}-${CURRENT_DATE}" >> $GITHUB_ENV
+      - name: Build
+        run: pnpm run build:ci
+      - name: Bump version
+        run: pnpm print-affected:ci | xargs -I {} pnpm --filter={} exec npm version "${NEXT_VERSION}" --git-tag-version=false
+      - name: Publish to npm
+        run: pnpm -r publish --access=public --no-git-checks --tag=next --provenance
+        env:
+          CI: true

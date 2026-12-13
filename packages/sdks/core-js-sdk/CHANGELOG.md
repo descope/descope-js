@@ -2,6 +2,19 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [2.81.0](https://github.com/descope/descope-js/compare/core-js-sdk-2.80.0...core-js-sdk-2.81.0) (2026-12-10)
+
+
+### Features
+
+* add wallet APIs and handle wallet flow steps ([#1582](https://github.com/descope/descope-js/issues/1582)) ([c05a8cf](https://github.com/descope/descope-js/commit/c05a8cfa23634e1a705737b1cf5040771752b555))
+* **core-js-sdk:** add resource option to access key exchange RELEASE ([#1598](https://github.com/descope/descope-js/issues/1598)) ([9ddd8b3](https://github.com/descope/descope-js/commit/9ddd8b3f5efdb66a13589931f734c413acecb310))
+
+
+### Bug Fixes
+
+* **core-js-sdk:** redact authorization headers, cookies and tokens in fe ([#1570](https://github.com/descope/descope-js/issues/1570)) ([6874f5e](https://github.com/descope/descope-js/commit/6874f5e27c62a660f2f5c5f25670ce9cbfbd9f9d))
+
 ## [2.79.0](https://github.com/descope/descope-js/compare/core-js-sdk-2.78.0...core-js-sdk-2.79.0) (2026-11-26)
 
 
