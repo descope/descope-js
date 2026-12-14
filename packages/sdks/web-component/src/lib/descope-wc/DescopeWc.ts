@@ -2727,18 +2727,12 @@ class DescopeWc extends BaseDescopeWc {
   // Determine if we should use postMessage fallback (popup-origin attribute exists)
   protected shouldUsePopupPostMessage(): boolean {
     if (!this.popupOrigin) return false;
-    let origin: string;
     try {
-      origin = new URL(this.popupOrigin).origin;
+      // validate origin format
+      // eslint-disable-next-line no-new
+      new URL(this.popupOrigin);
     } catch {
       return false; // malformed origin -> ignore
-    }
-    if (origin !== window.location.origin) {
-      this.loggerWrapper.warn(
-        'Cross-origin popup-origin is not supported; host the popup redirect page on this origin',
-        this.popupOrigin,
-      );
-      return false;
     }
     return true;
   }
@@ -2752,14 +2746,14 @@ class DescopeWc extends BaseDescopeWc {
       : undefined;
     if (requestsPostMessage && !targetOrigin) {
       this.loggerWrapper.warn(
-        'Cross-origin popup postMessage is not supported; host the popup redirect page on the opener origin',
+        'Popup opener origin is not approved for this project, add it to the approved domains to send the OAuth result to it',
         openerOrigin,
       );
     }
 
     const message = { data: { code, exchangeError }, action: 'code' };
 
-    // postMessage fallback only targets a same-origin opener.
+    // PostMessage fallback path (for cross-origin popups)
     if (targetOrigin) {
       this.loggerWrapper.debug(
         'Using postMessage fallback to notify opener in origin',
@@ -2772,7 +2766,7 @@ class DescopeWc extends BaseDescopeWc {
           'Failed to send postMessage fallback (likely COOP isolation)',
           (err as any)?.message,
         );
-        // If blocked by COOP, log and leave the fallback channel untouched.
+        // If blocked by COOP, we cannot communicate cross-origin; log & abort silently
       }
     } else {
       // BroadcastChannel path (original behavior)
