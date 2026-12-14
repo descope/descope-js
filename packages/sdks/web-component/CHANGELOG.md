@@ -2,6 +2,13 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [4.11.0](https://github.com/descope/descope-js/compare/web-component-4.10.4...web-component-4.11.0) (2026-12-14)
+
+
+### Features
+
+* **web-component:** stop client scripts on disconnect, add Amplitude e2e RELEASE ([#1595](https://github.com/descope/descope-js/issues/1595)) ([da82ec1](https://github.com/descope/descope-js/commit/da82ec1614f1876997f9ff1b4ae8285708acc3ad)), closes [descope/etc#21229](https://github.com/descope/etc/issues/21229)
+
 ## [4.10.4](https://github.com/descope/descope-js/compare/web-component-4.10.3...web-component-4.10.4) (2026-12-14)
 
 ### Dependency Updates
