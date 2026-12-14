@@ -2,6 +2,25 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [4.10.3](https://github.com/descope/descope-js/compare/web-component-4.10.2...web-component-4.10.3) (2026-12-14)
+
+
+### Bug Fixes
+
+* **web-component:** restore attested cross-origin OAuth popup handoff RELEASE ([#1606](https://github.com/descope/descope-js/issues/1606)) ([08ecbcc](https://github.com/descope/descope-js/commit/08ecbccccf46174cec771aa708f8315c32fa67e8)), closes [#1571](https://github.com/descope/descope-js/issues/1571) [#1502](https://github.com/descope/descope-js/issues/1502) [#1502](https://github.com/descope/descope-js/issues/1502) [#1571](https://github.com/descope/descope-js/issues/1571) [#1571](https://github.com/descope/descope-js/issues/1571) [#1571](https://github.com/descope/descope-js/issues/1571) [#1502](https://github.com/descope/descope-js/issues/1502) [descope/auth-hosting#3319](https://github.com/descope/auth-hosting/issues/3319)
+
+## [4.10.2](https://github.com/descope/descope-js/compare/web-component-4.10.1...web-component-4.10.2) (2026-12-13)
+
+
+### Bug Fixes
+
+* **web-component:** bump @descope/flow-scripts to 1.0.33 RELEASE ([#1604](https://github.com/descope/descope-js/issues/1604)) ([d262272](https://github.com/descope/descope-js/commit/d262272943d2f481b266446dd5ade03baba19963))
+
+## [4.10.1](https://github.com/descope/descope-js/compare/web-component-4.10.0...web-component-4.10.1) (2026-12-13)
+
+### Dependency Updates
+
+* `sdk-mixins` updated to version `0.30.3`
 ## [4.10.0](https://github.com/descope/descope-js/compare/web-component-4.9.2...web-component-4.10.0) (2026-12-10)
 
 ### Dependency Updates

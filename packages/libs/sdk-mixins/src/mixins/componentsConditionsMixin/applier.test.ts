@@ -22,6 +22,17 @@ describe('componentsConditions applier', () => {
     expect(email.hasAttribute('hidden')).toBe(false);
   });
 
+  it('hides a custom component that has only an id', () => {
+    const r = root('<div id="myContainer"></div><div id="other"></div>');
+    applyComponentsState(r, { myContainer: 'hide' });
+
+    expect(r.querySelector('#myContainer')!.hasAttribute('hidden')).toBe(true);
+    expect(r.querySelector('#other')!.hasAttribute('hidden')).toBe(false);
+
+    clearComponentsState(r, { myContainer: 'hide' });
+    expect(r.querySelector('#myContainer')!.hasAttribute('hidden')).toBe(false);
+  });
+
   it('disables and sets read-only by data-id', () => {
     const r = root('<input data-id="a" /><input data-id="b" />');
     applyComponentsState(r, { a: 'disable', b: 'read-only' });

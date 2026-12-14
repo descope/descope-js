@@ -2,6 +2,13 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [0.30.3](https://github.com/descope/descope-js/compare/sdk-mixins-0.30.2...sdk-mixins-0.30.3) (2026-12-13)
+
+
+### Bug Fixes
+
+* **sdk-mixins:** apply widget screen conditions to components by id RELEASE ([#1603](https://github.com/descope/descope-js/issues/1603)) ([d324d89](https://github.com/descope/descope-js/commit/d324d8946743d1e0b0146373835eb42e32f7828c)), closes [descope/etc#21691](https://github.com/descope/etc/issues/21691)
+
 ## [0.30.2](https://github.com/descope/descope-js/compare/sdk-mixins-0.30.1...sdk-mixins-0.30.2) (2026-12-10)
 
 ### Dependency Updates
