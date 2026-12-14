@@ -62,8 +62,41 @@ describe('web-component footer', () => {
     expect(loader).not.toHaveBeenCalled();
     // the footer injects its own style: an empty footer takes no space even when shown
     expect(global.CSSStyleSheet.prototype.replaceSync).toHaveBeenCalledWith(
-      expect.stringMatching(/#footer\[hidden\],\s*#footer:empty/),
+      expect.stringMatching(
+        /#root > #footer\[hidden\],\s*#root > #footer:empty/,
+      ),
     );
+  });
+
+  it('does not match a customer element with id="footer" inside the content', async () => {
+    startMock.mockReturnValueOnce(generateSdkResponse());
+    fixtures.pageContent = '<span>It works!</span><div id="footer">mine</div>';
+
+    renderWc();
+
+    await waitFor(() => screen.getByShadowText('mine'), {
+      timeout: WAIT_TIMEOUT,
+    });
+
+    const sr = getWc().shadowRoot;
+    const customer = sr.querySelector('#content-root #footer');
+    const sdkFooter = sr.querySelector('#root > #footer');
+    expect(customer).toBeInTheDocument();
+    expect(sdkFooter).toBeInTheDocument();
+    expect(sdkFooter).not.toBe(customer);
+    expect(customer.matches('#root > #footer')).toBe(false);
+    expect(sdkFooter.matches('#root > #footer')).toBe(true);
+    expect(customer).not.toHaveAttribute('hidden');
+    expect(getComputedStyle(customer).display).not.toBe('none');
+
+    const css = global.CSSStyleSheet.prototype.replaceSync.mock.calls
+      .map(([c]) => c)
+      .find((c) => c.includes('#root > #footer'));
+    expect(css).toMatch(/#root > #footer\s*\{/);
+    expect(css).toMatch(/#root > #footer\[hidden\]/);
+    expect(css).toMatch(/#root > #footer:empty/);
+    // no bare #footer selector: every one follows the `#root > ` combinator
+    expect(css).not.toMatch(/(?<!> )#footer/);
   });
 
   it('renders the claim banner and shows the footer when config.claimBanner is true', async () => {

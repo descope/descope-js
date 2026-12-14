@@ -17,14 +17,16 @@ export interface FooterHost {
 
 // the footer is a style-less host: no box of its own, so an empty footer
 // never changes the flow layout, even when it is not hidden. Spacing and
-// visuals belong to the component rendered inside it
+// visuals belong to the component rendered inside it.
+// Scoped to a direct child of #root (the SDK's own node, a sibling of
+// #content-root) so a customer element with id="footer" is never matched
 const FOOTER_STYLE = `
-    #${FOOTER_ID} {
+    #root > #${FOOTER_ID} {
       all: initial;
       display: block;
     }
 
-    #${FOOTER_ID}[hidden], #${FOOTER_ID}:empty {
+    #root > #${FOOTER_ID}[hidden], #root > #${FOOTER_ID}:empty {
       display: none !important;
     }
     `;
