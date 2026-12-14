@@ -125,9 +125,9 @@ Content-Security-Policy:
 
 If the SRI hash is not available in the configuration (older projects), the component will load normally without integrity checks. No breaking changes required.
 
-### OAuth popup redirect pages
+### Cross-origin OAuth popups
 
-The popup's redirect page must be on the same origin as the opener to send the OAuth result by `postMessage`. Neither a `popup_opener_origin` URL parameter nor `window.name` can attest an unrelated opener origin. If your popup callback is hosted on another origin, use a same-origin redirect page or a server-verified exchange instead.
+When the OAuth popup's redirect page is on a different origin than the page that opens it (see `popup-origin`), the popup sends the OAuth result only to the opener origin Descope attests for that popup. Descope attests the origin of the page that opened the popup when it is one of the project's approved domains, or when the project has no approved domains. Otherwise the popup answers only over a same-origin `BroadcastChannel`, so list the main application's domain in the project's approved domains.
 
 ## Optional Attributes
 
@@ -146,7 +146,7 @@ The popup's redirect page must be on the same origin as the opener to send the O
 | keep-last-authenticated-user-after-logout | **"true"** - Do not clear the last authenticated user details from the browser storage after logout</br>**"false"** - Clear the last authenticated user details from the browser storage after logout                                      | **"false"**   |
 | style-id                                  | **"String"** - Set a specific style to load rather then the default style                                                                                                                                                                  | **""**        |
 | nonce                                     | **"String"** - Set a CSP nonce that will be used for style and script tags. Works with SRI for enhanced security                                                                                                                           | **""**        |
-| popup-origin                              | **"String"** - Enables the popup `postMessage` fallback for an OAuth popup callback hosted on the opener's origin; cross-origin callbacks cannot send results this way                                                                     | **""**        |
+| popup-origin                              | **"String"** - Sets the expected origin for OAuth popup communication when redirect URL is on different origin than the main application. Required for cross-origin OAuth popup flows                                                      | **""**        |
 | dismiss-screen-error-on-input             | **"true"** - Clear screen error message on user input </br> **"false"** - Do not clear screen error message on user input                                                                                                                  | **"false"**   |
 | outbound-app-id                           | **"String"** - Outbound application ID to use for connecting to external services                                                                                                                                                          | **""**        |
 | outbound-app-scopes                       | **"String[]"** - JSON array of scopes to request from the outbound application (e.g., '["email", "profile"]')                                                                                                                              | **null**      |
