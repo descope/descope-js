@@ -111,7 +111,12 @@ test.describe('inbound apps section', () => {
       .poll(
         async () =>
           (await getConsentsGridData(page))?.map(
-            ({ appId, status, scopes }) => ({ appId, status, scopes }),
+            ({ appId, status, scopes, grantedDate }) => ({
+              appId,
+              status,
+              scopes,
+              grantedDate,
+            }),
           ),
       )
       .toEqual(
@@ -120,6 +125,7 @@ test.describe('inbound apps section', () => {
             appId: activeConsent.appId,
             status: 'active',
             scopes: ['Read your calendar', 'no-description-scope'],
+            grantedDate: activeConsent.createdTime * 1000,
           },
           expect.objectContaining({
             appId: expiredConsent.appId,
@@ -155,9 +161,7 @@ test.describe('inbound apps section', () => {
 
     await openWidget(page);
 
-    await expect(
-      page.getByText('Failed to load connected applications'),
-    ).toBeVisible();
+    await expect(page.getByText('Failed to load connected apps')).toBeVisible();
   });
 
   test('notifies when the consents list is truncated', async ({ page }) => {
@@ -219,5 +223,28 @@ test.describe('inbound apps section', () => {
           (await getConsentsGridData(page))?.map(({ appId }) => appId),
       )
       .not.toContain(activeConsent.appId);
+
+    await expect(
+      page.getByText(`Access for ${activeConsent.appName} was revoked`),
+    ).toBeVisible();
+  });
+
+  test('shows no revoke notification when the app is still listed after the flow', async ({
+    page,
+  }) => {
+    await openWidget(page);
+
+    await clickRevoke(page, activeConsent.appId);
+
+    const refetch = page.waitForResponse(searchConsentsPath);
+    await page
+      .locator(revokeModal)
+      .locator('button', { hasText: 'Finish Flow' })
+      .click();
+    await refetch;
+
+    await expect(
+      page.getByText(`Access for ${activeConsent.appName} was revoked`),
+    ).toHaveCount(0);
   });
 });

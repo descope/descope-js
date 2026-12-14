@@ -6,9 +6,9 @@ type Data = {
   appLogo?: string;
   status?: string;
   scopes?: string[];
-  grantedDate?: string;
-  updatedDate?: string;
-  expiryDate?: string;
+  grantedDate?: number;
+  updatedDate?: number;
+  expiryDate?: number;
 }[];
 
 type Detail = { id: string; action: string };

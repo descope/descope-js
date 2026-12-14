@@ -26,6 +26,9 @@ export const stateManagementMixin = createSingletonMixin(
           clearNotifications: (state) => {
             state.notifications = [];
           },
+          addSuccessNotification: (state, { payload }: { payload: string }) => {
+            state.notifications.push({ type: 'success', msg: payload });
+          },
           setCurrentTenantId: (
             state,
             { payload }: { payload: string | null },

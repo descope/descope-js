@@ -4,9 +4,8 @@ import {
   createSingletonMixin,
   withMemCache,
 } from '@descope/sdk-helpers';
-import { localeMixin, loggerMixin } from '@descope/sdk-mixins';
-import { getConsentsList } from '../../../state/selectors';
-import { State } from '../../../state/types';
+import { loggerMixin } from '@descope/sdk-mixins';
+import { getConsentsList, getRawConsentsList } from '../../../state/selectors';
 import { flowRunnerMixin, FlowRunner } from '../../flowRunnerMixin';
 import { stateManagementMixin } from '../../stateManagementMixin';
 import { initWidgetRootMixin } from './initWidgetRootMixin';
@@ -16,7 +15,6 @@ const DEFAULT_REVOKE_FLOW_ID = 'inbound-apps-revoke-consent';
 export const initInboundAppsMixin = createSingletonMixin(
   <T extends CustomElementConstructor>(superclass: T) =>
     class InboundAppsMixinClass extends compose(
-      localeMixin,
       stateManagementMixin,
       loggerMixin,
       initWidgetRootMixin,
@@ -26,8 +24,23 @@ export const initInboundAppsMixin = createSingletonMixin(
 
       #revokeRunner: FlowRunner | undefined;
 
-      #getLocalizedConsentsList = (state: State) =>
-        getConsentsList(state, this.locale || undefined);
+      #revokedApp: { id: string; name: string } | undefined;
+
+      async #refreshAfterRevoke() {
+        await this.actions.searchConsents();
+        const revokedApp = this.#revokedApp;
+        if (
+          revokedApp &&
+          !getRawConsentsList(this.state).some(
+            ({ appId }) => appId === revokedApp.id,
+          )
+        ) {
+          this.#revokedApp = undefined;
+          this.actions.addSuccessNotification(
+            `Access for ${revokedApp.name} was revoked`,
+          );
+        }
+      }
 
       updateConsentsList = withMemCache((data) => {
         this.consentsList.data = data;
@@ -43,23 +56,24 @@ export const initInboundAppsMixin = createSingletonMixin(
 
         if (this.consentsList.isExists) {
           await this.actions.searchConsents();
-          this.updateConsentsList(this.#getLocalizedConsentsList(this.state));
+          this.updateConsentsList(getConsentsList(this.state));
 
           this.#revokeRunner = this.createFlowRunner({
             dataId: 'inbound-apps-revoke-consent',
             flowId: this.consentsList.revokeFlowId || DEFAULT_REVOKE_FLOW_ID,
             presetContent: false,
-            onSuccess: () => this.actions.searchConsents(),
+            onSuccess: () => this.#refreshAfterRevoke(),
           });
 
-          this.consentsList.onRevokeClick(
-            ({ id }) => this.#revokeRunner?.open({ thirdPartyAppId: id }),
-          );
+          this.consentsList.onRevokeClick(({ id }) => {
+            const row = getConsentsList(this.state).find(
+              ({ appId }) => appId === id,
+            );
+            this.#revokedApp = { id, name: row?.appName || id };
+            this.#revokeRunner?.open({ thirdPartyAppId: id });
+          });
 
-          this.subscribe(
-            this.updateConsentsList.bind(this),
-            this.#getLocalizedConsentsList,
-          );
+          this.subscribe(this.updateConsentsList.bind(this), getConsentsList);
         }
       }
     },

@@ -34,11 +34,6 @@ const stateOf = (consents: any[]) =>
 
 const state = stateOf(mockConsents.consents);
 
-const formatDate = (epochSeconds: number, locale?: string) =>
-  new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(
-    new Date(epochSeconds * 1000),
-  );
-
 describe('user profile inbound apps', () => {
   beforeEach(() => {
     mockHttpClient.post.mockResolvedValue({
@@ -129,18 +124,14 @@ describe('user profile inbound apps', () => {
         ({ appId }) => appId === blockedConsent.appId,
       );
 
-      expect(blockedRow.expiryDate).toEqual('');
+      expect(blockedRow.expiryDate).toBeUndefined();
     });
 
-    it('formats the granted and updated dates', () => {
+    it('passes the granted and updated dates as epoch milliseconds', () => {
       const [activeRow] = getConsentsList(state);
 
-      expect(activeRow.grantedDate).toEqual(
-        formatDate(activeConsent.createdTime),
-      );
-      expect(activeRow.updatedDate).toEqual(
-        formatDate(activeConsent.modifiedTime),
-      );
+      expect(activeRow.grantedDate).toEqual(activeConsent.createdTime * 1000);
+      expect(activeRow.updatedDate).toEqual(activeConsent.modifiedTime * 1000);
     });
   });
 
@@ -164,13 +155,9 @@ describe('user profile inbound apps', () => {
     });
 
     it('uses the earliest granted, latest updated and latest expiry', () => {
-      expect(merged.grantedDate).toEqual(
-        formatDate(dcrOlderActive.createdTime),
-      );
-      expect(merged.updatedDate).toEqual(
-        formatDate(dcrNewerBlocked.modifiedTime),
-      );
-      expect(merged.expiryDate).toEqual(formatDate(dcrNewerBlocked.ExpireTime));
+      expect(merged.grantedDate).toEqual(dcrOlderActive.createdTime * 1000);
+      expect(merged.updatedDate).toEqual(dcrNewerBlocked.modifiedTime * 1000);
+      expect(merged.expiryDate).toEqual(dcrNewerBlocked.ExpireTime * 1000);
     });
 
     it('has no expiry when any member never expires', () => {
@@ -181,7 +168,7 @@ describe('user profile inbound apps', () => {
         ]),
       );
 
-      expect(row.expiryDate).toEqual('');
+      expect(row.expiryDate).toBeUndefined();
     });
 
     it('is active when any member is active', () => {
@@ -228,14 +215,6 @@ describe('user profile inbound apps', () => {
         activeConsent.appId,
         activeConsent.appId,
       ]);
-    });
-
-    it('formats dates with the given locale', () => {
-      const [row] = getConsentsList(stateOf([activeConsent]), 'de-DE');
-
-      expect(row.grantedDate).toEqual(
-        formatDate(activeConsent.createdTime, 'de-DE'),
-      );
     });
 
     it('lists member apps with an app id suffix for DCR groups only', () => {

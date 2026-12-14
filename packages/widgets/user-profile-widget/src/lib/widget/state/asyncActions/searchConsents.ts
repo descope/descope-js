@@ -23,7 +23,7 @@ const reducer = buildAsyncReducer(action)(
   },
   withRequestStatus((state: State) => state.consentsList),
   withNotifications({
-    getErrorMsg: () => 'Failed to load connected applications',
+    getErrorMsg: () => 'Failed to load connected apps',
     getSuccessMsg: (action) =>
       (action?.payload?.total ?? 0) > (action?.payload?.consents?.length ?? 0)
         ? `Showing the first ${CONSENTS_SEARCH_LIMIT} connected applications`
