@@ -106,6 +106,8 @@ jobs:
       - name: Build
         # affected:ci diffs against the tags release-build just pushed, so build everything here
         run: pnpm nx run-many --target build --parallel 1
+      - name: Verify build output
+        run: pnpm -r exec node "$GITHUB_WORKSPACE/tools/scripts/verifyPublishable.mjs"
       - name: Publish to npm
         run: pnpm -r publish --access=public --no-git-checks --provenance
 
@@ -143,11 +145,38 @@ jobs:
           SHORT_SHA=$(echo ${{ github.sha }} | cut -c1-8)
           CURRENT_DATE=$(date +'%Y%m%d')
           echo "NEXT_VERSION=0.0.0-next-${SHORT_SHA}-${CURRENT_DATE}" >> $GITHUB_ENV
+      # Resolve the base tag once: release-build pushes new tags while this job runs,
+      # and build, bump and publish must all see the same affected set.
+      - name: Resolve affected projects
+        run: |
+          BASE=$(sh ./tools/scripts/latestTag.sh)
+          PROJECTS=$(pnpm -s nx show projects --affected --base="$BASE" --json \
+            | node -e "console.log(JSON.parse(require('fs').readFileSync(0, 'utf8')).join(' '))")
+          echo "Base: $BASE"
+          echo "Affected: ${PROJECTS:-<none>}"
+          echo "NX_AFFECTED_BASE=$BASE" >> "$GITHUB_ENV"
+          echo "AFFECTED_PROJECTS=$PROJECTS" >> "$GITHUB_ENV"
       - name: Build
-        run: pnpm run build:ci
+        if: env.AFFECTED_PROJECTS != ''
+        run: pnpm nx affected --base="$NX_AFFECTED_BASE" --target build --parallel 1
       - name: Bump version
-        run: pnpm print-affected:ci | xargs -I {} pnpm --filter={} exec npm version "${NEXT_VERSION}" --git-tag-version=false
+        if: env.AFFECTED_PROJECTS != ''
+        run: |
+          for p in $AFFECTED_PROJECTS; do
+            pnpm --filter="$p" exec npm version "${NEXT_VERSION}" --git-tag-version=false
+          done
+      # Publish only the projects bumped above. A plain `pnpm -r publish` also publishes any
+      # workspace version missing from npm, e.g. the stable versions on a release commit,
+      # unbuilt and under the next tag (web-component 4.10.1 / 4.10.3 went out without dist).
+      - name: Verify build output
+        if: env.AFFECTED_PROJECTS != ''
+        run: |
+          pnpm -r $(printf -- '--filter=%s ' $AFFECTED_PROJECTS) \
+            exec node "$GITHUB_WORKSPACE/tools/scripts/verifyPublishable.mjs"
       - name: Publish to npm
-        run: pnpm -r publish --access=public --no-git-checks --tag=next --provenance
+        if: env.AFFECTED_PROJECTS != ''
+        run: |
+          pnpm -r $(printf -- '--filter=%s ' $AFFECTED_PROJECTS) \
+            publish --access=public --no-git-checks --tag=next --provenance
         env:
           CI: true
