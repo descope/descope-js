@@ -2,6 +2,13 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [1.0.7](https://github.com/descope/descope-js/compare/nextjs-sdk-1.0.6...nextjs-sdk-1.0.7) (2026-12-14)
+
+
+### Bug Fixes
+
+* **ci:** stop Release Next from publishing unbuilt stable versions RELEASE ([#1608](https://github.com/descope/descope-js/issues/1608)) ([a098a04](https://github.com/descope/descope-js/commit/a098a0485590bc8a802c1165019cc050f8b9d793)), closes [#1606](https://github.com/descope/descope-js/issues/1606) [#1606](https://github.com/descope/descope-js/issues/1606) [#1606](https://github.com/descope/descope-js/issues/1606)
+
 ## [1.0.6](https://github.com/descope/descope-js/compare/nextjs-sdk-1.0.5...nextjs-sdk-1.0.6) (2026-12-14)
 
 ### Dependency Updates
