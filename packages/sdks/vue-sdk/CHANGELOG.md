@@ -2,6 +2,18 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [3.4.0](https://github.com/descope/descope-js/compare/vue-sdk-3.3.11...vue-sdk-3.4.0) (2026-12-14)
+
+### Dependency Updates
+
+* `user-management-widget` updated to version `0.22.8`
+* `user-profile-widget` updated to version `0.21.19`
+* `web-component` updated to version `4.11.0`
+
+### Features
+
+* **web-component:** stop client scripts on disconnect, add Amplitude e2e RELEASE ([#1595](https://github.com/descope/descope-js/issues/1595)) ([da82ec1](https://github.com/descope/descope-js/commit/da82ec1614f1876997f9ff1b4ae8285708acc3ad)), closes [descope/etc#21229](https://github.com/descope/etc/issues/21229)
+
 ## [3.3.11](https://github.com/descope/descope-js/compare/vue-sdk-3.3.10...vue-sdk-3.3.11) (2026-12-14)
 
 ### Dependency Updates
