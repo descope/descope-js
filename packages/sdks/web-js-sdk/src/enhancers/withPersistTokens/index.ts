@@ -106,7 +106,8 @@ export const withPersistTokens =
 
     const sdk = createSdk(
       addHooks(
-        { refreshCookieName, ...config },
+        // storagePrefix and refreshTokenViaCookie tell inner enhancers (auto refresh) where the refresh token is persisted
+        { refreshCookieName, storagePrefix, refreshTokenViaCookie, ...config },
         {
           beforeRequest: beforeRequest(
             storagePrefix,

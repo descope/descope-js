@@ -31,6 +31,38 @@ describe('autoRefresh', () => {
     jest.clearAllMocks();
   });
 
+  it('should refresh with the prefixed persisted token when storagePrefix is set', async () => {
+    const setTimeoutSpy = jest.spyOn(global, 'setTimeout');
+    const sessionExpiration = Math.floor(Date.now() / 1000) + 10 * 60; // 10 minutes from now
+    global.fetch = jest.fn().mockReturnValue(
+      createMockReturnValue({
+        ...authInfo,
+        sessionJwt: undefined,
+        sessionExpiration,
+      }),
+    );
+
+    const sdk = createSdk({
+      projectId: 'pid',
+      autoRefresh: true,
+      persistTokens: true,
+      storagePrefix: 'app.',
+    });
+    const refreshSpy = jest
+      .spyOn(sdk, 'refresh')
+      .mockReturnValue(new Promise(() => {}));
+    await sdk.httpClient.get('1/2/3');
+    await new Promise(process.nextTick);
+
+    // another tab rotated the persisted refresh token
+    localStorage.setItem('app.DSR', 'rotated-by-other-tab');
+    const timeoutFn = setTimeoutSpy.mock.calls.at(-1)[0];
+    timeoutFn();
+
+    expect(refreshSpy).toHaveBeenCalledWith('rotated-by-other-tab');
+    localStorage.clear();
+  });
+
   it('should refresh token after interval when only session expiration was returned', async () => {
     const setTimeoutSpy = jest.spyOn(global, 'setTimeout');
     const clearTimeoutSpy = jest.spyOn(global, 'clearTimeout');
