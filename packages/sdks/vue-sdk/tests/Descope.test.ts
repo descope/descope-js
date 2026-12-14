@@ -71,7 +71,7 @@ describe('Descope.vue', () => {
 
     const element = wrapper.find('descope-wc').element;
     expect(
-      'allowedRedirectOrigins' in element && element.allowedRedirectOrigins
+      'allowedRedirectOrigins' in element && element.allowedRedirectOrigins,
     ).toEqual(allowedRedirectOrigins);
   });
 

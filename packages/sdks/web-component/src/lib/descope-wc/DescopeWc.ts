@@ -395,7 +395,7 @@ class DescopeWc extends BaseDescopeWc {
         }
         const download = this.injectNpmLib(
           '@descope/flow-scripts',
-          '1.0.33', // currently using a fixed version when loading scripts
+          '1.0.34', // currently using a fixed version when loading scripts
           `dist/${script.id}.js`,
         );
         this.#sdkScriptDownloads.set(script.id, download);
@@ -657,6 +657,26 @@ class DescopeWc extends BaseDescopeWc {
       DATA_SOURCE_EVENT,
       this.#eventsCbRefs.dataSource,
     );
+
+    // Tell the SDK script modules that want it. Other modules are left running, because
+    // nothing calls start() again when the element is attached again.
+    try {
+      this.loadSdkScriptsModules().forEach((module) => {
+        try {
+          module.onDisconnect?.();
+        } catch (e) {
+          this.loggerWrapper.error(
+            `Failed to run onDisconnect of ${module.id} script module`,
+            e?.message,
+          );
+        }
+      });
+    } catch (e) {
+      this.loggerWrapper.error(
+        'Failed to run onDisconnect of script modules',
+        e?.message,
+      );
+    }
   }
 
   async getPageContent(htmlFilename: string, htmlLocaleFilename: string) {
