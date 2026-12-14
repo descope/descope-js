@@ -148,6 +148,38 @@ describe('web-component', () => {
       expect(wc.shouldUsePopupPostMessage()).toBe(true);
     });
 
+    it('opener accepts the popup result from a non-canonical popup-origin', async () => {
+      const res = generateSdkResponse({ action: RESPONSE_ACTIONS.redirect });
+      Object.assign(res.data.redirect, {
+        url: 'https://auth.example',
+        isPopup: true,
+      });
+      startMock.mockReturnValue(res);
+      jest
+        .spyOn(helpers, 'openCenteredPopup')
+        .mockReturnValue({ closed: false, name: '', focus: jest.fn() } as any);
+      fixtures.pageContent = '';
+      document.body.innerHTML = `<descope-wc flow-id="otpSignInEmail" project-id="1" popup-origin="https://Auth.Example:443/callback"></descope-wc>`;
+      const wc: any = document.querySelector('descope-wc');
+      await waitFor(
+        () => expect(helpers.openCenteredPopup).toHaveBeenCalled(),
+        { timeout: WAIT_TIMEOUT },
+      );
+      const updateSpy = jest.spyOn(wc.flowState, 'update');
+
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          origin: 'https://auth.example',
+          data: { action: 'code', data: { code: 'c1' } },
+        }),
+      );
+
+      expect(updateSpy).toHaveBeenCalledWith({
+        code: 'c1',
+        exchangeError: undefined,
+      });
+    });
+
     it('notifyOpener uses BroadcastChannel when window.name not set', async () => {
       fixtures.pageContent = '<div>Loaded popup test</div>';
       document.body.innerHTML = `<descope-wc flow-id="otpSignInEmail" project-id="1"></descope-wc>`;

@@ -1202,7 +1202,7 @@ class DescopeWc extends BaseDescopeWc {
             JSON.stringify(event.data),
           );
           const expectedOrigin = usePostMessageFallback
-            ? this.popupOrigin
+            ? new URL(this.popupOrigin).origin
             : window.location.origin;
 
           if (event.origin !== expectedOrigin) {
