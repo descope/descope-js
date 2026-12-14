@@ -129,7 +129,7 @@ If the SRI hash is not available in the configuration (older projects), the comp
 
 When the OAuth popup's redirect page is on a different origin than the page that opens it (see `popup-origin`), the popup sends the OAuth result only to the opener origin Descope attests for that popup. Descope attests the origin of the page that opened the popup when it is one of the project's approved domains, or when the project has no approved domains. Otherwise the popup answers only over a same-origin `BroadcastChannel`, so list the main application's domain in the project's approved domains.
 
-Cross-origin popup handoff requires `@descope/web-component` 4.10.4 or later on the opener page. Versions 4.9.1 through 4.10.2 do not receive the result from a popup on another origin, and 4.10.1 and 4.10.3 were published without build output.
+Cross-origin popup handoff requires `@descope/web-component` 4.10.4 or later on the opener page. Versions 4.9.1 through 4.10.2 do not receive the result from a popup on another origin.
 
 ## Optional Attributes
 
