@@ -433,52 +433,59 @@ describe('web-component', () => {
 
     // Removed deprecated commented redirect tests; active versions added later with cleanup coverage
 
-    it('opener with a cross-origin popup-origin accepts the result only from that origin', async () => {
-      const popupOrigin = 'https://auth.cross-origin.example';
-      const res = generateSdkResponse({ action: RESPONSE_ACTIONS.redirect });
-      Object.assign(res.data.redirect, {
-        url: 'https://idp.example',
-        isPopup: true,
-      });
-      startMock.mockReturnValue(res);
-      const popupObj: any = {
-        closed: false,
-        name: '',
-        location: { href: '' },
-        focus: jest.fn(),
-      };
-      jest.spyOn(helpers, 'openCenteredPopup').mockReturnValue(popupObj);
-      fixtures.pageContent = '';
-      document.body.innerHTML = `<descope-wc flow-id="otpSignInEmail" project-id="1" popup-origin="${popupOrigin}"></descope-wc>`;
-      const wc: any = document.querySelector('descope-wc');
-      await waitFor(
-        () =>
-          expect(popupObj.name).toBe(`descope-wc|${window.location.origin}`),
-        { timeout: WAIT_TIMEOUT },
-      );
-      const updateSpy = jest.spyOn(wc.flowState, 'update');
+    it.each([
+      'https://auth.cross-origin.example',
+      'https://auth.cross-origin.example/',
+      'https://auth.cross-origin.example:443/callback',
+    ])(
+      'opener with a cross-origin popup-origin (%s) accepts the result only from that origin',
+      async (popupOriginAttr) => {
+        const popupOrigin = 'https://auth.cross-origin.example';
+        const res = generateSdkResponse({ action: RESPONSE_ACTIONS.redirect });
+        Object.assign(res.data.redirect, {
+          url: 'https://idp.example',
+          isPopup: true,
+        });
+        startMock.mockReturnValue(res);
+        const popupObj: any = {
+          closed: false,
+          name: '',
+          location: { href: '' },
+          focus: jest.fn(),
+        };
+        jest.spyOn(helpers, 'openCenteredPopup').mockReturnValue(popupObj);
+        fixtures.pageContent = '';
+        document.body.innerHTML = `<descope-wc flow-id="otpSignInEmail" project-id="1" popup-origin="${popupOriginAttr}"></descope-wc>`;
+        const wc: any = document.querySelector('descope-wc');
+        await waitFor(
+          () =>
+            expect(popupObj.name).toBe(`descope-wc|${window.location.origin}`),
+          { timeout: WAIT_TIMEOUT },
+        );
+        const updateSpy = jest.spyOn(wc.flowState, 'update');
 
-      window.dispatchEvent(
-        new MessageEvent('message', {
-          origin: 'https://attacker.example',
-          data: { action: 'code', data: { code: 'forged-code' } },
-        }),
-      );
-      expect(updateSpy).not.toHaveBeenCalledWith(
-        expect.objectContaining({ code: 'forged-code' }),
-      );
+        window.dispatchEvent(
+          new MessageEvent('message', {
+            origin: 'https://attacker.example',
+            data: { action: 'code', data: { code: 'forged-code' } },
+          }),
+        );
+        expect(updateSpy).not.toHaveBeenCalledWith(
+          expect.objectContaining({ code: 'forged-code' }),
+        );
 
-      window.dispatchEvent(
-        new MessageEvent('message', {
-          origin: popupOrigin,
-          data: { action: 'code', data: { code: 'real-code' } },
-        }),
-      );
-      expect(updateSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ code: 'real-code' }),
-      );
-      popupObj.closed = true;
-    });
+        window.dispatchEvent(
+          new MessageEvent('message', {
+            origin: popupOrigin,
+            data: { action: 'code', data: { code: 'real-code' } },
+          }),
+        );
+        expect(updateSpy).toHaveBeenCalledWith(
+          expect.objectContaining({ code: 'real-code' }),
+        );
+        popupObj.closed = true;
+      },
+    );
 
     it('should detect popup close and dispatch event', async () => {
       jest.useFakeTimers();

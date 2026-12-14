@@ -1201,8 +1201,9 @@ class DescopeWc extends BaseDescopeWc {
             'Received popup message',
             JSON.stringify(event.data),
           );
+          // shouldUsePopupPostMessage already checked that popup-origin parses
           const expectedOrigin = usePostMessageFallback
-            ? this.popupOrigin
+            ? new URL(this.popupOrigin).origin
             : window.location.origin;
 
           if (event.origin !== expectedOrigin) {
