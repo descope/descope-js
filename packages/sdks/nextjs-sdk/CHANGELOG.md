@@ -2,6 +2,12 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [1.0.8](https://github.com/descope/descope-js/compare/nextjs-sdk-1.0.7...nextjs-sdk-1.0.8) (2026-12-14)
+
+### Dependency Updates
+
+* `react-sdk` updated to version `3.6.11`
+* `web-component` updated to version `4.10.4`
 ## [1.0.7](https://github.com/descope/descope-js/compare/nextjs-sdk-1.0.6...nextjs-sdk-1.0.7) (2026-12-14)
 
 
