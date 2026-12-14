@@ -2,6 +2,13 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [0.30.4](https://github.com/descope/descope-js/compare/sdk-mixins-0.30.3...sdk-mixins-0.30.4) (2026-12-14)
+
+
+### Bug Fixes
+
+* **web-component:** re-release web-component, sdk-mixins and widgets with build output RELEASE ([#1609](https://github.com/descope/descope-js/issues/1609)) ([7367cb4](https://github.com/descope/descope-js/commit/7367cb4c743affdf2f0d74909a2ed7205c90c362)), closes [#1608](https://github.com/descope/descope-js/issues/1608) [#1608](https://github.com/descope/descope-js/issues/1608) [#1606](https://github.com/descope/descope-js/issues/1606) [#1608](https://github.com/descope/descope-js/issues/1608)
+
 ## [0.30.3](https://github.com/descope/descope-js/compare/sdk-mixins-0.30.2...sdk-mixins-0.30.3) (2026-12-13)
 
 
