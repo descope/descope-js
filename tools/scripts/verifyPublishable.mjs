@@ -6,7 +6,9 @@ import { join } from 'node:path';
 const dir = process.cwd();
 const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
 
-if (pkg.private) process.exit(0);
+// Build output such as dist/cjs/package.json ({"type":"commonjs"}) matches the
+// packages/** workspace glob; pnpm publish skips anything without name/version.
+if (pkg.private || !pkg.name || !pkg.version) process.exit(0);
 
 const entries = [pkg.main, pkg.module, pkg.types, pkg.typings].filter(Boolean);
 const missing = entries.filter((entry) => !existsSync(join(dir, entry)));
