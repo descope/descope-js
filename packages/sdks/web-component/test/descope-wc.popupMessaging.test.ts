@@ -41,8 +41,8 @@ describe('web-component', () => {
     let originalWindowName;
     let originalOpener;
 
-    // The popup opener can also put its own origin claim in the URL.
-    const claimOpenerOrigin = (...origins: string[]) => {
+    // the opener origin Descope attests on the redirect it builds for a flow popup
+    const attestOpenerOrigin = (...origins: string[]) => {
       const params = new URLSearchParams();
       origins.forEach((origin) => params.append('popup_opener_origin', origin));
       window.location.search = `?${params}`;
@@ -138,14 +138,14 @@ describe('web-component', () => {
       expect(wc.shouldUsePopupPostMessage()).toBe(false);
     });
 
-    it('shouldUsePopupPostMessage returns false for a different origin', async () => {
+    it('shouldUsePopupPostMessage returns true for valid different origin', async () => {
       fixtures.pageContent = '<div>Loaded popup test</div>';
       document.body.innerHTML = `<descope-wc flow-id="otpSignInEmail" project-id="1" popup-origin="https://example.com"></descope-wc>`;
       const wc: any = document.querySelector('descope-wc');
       await waitFor(() => screen.getByShadowText('Loaded popup test'), {
         timeout: WAIT_TIMEOUT,
       });
-      expect(wc.shouldUsePopupPostMessage()).toBe(false);
+      expect(wc.shouldUsePopupPostMessage()).toBe(true);
     });
 
     it('notifyOpener uses BroadcastChannel when window.name not set', async () => {
@@ -184,8 +184,7 @@ describe('web-component', () => {
       expect(instance.closed).toBe(true);
     });
 
-    it('notifyOpener does not postMessage to a cross-origin opener even when the URL claims that origin', async () => {
-      claimOpenerOrigin('https://attacker.example');
+    it('notifyOpener does not postMessage to a cross-origin opener that is not allowed', async () => {
       fixtures.pageContent = '<div>Loaded popup test</div>';
       document.body.innerHTML = `<descope-wc flow-id="otpSignInEmail" project-id="1"></descope-wc>`;
       const wc: any = document.querySelector('descope-wc');
@@ -220,7 +219,91 @@ describe('web-component', () => {
       expect(window.opener.postMessage).not.toHaveBeenCalled();
     });
 
+    it('notifyOpener does not postMessage when Descope attested a different opener origin', async () => {
+      attestOpenerOrigin('https://app.example');
+      fixtures.pageContent = '<div>Loaded popup test</div>';
+      document.body.innerHTML = `<descope-wc flow-id="otpSignInEmail" project-id="1"></descope-wc>`;
+      const wc: any = document.querySelector('descope-wc');
+      await waitFor(() => screen.getByShadowText('Loaded popup test'), {
+        timeout: WAIT_TIMEOUT,
+      });
+
+      window.name = 'descope-wc|https://attacker.example';
+
+      wc.flowState.update({
+        executionId: 'exec-mismatch',
+        isPopup: true,
+        code: 'secret-code',
+        exchangeError: undefined,
+      });
+      await waitFor(
+        () =>
+          expect(global.BroadcastChannel).toHaveBeenCalledWith('exec-mismatch'),
+        {
+          timeout: 2000,
+        },
+      );
+      expect(window.opener.postMessage).not.toHaveBeenCalled();
+    });
+
+    it('notifyOpener does not postMessage when the attested opener origin is empty', async () => {
+      attestOpenerOrigin('');
+      fixtures.pageContent = '<div>Loaded popup test</div>';
+      document.body.innerHTML = `<descope-wc flow-id="otpSignInEmail" project-id="1"></descope-wc>`;
+      const wc: any = document.querySelector('descope-wc');
+      await waitFor(() => screen.getByShadowText('Loaded popup test'), {
+        timeout: WAIT_TIMEOUT,
+      });
+
+      window.name = 'descope-wc|https://attacker.example';
+
+      wc.flowState.update({
+        executionId: 'exec-empty',
+        isPopup: true,
+        code: 'secret-code',
+        exchangeError: undefined,
+      });
+      await waitFor(
+        () =>
+          expect(global.BroadcastChannel).toHaveBeenCalledWith('exec-empty'),
+        {
+          timeout: 2000,
+        },
+      );
+      expect(window.opener.postMessage).not.toHaveBeenCalled();
+    });
+
+    it('notifyOpener does not postMessage when the URL carries more than one attested origin', async () => {
+      attestOpenerOrigin('https://app.example', 'https://attacker.example');
+      fixtures.pageContent = '<div>Loaded popup test</div>';
+      document.body.innerHTML = `<descope-wc flow-id="otpSignInEmail" project-id="1"></descope-wc>`;
+      const wc: any = document.querySelector('descope-wc');
+      await waitFor(() => screen.getByShadowText('Loaded popup test'), {
+        timeout: WAIT_TIMEOUT,
+      });
+
+      window.name = 'descope-wc|https://attacker.example';
+
+      wc.flowState.update({
+        executionId: 'exec-duplicate',
+        isPopup: true,
+        code: 'secret-code',
+        exchangeError: undefined,
+      });
+      await waitFor(
+        () =>
+          expect(global.BroadcastChannel).toHaveBeenCalledWith(
+            'exec-duplicate',
+          ),
+        {
+          timeout: 2000,
+        },
+      );
+      expect(window.opener.postMessage).not.toHaveBeenCalled();
+    });
+
     it('notifyOpener does not postMessage when window.name carries a wildcard origin', async () => {
+      attestOpenerOrigin('https://app.example');
       fixtures.pageContent = '<div>Loaded popup test</div>';
       document.body.innerHTML = `<descope-wc flow-id="otpSignInEmail" project-id="1"></descope-wc>`;
       const wc: any = document.querySelector('descope-wc');
@@ -280,7 +363,9 @@ describe('web-component', () => {
       );
     });
 
-    it('notifyOpener handles same-origin postMessage errors gracefully', async () => {
+    it('notifyOpener uses postMessage fallback to the cross-origin opener Descope attested', async () => {
+      const crossOrigin = 'https://cross-origin.example';
+      attestOpenerOrigin(crossOrigin);
       fixtures.pageContent = '<div>Loaded popup test</div>';
       document.body.innerHTML = `<descope-wc flow-id="otpSignInEmail" project-id="1"></descope-wc>`;
       const wc: any = document.querySelector('descope-wc');
@@ -288,7 +373,45 @@ describe('web-component', () => {
         timeout: WAIT_TIMEOUT,
       });
 
-      window.name = `descope-wc|${window.location.origin}`;
+      // Set window.name pattern to trigger postMessage fallback
+      window.name = `descope-wc|${crossOrigin}`;
+
+      wc.flowState.update({
+        executionId: 'exec-2',
+        isPopup: true,
+        code: undefined,
+        exchangeError: 'errX',
+      });
+      wc.flowState.update({
+        executionId: 'exec-2',
+        isPopup: true,
+        code: 'codeXYZ',
+        exchangeError: 'errX',
+      });
+      await waitFor(
+        () => expect(window.opener.postMessage).toHaveBeenCalled(),
+        {
+          timeout: 2000,
+        },
+      );
+      expect(window.opener.postMessage).toHaveBeenCalledWith(
+        { action: 'code', data: { code: 'codeXYZ', exchangeError: 'errX' } },
+        crossOrigin,
+      );
+      expect(global.BroadcastChannel).not.toHaveBeenCalledWith('exec-2');
+    });
+
+    it('notifyOpener handles postMessage errors gracefully', async () => {
+      const crossOrigin = 'https://other.example';
+      attestOpenerOrigin(crossOrigin);
+      fixtures.pageContent = '<div>Loaded popup test</div>';
+      document.body.innerHTML = `<descope-wc flow-id="otpSignInEmail" project-id="1"></descope-wc>`;
+      const wc: any = document.querySelector('descope-wc');
+      await waitFor(() => screen.getByShadowText('Loaded popup test'), {
+        timeout: WAIT_TIMEOUT,
+      });
+
+      window.name = `descope-wc|${crossOrigin}`;
       (window.opener.postMessage as jest.Mock).mockImplementation(() => {
         throw new Error('COOP blocked');
       });
@@ -309,6 +432,53 @@ describe('web-component', () => {
     });
 
     // Removed deprecated commented redirect tests; active versions added later with cleanup coverage
+
+    it('opener with a cross-origin popup-origin accepts the result only from that origin', async () => {
+      const popupOrigin = 'https://auth.cross-origin.example';
+      const res = generateSdkResponse({ action: RESPONSE_ACTIONS.redirect });
+      Object.assign(res.data.redirect, {
+        url: 'https://idp.example',
+        isPopup: true,
+      });
+      startMock.mockReturnValue(res);
+      const popupObj: any = {
+        closed: false,
+        name: '',
+        location: { href: '' },
+        focus: jest.fn(),
+      };
+      jest.spyOn(helpers, 'openCenteredPopup').mockReturnValue(popupObj);
+      fixtures.pageContent = '';
+      document.body.innerHTML = `<descope-wc flow-id="otpSignInEmail" project-id="1" popup-origin="${popupOrigin}"></descope-wc>`;
+      const wc: any = document.querySelector('descope-wc');
+      await waitFor(
+        () =>
+          expect(popupObj.name).toBe(`descope-wc|${window.location.origin}`),
+        { timeout: WAIT_TIMEOUT },
+      );
+      const updateSpy = jest.spyOn(wc.flowState, 'update');
+
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          origin: 'https://attacker.example',
+          data: { action: 'code', data: { code: 'forged-code' } },
+        }),
+      );
+      expect(updateSpy).not.toHaveBeenCalledWith(
+        expect.objectContaining({ code: 'forged-code' }),
+      );
+
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          origin: popupOrigin,
+          data: { action: 'code', data: { code: 'real-code' } },
+        }),
+      );
+      expect(updateSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ code: 'real-code' }),
+      );
+      popupObj.closed = true;
+    });
 
     it('should detect popup close and dispatch event', async () => {
       jest.useFakeTimers();
