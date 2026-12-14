@@ -516,17 +516,10 @@ export interface ProjectConfiguration {
   flows: {
     [key: string]: FlowConfig; // dynamic key names for flows
   };
-  // optional Component UI elements rendered below the flow (e.g. a project
-  // notice), outside the screen content
-  footer?: {
-    components?: FooterComponentConfig[];
-  };
+  // true when the project shows the claim banner below the flow, outside the
+  // screen content; the SDK decides what to render
+  claimBanner?: boolean;
 }
-
-export type FooterComponentConfig = {
-  name: string;
-  attributes?: Record<string, string | number | boolean>;
-};
 
 export type FlowStatus = 'loading' | 'error' | 'success' | 'ready' | 'initial';
 

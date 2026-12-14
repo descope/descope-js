@@ -16,13 +16,10 @@ import { waitFor, fireEvent } from '@testing-library/dom';
 import { screen } from 'shadow-dom-testing-library';
 
 import '../src/lib/descope-wc';
-import { getFooterComponents } from '../src/lib/helpers/footer';
+import { getFooterComponentNames } from '../src/lib/helpers/footer';
 
-// the one footer component the descope-wc allowlist has today
+// the one footer component today, turned on by config.claimBanner
 const NOTICE = 'descope-claim-banner';
-// a script URL the footer must never pass through (test input only)
-// eslint-disable-next-line no-script-url
-const SCRIPT_URL = 'javascript:alert(1)';
 
 const getWc = () => document.getElementsByTagName('descope-wc')[0];
 const getFooter = () => getWc().shadowRoot.querySelector('#footer');
@@ -69,22 +66,12 @@ describe('web-component footer', () => {
     );
   });
 
-  it('renders the configured footer components and shows the footer', async () => {
+  it('renders the claim banner and shows the footer when config.claimBanner is true', async () => {
     startMock.mockReturnValueOnce(generateSdkResponse());
     fixtures.pageContent = '<span>It works!</span>';
     const loader = jest.fn();
     globalThis.DescopeUI = { [NOTICE]: loader };
-    fixtures.configContent = {
-      ...fixtures.configContent,
-      footer: {
-        components: [
-          {
-            name: NOTICE,
-            attributes: { text: 'Anonymous project' },
-          },
-        ],
-      },
-    };
+    fixtures.configContent = { ...fixtures.configContent, claimBanner: true };
 
     renderWc();
 
@@ -97,39 +84,63 @@ describe('web-component footer', () => {
     expect(loader).toHaveBeenCalled();
     const notice = footer.firstElementChild;
     expect(notice.localName).toBe(NOTICE);
-    expect(notice).toHaveAttribute('text', 'Anonymous project');
+    // the SDK decides what to render: no attributes from config
+    expect(notice.attributes.length).toBe(0);
   });
 
-  it('skips components the loaded Component UI does not have, without an error log', async () => {
+  it.each([
+    ['false', false],
+    ['the string "true"', 'true'],
+    ['1', 1],
+    ['an object', { enabled: true }],
+  ])(
+    'renders nothing when config.claimBanner is %s',
+    async (_, claimBanner) => {
+      startMock.mockReturnValueOnce(generateSdkResponse());
+      fixtures.pageContent = '<span>It works!</span>';
+      const loader = jest.fn();
+      globalThis.DescopeUI = { [NOTICE]: loader };
+      fixtures.configContent = { ...fixtures.configContent, claimBanner };
+
+      renderWc();
+
+      await waitFor(() => screen.getByShadowText('It works!'), {
+        timeout: WAIT_TIMEOUT,
+      });
+
+      expect(getFooter()).toHaveAttribute('hidden');
+      expect(getFooter().childElementCount).toBe(0);
+      expect(loader).not.toHaveBeenCalled();
+    },
+  );
+
+  it('never renders a component listed in config, only the claim banner', async () => {
     startMock.mockReturnValueOnce(generateSdkResponse());
     fixtures.pageContent = '<span>It works!</span>';
-    globalThis.DescopeUI = { [NOTICE]: jest.fn() };
+    globalThis.DescopeUI = { [NOTICE]: jest.fn(), 'descope-link': jest.fn() };
     fixtures.configContent = {
       ...fixtures.configContent,
+      claimBanner: true,
+      // the old generic shape: ignored
       footer: {
         components: [
-          { name: 'descope-future-notice' },
-          { name: 'descope-wc' },
-          { name: NOTICE },
+          { name: 'descope-wc', attributes: { 'project-id': 'P1' } },
+          { name: 'descope-link', attributes: { href: 'https://x.example' } },
+          { name: NOTICE, attributes: { text: 'from config' } },
         ],
       },
     };
-    const errorSpy = jest.spyOn(console, 'error');
 
     renderWc();
 
-    // the render finished once the supported component is in
     await waitFor(() => expect(getFooter().childElementCount).toBe(1), {
       timeout: WAIT_TIMEOUT,
     });
 
-    expect(getFooter().firstElementChild.localName).toBe(NOTICE);
-    expect(getFooter().querySelector('descope-wc')).toBeNull();
-    expect(errorSpy).not.toHaveBeenCalledWith(
-      '[Descope]',
-      expect.stringContaining('descope-future-notice'),
-      expect.anything(),
-    );
+    const notice = getFooter().firstElementChild;
+    expect(notice.localName).toBe(NOTICE);
+    expect(notice).not.toHaveAttribute('text');
+    expect(getFooter().querySelector('descope-wc, descope-link')).toBeNull();
   });
 
   // must run before a test that defines NOTICE on the page: the loader is
@@ -148,11 +159,11 @@ describe('web-component footer', () => {
       )
       .mockResolvedValue(undefined);
     globalThis.DescopeUI = { [NOTICE]: loader };
-    const withText = (text) => ({
+    const withBanner = (claimBanner) => ({
       ...fixtures.configContent,
-      footer: { components: [{ name: NOTICE, attributes: { text } }] },
+      claimBanner,
     });
-    fixtures.configContent = withText('first');
+    fixtures.configContent = withBanner(true);
 
     renderWc();
 
@@ -161,14 +172,19 @@ describe('web-component footer', () => {
     });
 
     // the first render is still loading when a reset renders the new config
-    fixtures.configContent = withText('second');
+    // (the project was claimed meanwhile)
+    fixtures.configContent = withBanner(false);
+    const fetchCalls = globalThis.fetch.mock.calls.length;
     await getWc().reset();
-
     await waitFor(
       () =>
-        expect(getFooter().firstElementChild).toHaveAttribute('text', 'second'),
+        expect(globalThis.fetch.mock.calls.length).toBeGreaterThan(fetchCalls),
       { timeout: WAIT_TIMEOUT },
     );
+    for (let i = 0; i < 20; i += 1) {
+      // eslint-disable-next-line no-await-in-loop
+      await Promise.resolve();
+    }
 
     finishFirstLoad();
     for (let i = 0; i < 20; i += 1) {
@@ -176,8 +192,9 @@ describe('web-component footer', () => {
       await Promise.resolve();
     }
 
-    expect(getFooter().childElementCount).toBe(1);
-    expect(getFooter().firstElementChild).toHaveAttribute('text', 'second');
+    // the stale first render did not add the banner back
+    expect(getFooter().childElementCount).toBe(0);
+    expect(getFooter()).toHaveAttribute('hidden');
   });
 
   it('keeps the footer hidden and the flow running when reading the Component UI fails', async () => {
@@ -190,7 +207,7 @@ describe('web-component footer', () => {
     };
     fixtures.configContent = {
       ...fixtures.configContent,
-      footer: { components: [{ name: NOTICE }] },
+      claimBanner: true,
     };
     const errorSpy = jest.spyOn(console, 'error');
 
@@ -219,9 +236,7 @@ describe('web-component footer', () => {
     }
     fixtures.configContent = {
       ...fixtures.configContent,
-      footer: {
-        components: [{ name: 'descope-future-notice' }, { name: NOTICE }],
-      },
+      claimBanner: true,
     };
 
     renderWc();
@@ -240,7 +255,7 @@ describe('web-component footer', () => {
     globalThis.DescopeUI = { [NOTICE]: jest.fn() };
     fixtures.configContent = {
       ...fixtures.configContent,
-      footer: { components: [{ name: NOTICE }] },
+      claimBanner: true,
     };
     fixtures.pageContent =
       '<span>First Page</span><descope-button>click</descope-button>';
@@ -269,11 +284,11 @@ describe('web-component footer', () => {
     startMock.mockReturnValue(generateSdkResponse());
     fixtures.pageContent = '<span>It works!</span>';
     globalThis.DescopeUI = { [NOTICE]: jest.fn() };
-    const { footer, ...configWithoutFooter } = {
+    const { claimBanner, ...configWithoutFooter } = {
       ...fixtures.configContent,
-      footer: { components: [{ name: NOTICE }] },
+      claimBanner: true,
     };
-    fixtures.configContent = { ...configWithoutFooter, footer };
+    fixtures.configContent = { ...configWithoutFooter, claimBanner };
 
     renderWc();
 
@@ -281,7 +296,7 @@ describe('web-component footer', () => {
       timeout: WAIT_TIMEOUT,
     });
 
-    // the project was claimed: the republished config has no footer block
+    // the project was claimed: the republished config has no claimBanner
     fixtures.configContent = configWithoutFooter;
     await getWc().reset();
 
@@ -291,7 +306,7 @@ describe('web-component footer', () => {
     expect(getFooter()).toHaveAttribute('hidden');
 
     // and back, so the render follows the config both ways
-    fixtures.configContent = { ...configWithoutFooter, footer };
+    fixtures.configContent = { ...configWithoutFooter, claimBanner };
     await getWc().reset();
 
     await waitFor(() => expect(getFooter().childElementCount).toBe(1), {
@@ -306,7 +321,7 @@ describe('web-component footer', () => {
     globalThis.DescopeUI = { [NOTICE]: jest.fn() };
     fixtures.configContent = {
       ...fixtures.configContent,
-      footer: { components: [{ name: NOTICE }] },
+      claimBanner: true,
     };
     fixtures.pageContent =
       '<descope-button id="buttonId">Click</descope-button><span>It works!</span>';
@@ -405,86 +420,24 @@ describe('web-component footer and Enter auto-submit', () => {
   });
 });
 
-describe('getFooterComponents', () => {
-  it('returns an empty list for a missing or malformed config', () => {
-    expect(getFooterComponents(undefined)).toEqual([]);
-    expect(getFooterComponents(null)).toEqual([]);
-    expect(getFooterComponents({})).toEqual([]);
-    expect(getFooterComponents('descope-notice')).toEqual([]);
+describe('getFooterComponentNames', () => {
+  it('returns the claim banner only for a literal true', () => {
+    expect(getFooterComponentNames({ claimBanner: true })).toEqual([NOTICE]);
   });
 
-  it('keeps only Component UI element names', () => {
-    expect(
-      getFooterComponents([
-        { name: 'descope-claim-banner' },
-        { name: 'script' },
-        { name: 'img' },
-        { name: 'descope-<img>' },
-        { name: 'Descope-Notice' },
-        { name: 'my-element' },
-        { name: 123 },
-        {},
-        null,
-      ]).map(({ name }) => name),
-    ).toEqual(['descope-claim-banner']);
+  it('returns nothing for a missing config or any other value', () => {
+    expect(getFooterComponentNames(undefined)).toEqual([]);
+    expect(getFooterComponentNames({})).toEqual([]);
+    [false, 'true', 1, null, {}, [NOTICE]].forEach((claimBanner) =>
+      expect(getFooterComponentNames({ claimBanner })).toEqual([]),
+    );
   });
 
-  it('refuses descope-wc and every component outside the allowlist', () => {
+  it('ignores any component list in the config', () => {
     expect(
-      getFooterComponents([
-        { name: 'descope-wc', attributes: { 'project-id': 'P1' } },
-        { name: 'descope-link', attributes: { href: 'https://x.example' } },
-        { name: 'descope-button' },
-        { name: 'descope-image', attributes: { src: 'https://x.example' } },
-        { name: 'constructor' },
-        { name: '__proto__' },
-        { name: 'descope-claim-banner' },
-      ]).map(({ name }) => name),
-    ).toEqual(['descope-claim-banner']);
-  });
-
-  it('keeps only the allowlisted attributes of a component', () => {
-    expect(
-      getFooterComponents([
-        {
-          name: 'descope-claim-banner',
-          attributes: {
-            text: 'Anonymous project',
-            href: SCRIPT_URL,
-            src: 'https://x.example/a.js',
-            'docs-url': SCRIPT_URL,
-            'claim-url': 'https://app.example/claim',
-            onclick: 'alert(1)',
-          },
-        },
-      ]),
-    ).toEqual([
-      {
-        name: 'descope-claim-banner',
-        attributes: { text: 'Anonymous project' },
-      },
-    ]);
-  });
-
-  it('drops event handler, style and identity attributes and non scalar values', () => {
-    const banner = (attributes) =>
-      getFooterComponents([{ name: 'descope-claim-banner', attributes }])[0]
-        .attributes;
-    expect(
-      banner({
-        'docs-url': 'https://docs.example.com',
-        onclick: 'alert(1)',
-        onmouseover: 'alert(1)',
-        style: 'display:none',
-        class: 'x',
-        id: 'x',
-        slot: 'x',
-        part: 'x',
-        'Bad Attr': 'x',
+      getFooterComponentNames({
+        footer: { components: [{ name: NOTICE }, { name: 'descope-wc' }] },
       }),
-    ).toEqual({});
-    expect(banner({ text: { a: 1 } })).toEqual({});
-    expect(banner({ text: 2 })).toEqual({ text: '2' });
-    expect(banner(Object.create({ text: 'inherited' }))).toEqual({});
+    ).toEqual([]);
   });
 });

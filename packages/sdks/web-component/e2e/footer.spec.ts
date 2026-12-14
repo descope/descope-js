@@ -29,10 +29,6 @@ const THEME = process.env.FOOTER_E2E_THEME
     };
 
 const UI_VERSION = '0.0.0-footer-e2e';
-// what the backend publishes for an unclaimed project: the component, no attributes
-const BANNER_FOOTER = {
-  components: [{ name: 'descope-claim-banner' }],
-};
 
 const screenHtml = (fullHeight: boolean) => `
 <descope-container id="ROOT" direction="column" st-host-width="100%" ${
@@ -87,7 +83,7 @@ const setup = async (
     baseUrl = NEW_URL,
     layout = 'plain' as Layout,
     theme = 'light' as ThemeName,
-    footer = undefined as unknown,
+    claimBanner = false,
     uiDist = DEFAULT_UI_DIST,
   } = {},
 ) => {
@@ -102,7 +98,8 @@ const setup = async (
       json: {
         flows: { flow1: { version: 1 } },
         componentsVersion: UI_VERSION,
-        ...(footer ? { footer } : {}),
+        // what the backend publishes for an unclaimed project
+        ...(claimBanner ? { claimBanner: true } : {}),
       },
     }),
   );
@@ -305,7 +302,7 @@ test.describe('flow footer - claim banner', () => {
           layout,
           theme,
           uiDist: BANNER_UI_DIST,
-          footer: BANNER_FOOTER,
+          claimBanner: true,
         });
         await waitForBanner(page);
         await page.waitForTimeout(300);
@@ -360,7 +357,7 @@ test.describe('flow footer - claim banner', () => {
       await setup(page, {
         theme,
         uiDist: BANNER_UI_DIST,
-        footer: BANNER_FOOTER,
+        claimBanner: true,
       });
       await waitForBanner(page);
       colors[theme] = await page.evaluate(() => {
@@ -437,7 +434,7 @@ test.describe('flow footer - compatibility', () => {
         },
       });
     });
-    await setup(page, { footer: BANNER_FOOTER, uiDist: DEFAULT_UI_DIST });
+    await setup(page, { claimBanner: true, uiDist: DEFAULT_UI_DIST });
     await page.waitForTimeout(500);
     const m = await measure(page);
     expect(m.footer.hidden).toBe(true);

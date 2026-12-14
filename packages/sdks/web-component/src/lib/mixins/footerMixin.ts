@@ -1,11 +1,7 @@
 /* eslint-disable import/prefer-default-export */
 import { compose, createSingletonMixin } from '@descope/sdk-helpers';
 import { injectStyleMixin } from '@descope/sdk-mixins/inject-style-mixin';
-import {
-  createFooterComponentElement,
-  FOOTER_ID,
-  getFooterComponents,
-} from '../helpers/footer';
+import { FOOTER_ID, getFooterComponentNames } from '../helpers/footer';
 import type { DescopeUI, ProjectConfiguration } from '../types';
 
 // What the mixin needs from its host. Defined as an interface (not imported)
@@ -34,8 +30,8 @@ const FOOTER_STYLE = `
     `;
 
 /**
- * Generic host for Component UI elements shown below the flow (e.g. a project
- * notice), filled from config.json; empty and hidden by default.
+ * Host for Component UI elements shown below the flow (today the claim
+ * banner), turned on from config.json; empty and hidden by default.
  */
 export const footerMixin = createSingletonMixin(
   <T extends CustomElementConstructor>(superclass: T) => {
@@ -67,8 +63,8 @@ export const footerMixin = createSingletonMixin(
         });
       }
 
-      // Renders the footer components listed in config.json. Projects without a
-      // footer config never load anything here. Components the loaded Component UI
+      // Renders the footer components the config turns on (the claim banner).
+      // Projects without them never load anything here. Components the loaded Component UI
       // version does not have are skipped silently (older pinned versions), and any
       // failure leaves the footer empty: the footer must never break the flow.
       async #renderFooter() {
@@ -77,9 +73,7 @@ export const footerMixin = createSingletonMixin(
         const isStale = () => renderId !== this.#footerRenderId;
 
         const projectConfig = await this.#host.getProjectConfig();
-        const footerComponents = getFooterComponents(
-          projectConfig?.footer?.components,
-        );
+        const footerComponents = getFooterComponentNames(projectConfig);
 
         let elements: HTMLElement[] = [];
         if (footerComponents.length) {
@@ -88,12 +82,10 @@ export const footerMixin = createSingletonMixin(
             // only components the loaded Component UI provides (an element
             // defined on the page by anyone else is not enough)
             const supported = footerComponents.filter(
-              ({ name }) => typeof descopeUI?.[name] === 'function',
+              (name) => typeof descopeUI?.[name] === 'function',
             );
-            await this.#host.loadDescopeUiComponents(
-              supported.map(({ name }) => name),
-            );
-            elements = supported.map(createFooterComponentElement);
+            await this.#host.loadDescopeUiComponents(supported);
+            elements = supported.map((name) => document.createElement(name));
           } catch (e) {
             this.#host.loggerWrapper.debug(
               'Could not render footer',
