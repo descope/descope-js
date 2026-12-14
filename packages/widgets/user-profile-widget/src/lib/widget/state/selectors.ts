@@ -114,18 +114,16 @@ export const getUserTenants = createSelector(
 export const getCurrentTenantId = (state: State) =>
   state.tenant.currentTenantId;
 
-export type ConsentStatus = 'active' | 'expired' | 'blocked';
+export type ConsentStatus = 'active' | 'blocked';
 
 const toEpochMillis = (epochSeconds?: number) =>
   epochSeconds ? epochSeconds * 1000 : undefined;
 
-const getConsentStatus = (consent: InboundAppConsent): ConsentStatus => {
-  if (consent.blocked) return 'blocked';
-  if (consent.ExpireTime && consent.ExpireTime * 1000 < Date.now()) {
-    return 'expired';
-  }
-  return 'active';
-};
+const getConsentStatus = (consent: InboundAppConsent): ConsentStatus =>
+  consent.blocked ? 'blocked' : 'active';
+
+const isConsentExpired = ({ ExpireTime }: InboundAppConsent) =>
+  !!ExpireTime && ExpireTime * 1000 < Date.now();
 
 const describeScopes = (consent: InboundAppConsent) =>
   (consent.scopes || []).map(
@@ -137,7 +135,7 @@ export const isConsentsListTruncated = (state: State) =>
 
 export const getRawConsentsList = (state: State) => state.consentsList.data;
 
-const statusPriority: ConsentStatus[] = ['active', 'blocked', 'expired'];
+const statusPriority: ConsentStatus[] = ['active', 'blocked'];
 
 const minDefined = (values: (number | undefined)[]) => {
   const defined = values.filter((value): value is number => !!value);
@@ -203,7 +201,7 @@ const buildRow = (members: InboundAppConsent[]) => {
 export const getConsentsList = createSelector(
   [getRawConsentsList],
   (consents) =>
-    groupConsents(consents)
+    groupConsents(consents.filter((consent) => !isConsentExpired(consent)))
       .map(buildRow)
       .sort(
         (first, second) =>

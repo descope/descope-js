@@ -101,13 +101,16 @@ describe('user profile inbound apps', () => {
       expect(rows.map(({ appId }) => appId)).toEqual([
         activeConsent.appId,
         blockedConsent.appId,
+      ]);
+      expect(rows.map(({ status }) => status)).toEqual(['active', 'blocked']);
+    });
+
+    it('drops expired consents', () => {
+      const rows = getConsentsList(state);
+
+      expect(rows.map(({ appIds }) => appIds).flat()).not.toContain(
         expiredConsent.appId,
-      ]);
-      expect(rows.map(({ status }) => status)).toEqual([
-        'active',
-        'blocked',
-        'expired',
-      ]);
+      );
     });
 
     it('describes scopes and falls back to the scope name', () => {
@@ -183,12 +186,26 @@ describe('user profile inbound apps', () => {
       expect(row.status).toEqual('blocked');
     });
 
-    it('is expired when every member is expired', () => {
-      const [row] = getConsentsList(
-        stateOf([dcrExpired, { ...dcrExpired, id: 'x', appId: 'dcr-x' }]),
+    it('drops a group when every member is expired', () => {
+      const groupRows = getConsentsList(
+        stateOf([
+          dcrExpired,
+          { ...dcrExpired, id: 'x', appId: 'dcr-x' },
+          activeConsent,
+        ]),
       );
 
-      expect(row.status).toEqual('expired');
+      expect(groupRows.map(({ appId }) => appId)).toEqual([
+        activeConsent.appId,
+      ]);
+    });
+
+    it('drops the expired members of a group and keeps the rest', () => {
+      const [row] = getConsentsList(
+        stateOf([dcrExpired, dcrBlockedSameNameAsOther]),
+      );
+
+      expect(row.appIds).toEqual([dcrBlockedSameNameAsOther.appId]);
     });
 
     it('never merges apps that are not dynamically registered', () => {

@@ -34,6 +34,10 @@ export class InboundAppsListDriver extends BaseDriver {
     return this.ele?.getAttribute('revoke-flow-id') || '';
   }
 
+  setReadonly() {
+    this.ele?.setAttribute('readonly', 'true');
+  }
+
   onRevokeClick(cb: (detail: Detail) => void) {
     const handler = (e: CustomEvent<Detail>) => cb(e.detail);
     this.ele?.addEventListener('revoke-clicked', handler);

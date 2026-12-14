@@ -10,8 +10,6 @@ import { flowRunnerMixin, FlowRunner } from '../../flowRunnerMixin';
 import { stateManagementMixin } from '../../stateManagementMixin';
 import { initWidgetRootMixin } from './initWidgetRootMixin';
 
-const DEFAULT_REVOKE_FLOW_ID = 'inbound-apps-revoke-consent';
-
 export const initInboundAppsMixin = createSingletonMixin(
   <T extends CustomElementConstructor>(superclass: T) =>
     class InboundAppsMixinClass extends compose(
@@ -55,12 +53,13 @@ export const initInboundAppsMixin = createSingletonMixin(
         );
 
         if (this.consentsList.isExists) {
+          if (!this.consentsList.revokeFlowId) this.consentsList.setReadonly();
           await this.actions.searchConsents();
           this.updateConsentsList(getConsentsList(this.state));
 
           this.#revokeRunner = this.createFlowRunner({
             dataId: 'inbound-apps-revoke-consent',
-            flowId: this.consentsList.revokeFlowId || DEFAULT_REVOKE_FLOW_ID,
+            flowId: this.consentsList.revokeFlowId,
             presetContent: false,
             onSuccess: () => this.#refreshAfterRevoke(),
           });

@@ -8,6 +8,7 @@ import { apiPaths } from '../src/lib/widget/api/apiPaths';
 import {
   activeConsent,
   blockedConsent,
+  dcrExpired,
   expiredConsent,
   mockConsents,
 } from '../test/mocks/mockConsents';
@@ -19,7 +20,21 @@ const configContent = {
   componentsVersion: '1.2.3',
 };
 
-const rootMockWithInboundApps = `${rootMock}<descope-inbound-apps data-id="consents-list" size="sm" style="width:100%"></descope-inbound-apps>`;
+const inboundAppsElement = (attributes: string) =>
+  `${rootMock}<descope-inbound-apps data-id="consents-list" size="sm" style="width:100%" ${attributes}></descope-inbound-apps>`;
+
+const rootMockWithInboundApps = inboundAppsElement(
+  'revoke-flow-id="inbound-apps-revoke-consent"',
+);
+
+const getInboundAppsReadonly = (page) =>
+  page.evaluate(
+    () =>
+      document
+        .querySelector('descope-user-profile-widget')
+        ?.shadowRoot?.querySelector('descope-inbound-apps')
+        ?.getAttribute('readonly'),
+  );
 
 const searchConsentsPath = `**/*${apiPaths.consents.search}`;
 
@@ -128,15 +143,65 @@ test.describe('inbound apps section', () => {
             grantedDate: activeConsent.createdTime * 1000,
           },
           expect.objectContaining({
-            appId: expiredConsent.appId,
-            status: 'expired',
-          }),
-          expect.objectContaining({
             appId: blockedConsent.appId,
             status: 'blocked',
           }),
         ]),
       );
+  });
+
+  test('hides expired consents', async ({ page }) => {
+    await openWidget(page);
+
+    await expect
+      .poll(
+        async () =>
+          (await getConsentsGridData(page))?.map(({ appId }) => appId),
+      )
+      .toEqual([activeConsent.appId, blockedConsent.appId]);
+    expect(
+      (await getConsentsGridData(page)).map(({ appId }) => appId),
+    ).not.toContain(expiredConsent.appId);
+  });
+
+  test('hides a group whose members are all expired', async ({ page }) => {
+    await page.route(searchConsentsPath, async (route) =>
+      route.fulfill({
+        json: {
+          consents: [
+            dcrExpired,
+            { ...dcrExpired, id: 'consent-dcr-x', appId: 'dcr-x' },
+            activeConsent,
+          ],
+        },
+      }),
+    );
+
+    await openWidget(page);
+
+    await expect
+      .poll(
+        async () =>
+          (await getConsentsGridData(page))?.map(({ appId }) => appId),
+      )
+      .toEqual([activeConsent.appId]);
+  });
+
+  test('is readonly when no revoke flow is configured', async ({ page }) => {
+    await page.route('*/**/root.html', async (route) =>
+      route.fulfill({ body: inboundAppsElement('') }),
+    );
+
+    await openWidget(page);
+
+    await expect.poll(() => getInboundAppsReadonly(page)).toEqual('true');
+  });
+
+  test('is not readonly when a revoke flow is configured', async ({ page }) => {
+    await openWidget(page);
+
+    await expect.poll(() => getConsentsGridData(page)).toBeTruthy();
+    expect(await getInboundAppsReadonly(page)).toBeNull();
   });
 
   test('blocked consent is marked so the list hides its revoke button', async ({
@@ -176,7 +241,7 @@ test.describe('inbound apps section', () => {
     ).toBeVisible();
   });
 
-  test('revoke click starts the default revoke flow with the clicked app id', async ({
+  test('revoke click starts the configured revoke flow with the clicked app id', async ({
     page,
   }) => {
     await openWidget(page);
