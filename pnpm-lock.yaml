@@ -1646,6 +1646,9 @@ importers:
         specifier: 2.8.1
         version: 2.8.1
     devDependencies:
+      '@descope/flow-scripts':
+        specifier: 1.0.34
+        version: 1.0.34
       '@descope/web-components-ui':
         specifier: latest
         version: 3.26.3
@@ -4702,6 +4705,9 @@ packages:
   '@descope/core-js-sdk@2.80.0':
     resolution: {integrity: sha512-a//ZE/WHZAYkpjGyMq7eHlZp8ANO3UHq0VqGHWjiiLZ5fduxi1knlwuhnTnnnAmc8zNdt1CzK5Vu7PPRV9XpJA==}
 
+  '@descope/flow-scripts@1.0.34':
+    resolution: {integrity: sha512-TDlFxMYjj9yLT2rtJQtN94q3/e4a4xi+fHpLsAUUWkdCt9M/C72H+x9ePHslZbX+yziWPwRX3KOZSzO/ndu4ng==}
+
   '@descope/node-sdk@3.1.0':
     resolution: {integrity: sha512-WyEs0uyCEK0dpwSyoJIa2NdrmFyL04AgTOc88/5MXXVzRj/LLJ7UJTH5VUdmxOzGMgI91YA2MGdMSvJXVJNsiA==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -5263,6 +5269,9 @@ packages:
 
   '@fingerprintjs/fingerprintjs-pro@3.11.6':
     resolution: {integrity: sha512-ohN4lorSzV0fzs8fELWuO3bvMMfzF5qyQSOWBvqwGaq6yPP+XSRJOeFdFFiwAqFWYJDEoDOlQluGfa0Rfk7mAQ==}
+
+  '@fingerprintjs/fingerprintjs-pro@3.12.11':
+    resolution: {integrity: sha512-2SbZf77yG6HxY6QDCMdk+gVKjkgHAglaS+3uTIrc+9nYMvsCgz/4DGZhtdDPpirJCmzxr1rxqiagbsQhlvYV+g==}
 
   '@hapi/hoek@9.3.0':
     resolution: {integrity: sha512-/c6rf4UJlmHlC9b5BaNvzAcFv7HZ2QHaV0D4/HNlBdvFnvQq8RI4kYdhyPCl7Xj+oWvTWQ8ujhqS53LIgAe6KQ==}
@@ -18634,6 +18643,10 @@ snapshots:
       jwt-decode: 4.0.0
       tslib: 2.8.1
 
+  '@descope/flow-scripts@1.0.34':
+    dependencies:
+      '@fingerprintjs/fingerprintjs-pro': 3.12.11
+
   '@descope/node-sdk@3.1.0':
     dependencies:
       '@descope/core-js-sdk': 2.80.0
@@ -19074,6 +19087,8 @@ snapshots:
   '@fingerprintjs/fingerprintjs-pro@3.11.6':
     dependencies:
       tslib: 2.8.1
+
+  '@fingerprintjs/fingerprintjs-pro@3.12.11': {}
 
   '@hapi/hoek@9.3.0': {}
 

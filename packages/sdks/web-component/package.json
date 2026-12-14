@@ -30,6 +30,7 @@
     "dist"
   ],
   "devDependencies": {
+    "@descope/flow-scripts": "1.0.34",
     "@descope/web-components-ui": "latest",
     "@playwright/test": "1.47.0",
     "@open-wc/rollup-plugin-html": "1.2.5",
