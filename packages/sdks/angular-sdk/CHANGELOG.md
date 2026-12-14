@@ -2,6 +2,18 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [0.30.11](https://github.com/descope/descope-js/compare/angular-sdk-0.30.10...angular-sdk-0.30.11) (2026-12-14)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.5`
+* `audit-management-widget` updated to version `0.9.26`
+* `role-management-widget` updated to version `0.10.26`
+* `user-management-widget` updated to version `0.22.7`
+* `user-profile-widget` updated to version `0.21.18`
+* `tenant-profile-widget` updated to version `0.11.32`
+* `applications-portal-widget` updated to version `0.9.26`
+* `web-component` updated to version `4.10.4`
 ## [0.30.10](https://github.com/descope/descope-js/compare/angular-sdk-0.30.9...angular-sdk-0.30.10) (2026-12-14)
 
 ### Dependency Updates
