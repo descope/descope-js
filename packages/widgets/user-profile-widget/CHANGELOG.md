@@ -2,6 +2,12 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [0.21.18](https://github.com/descope/descope-js/compare/user-profile-widget-0.21.17...user-profile-widget-0.21.18) (2026-12-14)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.10.4`
+* `sdk-mixins` updated to version `0.30.4`
 ## [0.21.17](https://github.com/descope/descope-js/compare/user-profile-widget-0.21.16...user-profile-widget-0.21.17) (2026-12-14)
 
 ### Dependency Updates
