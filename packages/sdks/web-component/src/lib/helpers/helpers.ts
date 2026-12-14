@@ -252,7 +252,9 @@ function getPopupOpenerOriginFromUrl() {
   return values.length === 1 ? values[0] : undefined;
 }
 
-function toOrigin(value?: string) {
+// an opaque origin ("null", e.g. data: or file: URLs) is shared by every sandboxed
+// window, so it never identifies one sender and counts as no origin
+export function toOrigin(value?: string) {
   try {
     const { origin } = new URL(value);
     return origin === 'null' ? undefined : origin;

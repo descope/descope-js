@@ -203,6 +203,26 @@ describe('web-component popup token refresh', () => {
     jest.useRealTimers();
   });
 
+  it('ignores an opaque-origin message when popup-origin has an opaque origin', async () => {
+    const { detail } = await mountAndOpenPopup(
+      'popup-origin="data:text/html,x"',
+    );
+
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        origin: 'null',
+        data: { action: 'code', data: { code: 'the-code' } },
+      }),
+    );
+
+    popupObj.closed = true;
+    await jest.advanceTimersByTimeAsync(1100);
+    await jest.runAllTimersAsync();
+
+    expect(detail.abandoned).toBe(true);
+    jest.useRealTimers();
+  });
+
   it('marks as abandoned when a non-code message arrived (popup was not completed)', async () => {
     const { detail } = await mountAndOpenPopup();
 

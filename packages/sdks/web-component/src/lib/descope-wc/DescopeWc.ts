@@ -58,6 +58,7 @@ import {
   updateScreenFromScreenState,
   updateTemplateFromScreenState,
   withMemCache,
+  toOrigin,
 } from '../helpers';
 import { getABTestingKey } from '../helpers/abTestingKey';
 import { calculateCondition, calculateConditions } from '../helpers/conditions';
@@ -1179,6 +1180,11 @@ class DescopeWc extends BaseDescopeWc {
         this.loggerWrapper.debug('Opening redirect in popup');
         const popup = openCenteredPopup(redirectTo, '?', 598, 700);
         const usePostMessageFallback = this.shouldUsePopupPostMessage();
+        // resolved once, so a popup-origin change while the popup is open does not
+        // affect which sender is accepted
+        const popupMessageOrigin = usePostMessageFallback
+          ? toOrigin(this.popupOrigin)
+          : window.location.origin;
         // mark popup so sending side knows to use postMessage and what origin to send to
         if (usePostMessageFallback) {
           popup.name = `descope-wc|${window.location.origin}`;
@@ -1201,11 +1207,9 @@ class DescopeWc extends BaseDescopeWc {
             'Received popup message',
             JSON.stringify(event.data),
           );
-          // compare against the normalized origin: the browser sends a bare origin
-          // even when popup-origin carries a path or a trailing slash
-          const expectedOrigin = usePostMessageFallback
-            ? new URL(this.popupOrigin).origin
-            : window.location.origin;
+          // the browser sends a bare origin even when popup-origin carries a path or a
+          // trailing slash, so compare against the normalized one
+          const expectedOrigin = popupMessageOrigin;
 
           if (event.origin !== expectedOrigin) {
             this.loggerWrapper.debug(
@@ -2728,15 +2732,8 @@ class DescopeWc extends BaseDescopeWc {
 
   // Determine if we should use postMessage fallback (popup-origin attribute exists)
   protected shouldUsePopupPostMessage(): boolean {
-    if (!this.popupOrigin) return false;
-    try {
-      // validate origin format
-      // eslint-disable-next-line no-new
-      new URL(this.popupOrigin);
-    } catch {
-      return false; // malformed origin -> ignore
-    }
-    return true;
+    // malformed or opaque ("null") origin -> ignore
+    return !!toOrigin(this.popupOrigin);
   }
 
   // Notify opener with code/exchangeError using either BroadcastChannel or postMessage fallback
