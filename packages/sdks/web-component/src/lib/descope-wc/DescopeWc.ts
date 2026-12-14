@@ -1201,8 +1201,10 @@ class DescopeWc extends BaseDescopeWc {
             'Received popup message',
             JSON.stringify(event.data),
           );
+          // compare against the normalized origin: the browser sends a bare origin
+          // even when popup-origin carries a path or a trailing slash
           const expectedOrigin = usePostMessageFallback
-            ? this.popupOrigin
+            ? new URL(this.popupOrigin).origin
             : window.location.origin;
 
           if (event.origin !== expectedOrigin) {

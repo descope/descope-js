@@ -109,10 +109,10 @@ describe('web-component popup token refresh', () => {
     teardownWebComponentTestEnv();
   });
 
-  const mountAndOpenPopup = async () => {
+  const mountAndOpenPopup = async (extraAttrs = '') => {
     jest.useFakeTimers();
     fixtures.pageContent = '';
-    document.body.innerHTML = `<descope-wc flow-id="otpSignInEmail" project-id="1"></descope-wc>`;
+    document.body.innerHTML = `<descope-wc flow-id="otpSignInEmail" project-id="1" ${extraAttrs}></descope-wc>`;
     const wc: any = document.querySelector('descope-wc');
     const detail: { abandoned?: boolean } = {};
     wc.addEventListener('popupclosed', (e: CustomEvent) => {
@@ -159,6 +159,47 @@ describe('web-component popup token refresh', () => {
     await jest.runAllTimersAsync();
 
     expect(detail.abandoned).toBe(false);
+    jest.useRealTimers();
+  });
+
+  it('accepts a cross-origin popup message when popup-origin has a path and trailing slash', async () => {
+    const { detail } = await mountAndOpenPopup(
+      'popup-origin="https://auth.example/callback/"',
+    );
+    expect(popupObj.name).toBe(`descope-wc|${window.location.origin}`);
+
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        origin: 'https://auth.example',
+        data: { action: 'code', data: { code: 'the-code' } },
+      }),
+    );
+
+    popupObj.closed = true;
+    await jest.advanceTimersByTimeAsync(1100);
+    await jest.runAllTimersAsync();
+
+    expect(detail.abandoned).toBe(false);
+    jest.useRealTimers();
+  });
+
+  it('ignores a cross-origin popup message from an origin other than popup-origin', async () => {
+    const { detail } = await mountAndOpenPopup(
+      'popup-origin="https://auth.example"',
+    );
+
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        origin: 'https://attacker.example',
+        data: { action: 'code', data: { code: 'the-code' } },
+      }),
+    );
+
+    popupObj.closed = true;
+    await jest.advanceTimersByTimeAsync(1100);
+    await jest.runAllTimersAsync();
+
+    expect(detail.abandoned).toBe(true);
     jest.useRealTimers();
   });
 
