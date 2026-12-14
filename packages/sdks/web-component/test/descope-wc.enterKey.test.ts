@@ -41,7 +41,7 @@ describe('web-component enter key behavior', () => {
 
     const rootEle = document
       .getElementsByTagName('descope-wc')[0]
-      .shadowRoot.querySelector('#root');
+      .shadowRoot.querySelector('#content-root');
 
     fireEvent.keyDown(rootEle, { key: 'Enter', code: 13, charCode: 13 });
 
@@ -106,7 +106,7 @@ describe('web-component enter key behavior', () => {
 
     const rootEle = document
       .getElementsByTagName('descope-wc')[0]
-      .shadowRoot.querySelector('#root');
+      .shadowRoot.querySelector('#content-root');
 
     fireEvent.keyDown(rootEle, { key: 'Enter', code: 13, charCode: 13 });
 
@@ -138,7 +138,7 @@ describe('web-component enter key behavior', () => {
 
     const rootEle = document
       .getElementsByTagName('descope-wc')[0]
-      .shadowRoot.querySelector('#root');
+      .shadowRoot.querySelector('#content-root');
 
     fireEvent.keyDown(rootEle, { key: 'Enter', code: 13, charCode: 13 });
 
@@ -170,7 +170,7 @@ describe('web-component enter key behavior', () => {
 
     const rootEle = document
       .getElementsByTagName('descope-wc')[0]
-      .shadowRoot.querySelector('#root');
+      .shadowRoot.querySelector('#content-root');
 
     fireEvent.keyDown(rootEle, { key: 'Enter', code: 13, charCode: 13 });
 
@@ -192,7 +192,7 @@ describe('web-component enter key behavior', () => {
 
     const rootEle = document
       .getElementsByTagName('descope-wc')[0]
-      .shadowRoot.querySelector('#root');
+      .shadowRoot.querySelector('#content-root');
 
     fireEvent.keyDown(rootEle, { key: 'Enter', code: 13, charCode: 13 });
 
@@ -214,7 +214,7 @@ describe('web-component enter key behavior', () => {
 
     const rootEle = document
       .getElementsByTagName('descope-wc')[0]
-      .shadowRoot.querySelector('#root');
+      .shadowRoot.querySelector('#content-root');
 
     fireEvent.keyDown(rootEle, { key: 'Enter', code: 13, charCode: 13 });
 
@@ -236,7 +236,7 @@ describe('web-component enter key behavior', () => {
 
     const rootEle = document
       .getElementsByTagName('descope-wc')[0]
-      .shadowRoot.querySelector('#root');
+      .shadowRoot.querySelector('#content-root');
 
     fireEvent.keyDown(rootEle, { key: 'Enter', code: 13, charCode: 13 });
 

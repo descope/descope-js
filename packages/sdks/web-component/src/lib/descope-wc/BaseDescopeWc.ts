@@ -39,7 +39,6 @@ import {
   emailVerificationMixin,
   validationTrackingMixin,
   footerMixin,
-  FOOTER_STYLE,
 } from '../mixins';
 import {
   AutoFocusOptions,
@@ -204,7 +203,7 @@ class BaseDescopeWc extends BaseClass {
     .hidden {
       display: none;
     }
-${FOOTER_STYLE}`);
+    `);
   }
 
   #initShadowDom() {
@@ -612,10 +611,8 @@ ${FOOTER_STYLE}`);
   handleKeyPress() {
     this.logger.debug('Enable key press handler');
     // we want to simulate submit when the user presses Enter
-    this.rootElement.onkeydown = (e) => {
-      // the footer is not part of the screen form
-      if (this.isInFooter(e.target as Node)) return;
-
+    // on the screen content only (not the footer, which is outside it)
+    this.contentRootElement.onkeydown = (e) => {
       // we do not want to submit the form if the focus is on a link element
       const isLinkEleFocused =
         !!this.shadowRoot.activeElement?.getAttribute('href');
@@ -633,10 +630,8 @@ ${FOOTER_STYLE}`);
         return;
 
       e.preventDefault();
-      // buttons of the screen only, never a component rendered in the footer
-      const buttons = Array.from(
-        this.rootElement.querySelectorAll<HTMLButtonElement>('descope-button'),
-      ).filter((button) => !this.isInFooter(button));
+      const buttons: NodeListOf<HTMLButtonElement> =
+        this.contentRootElement.querySelectorAll('descope-button');
 
       // in case there is a single button on the page, click on it
       if (
@@ -681,7 +676,7 @@ ${FOOTER_STYLE}`);
 
   disableKeyPressHandler() {
     this.logger.debug('Disable key press handler');
-    this.rootElement.onkeydown = null;
+    this.contentRootElement.onkeydown = null;
   }
 
   async getComponentsVersion() {

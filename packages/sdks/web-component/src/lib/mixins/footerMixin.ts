@@ -1,5 +1,6 @@
 /* eslint-disable import/prefer-default-export */
-import { createSingletonMixin } from '@descope/sdk-helpers';
+import { compose, createSingletonMixin } from '@descope/sdk-helpers';
+import { injectStyleMixin } from '@descope/sdk-mixins/inject-style-mixin';
 import {
   createFooterComponentElement,
   FOOTER_ID,
@@ -21,7 +22,7 @@ export interface FooterHost {
 // the footer is a style-less host: no box of its own, so an empty footer
 // never changes the flow layout, even when it is not hidden. Spacing and
 // visuals belong to the component rendered inside it
-export const FOOTER_STYLE = `
+const FOOTER_STYLE = `
     #${FOOTER_ID} {
       all: initial;
       display: block;
@@ -37,8 +38,9 @@ export const FOOTER_STYLE = `
  * notice), filled from config.json; empty and hidden by default.
  */
 export const footerMixin = createSingletonMixin(
-  <T extends CustomElementConstructor>(superclass: T) =>
-    class FooterMixinClass extends superclass {
+  <T extends CustomElementConstructor>(superclass: T) => {
+    const BaseClass = compose(injectStyleMixin)(superclass);
+    return class FooterMixinClass extends BaseClass {
       footerElement: HTMLDivElement;
 
       #footerRenderId = 0;
@@ -49,15 +51,11 @@ export const footerMixin = createSingletonMixin(
 
       // appends the (empty, hidden) footer host to the root element
       mountFooter() {
+        this.injectStyle(FOOTER_STYLE);
         this.footerElement = document.createElement('div');
         this.footerElement.id = FOOTER_ID;
         this.footerElement.hidden = true;
         this.#host.rootElement.appendChild(this.footerElement);
-      }
-
-      // the footer is not part of the screen form
-      isInFooter(node: Node) {
-        return !!this.footerElement?.contains(node);
       }
 
       startFooter() {
@@ -110,5 +108,6 @@ export const footerMixin = createSingletonMixin(
         this.footerElement.replaceChildren(...elements);
         this.footerElement.hidden = elements.length === 0;
       }
-    },
+    };
+  },
 );

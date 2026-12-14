@@ -64,7 +64,7 @@ describe('web-component', () => {
       expect(handleKeyPressSpy).not.toHaveBeenCalled();
 
       // Test that Enter key doesn't trigger form submission when custom screen is rendered
-      const rootEle = descopeWc.shadowRoot.querySelector('#root');
+      const rootEle = descopeWc.shadowRoot.querySelector('#content-root');
       expect(rootEle.onkeydown).toBeNull();
     });
 
@@ -107,7 +107,7 @@ describe('web-component', () => {
       expect(disableKeyPressHandlerSpy).not.toHaveBeenCalled();
 
       // Test that Enter key handler is properly set
-      const rootEle = descopeWc.shadowRoot.querySelector('#root');
+      const rootEle = descopeWc.shadowRoot.querySelector('#content-root');
       expect(rootEle.onkeydown).toEqual(expect.any(Function));
     });
 
@@ -142,7 +142,7 @@ describe('web-component', () => {
       expect(disableKeyPressHandlerSpy).not.toHaveBeenCalled();
 
       // Test that Enter key handler is properly set
-      const rootEle = descopeWc.shadowRoot.querySelector('#root');
+      const rootEle = descopeWc.shadowRoot.querySelector('#content-root');
       expect(rootEle.onkeydown).toEqual(expect.any(Function));
     });
 
@@ -208,7 +208,7 @@ describe('web-component', () => {
       expect(disableKeyPressHandlerSpy).not.toHaveBeenCalled();
 
       // Test that Enter key handler is properly set
-      const rootEle = descopeWc.shadowRoot.querySelector('#root');
+      const rootEle = descopeWc.shadowRoot.querySelector('#content-root');
       expect(rootEle.onkeydown).toEqual(expect.any(Function));
     });
   });

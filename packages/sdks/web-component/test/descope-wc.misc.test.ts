@@ -201,7 +201,7 @@ describe('web-component', () => {
 
     const rootEle = document
       .getElementsByTagName('descope-wc')[0]
-      .shadowRoot.querySelector('#root');
+      .shadowRoot.querySelector('#content-root');
 
     fireEvent.keyDown(rootEle, { key: 'Enter', code: 13, charCode: 13 });
 

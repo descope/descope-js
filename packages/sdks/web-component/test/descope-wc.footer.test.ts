@@ -63,6 +63,10 @@ describe('web-component footer', () => {
     );
     // projects without footer config never touch the footer components
     expect(loader).not.toHaveBeenCalled();
+    // the footer injects its own style: an empty footer takes no space even when shown
+    expect(global.CSSStyleSheet.prototype.replaceSync).toHaveBeenCalledWith(
+      expect.stringMatching(/#footer\[hidden\],\s*#footer:empty/),
+    );
   });
 
   it('renders the configured footer components and shows the footer', async () => {
@@ -316,13 +320,16 @@ describe('web-component footer', () => {
       timeout: WAIT_TIMEOUT,
     });
 
-    fireEvent.keyDown(getFooter().firstElementChild, {
+    const notPrevented = fireEvent.keyDown(getFooter().firstElementChild, {
       key: 'Enter',
       code: 13,
       charCode: 13,
     });
     jest.runAllTimers();
+    await Promise.resolve();
 
+    // the Enter handler never saw the event (it prevents the default when it does)
+    expect(notPrevented).toBe(true);
     expect(nextMock).not.toHaveBeenCalled();
   });
 });
@@ -364,6 +371,37 @@ describe('web-component footer and Enter auto-submit', () => {
     await waitFor(() => expect(nextMock).toHaveBeenCalled(), {
       timeout: WAIT_TIMEOUT,
     });
+  });
+
+  it('does not validate a field rendered in the footer on submit', async () => {
+    startMock.mockReturnValueOnce(generateSdkResponse());
+    nextMock.mockReturnValueOnce(generateSdkResponse({ screenId: '1' }));
+    globalThis.DescopeUI = {};
+    fixtures.pageContent =
+      '<descope-button id="buttonId">Click</descope-button><span>It works!</span>';
+
+    renderWc();
+
+    await waitFor(() => screen.getByShadowText('It works!'), {
+      timeout: WAIT_TIMEOUT,
+    });
+
+    // a future footer component with an invalid named field
+    const footerField = document.createElement('input');
+    footerField.setAttribute('name', 'footerField');
+    footerField.checkValidity = jest.fn().mockReturnValue(false);
+    footerField.reportValidity = jest.fn();
+    const footer = getFooter();
+    footer.appendChild(footerField);
+    footer.hidden = false;
+
+    getWc().shadowRoot.querySelector('#buttonId').click();
+
+    await waitFor(() => expect(nextMock).toHaveBeenCalled(), {
+      timeout: WAIT_TIMEOUT,
+    });
+    expect(footerField.checkValidity).not.toHaveBeenCalled();
+    expect(footerField.reportValidity).not.toHaveBeenCalled();
   });
 });
 

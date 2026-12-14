@@ -2072,7 +2072,8 @@ class DescopeWc extends BaseDescopeWc {
   #validateInputs() {
     let isValid = true;
     const invalidInputs: HTMLInputElement[] = [];
-    Array.from(this.shadowRoot.querySelectorAll('*[name]'))
+    // the screen content only, never a field rendered in the footer
+    Array.from(this.contentRootElement.querySelectorAll('*[name]'))
       .reverse()
       .forEach((input: HTMLInputElement) => {
         // We are hiding conditional components so we don't want to validate
