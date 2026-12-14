@@ -480,6 +480,64 @@ describe('web-component', () => {
       jest.useRealTimers();
     });
 
+    it('opener accepts the OAuth popup result only from the popup-origin origin', async () => {
+      const res = generateSdkResponse({ action: RESPONSE_ACTIONS.redirect });
+      Object.assign(res.data.redirect, {
+        url: 'https://auth.example/oauth',
+        isPopup: true,
+      });
+      startMock.mockReturnValue(res);
+      const popupObj: any = {
+        closed: false,
+        name: '',
+        location: { href: '' },
+        focus: jest.fn(),
+      };
+      jest.spyOn(helpers, 'openCenteredPopup').mockReturnValue(popupObj);
+      fixtures.pageContent = '';
+      document.body.innerHTML = `<descope-wc flow-id="otpSignInEmail" project-id="1" popup-origin="https://auth.example"></descope-wc>`;
+      const wc: any = document.querySelector('descope-wc');
+
+      // the popup is told to post back to this page's origin
+      await waitFor(
+        () =>
+          expect(popupObj.name).toBe(`descope-wc|${window.location.origin}`),
+        { timeout: WAIT_TIMEOUT },
+      );
+      const updateSpy = jest.spyOn(wc.flowState, 'update');
+
+      const postFrom = (origin: string, code: string) =>
+        window.dispatchEvent(
+          new MessageEvent('message', {
+            origin,
+            data: { action: 'code', data: { code } },
+          }),
+        );
+
+      postFrom('https://evil.example', 'evil-code');
+      postFrom(window.location.origin, 'same-origin-code');
+      expect(updateSpy).not.toHaveBeenCalledWith(
+        expect.objectContaining({ code: expect.anything() }),
+      );
+
+      postFrom('https://auth.example', 'popup-code');
+      expect(updateSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ code: 'popup-code' }),
+      );
+
+      // closing the popup removes the listener; it sent a result, so it was not abandoned
+      const onClosed = jest.fn();
+      wc.addEventListener('popupclosed', onClosed);
+      popupObj.closed = true;
+      await waitFor(
+        () =>
+          expect(onClosed).toHaveBeenCalledWith(
+            expect.objectContaining({ detail: { abandoned: false } }),
+          ),
+        { timeout: WAIT_TIMEOUT },
+      );
+    });
+
     it.each([true, false])(
       'should skip redirect with unsupported url scheme (isPopup: %p)',
       async (isPopup) => {
