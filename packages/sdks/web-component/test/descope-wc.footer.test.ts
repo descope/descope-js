@@ -418,6 +418,37 @@ describe('web-component footer and Enter auto-submit', () => {
     expect(footerField.checkValidity).not.toHaveBeenCalled();
     expect(footerField.reportValidity).not.toHaveBeenCalled();
   });
+
+  it('does not submit a field rendered in the footer', async () => {
+    startMock.mockReturnValueOnce(generateSdkResponse());
+    nextMock.mockReturnValueOnce(generateSdkResponse({ screenId: '1' }));
+    globalThis.DescopeUI = {};
+    fixtures.pageContent =
+      '<descope-button id="buttonId">Click</descope-button><input name="email" value="a@b.c"></input><span>It works!</span>';
+
+    renderWc();
+
+    await waitFor(() => screen.getByShadowText('It works!'), {
+      timeout: WAIT_TIMEOUT,
+    });
+
+    // a future footer component with a named field
+    const footerField = document.createElement('input');
+    footerField.setAttribute('name', 'footerField');
+    footerField.value = 'from footer';
+    const footer = getFooter();
+    footer.appendChild(footerField);
+    footer.hidden = false;
+
+    getWc().shadowRoot.querySelector('#buttonId').click();
+
+    await waitFor(() => expect(nextMock).toHaveBeenCalled(), {
+      timeout: WAIT_TIMEOUT,
+    });
+    const formData = nextMock.mock.calls[0][5];
+    expect(formData).toHaveProperty('email', 'a@b.c');
+    expect(formData).not.toHaveProperty('footerField');
+  });
 });
 
 describe('getFooterComponentNames', () => {

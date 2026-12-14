@@ -2107,8 +2107,9 @@ class DescopeWc extends BaseDescopeWc {
   }
 
   getInputs() {
+    // the screen content only, never a field rendered in the footer
     return Array.from(
-      this.shadowRoot.querySelectorAll(
+      this.contentRootElement.querySelectorAll(
         `*:not(slot)[name]:not([${DESCOPE_ATTRIBUTE_EXCLUDE_FIELD}])`,
       ),
     ) as HTMLInputElement[];
