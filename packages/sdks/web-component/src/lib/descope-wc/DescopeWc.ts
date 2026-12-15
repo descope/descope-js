@@ -2072,8 +2072,7 @@ class DescopeWc extends BaseDescopeWc {
   #validateInputs() {
     let isValid = true;
     const invalidInputs: HTMLInputElement[] = [];
-    // the screen content only, never a field rendered in the footer
-    Array.from(this.contentRootElement.querySelectorAll('*[name]'))
+    Array.from(this.shadowRoot.querySelectorAll('*[name]'))
       .reverse()
       .forEach((input: HTMLInputElement) => {
         // We are hiding conditional components so we don't want to validate
@@ -2107,9 +2106,8 @@ class DescopeWc extends BaseDescopeWc {
   }
 
   getInputs() {
-    // the screen content only, never a field rendered in the footer
     return Array.from(
-      this.contentRootElement.querySelectorAll(
+      this.shadowRoot.querySelectorAll(
         `*:not(slot)[name]:not([${DESCOPE_ATTRIBUTE_EXCLUDE_FIELD}])`,
       ),
     ) as HTMLInputElement[];

@@ -109,7 +109,7 @@ describe('web-component loading state', () => {
   const getRootEle = () =>
     document
       .getElementsByTagName('descope-wc')[0]
-      .shadowRoot.querySelector('#content-root');
+      .shadowRoot.querySelector('#root');
 
   // every case submits the same way first; only the repeat submit differs
   it.each([

@@ -611,8 +611,7 @@ class BaseDescopeWc extends BaseClass {
   handleKeyPress() {
     this.logger.debug('Enable key press handler');
     // we want to simulate submit when the user presses Enter
-    // on the screen content only (not the footer, which is outside it)
-    this.contentRootElement.onkeydown = (e) => {
+    this.rootElement.onkeydown = (e) => {
       // we do not want to submit the form if the focus is on a link element
       const isLinkEleFocused =
         !!this.shadowRoot.activeElement?.getAttribute('href');
@@ -631,7 +630,7 @@ class BaseDescopeWc extends BaseClass {
 
       e.preventDefault();
       const buttons: NodeListOf<HTMLButtonElement> =
-        this.contentRootElement.querySelectorAll('descope-button');
+        this.rootElement.querySelectorAll('descope-button');
 
       // in case there is a single button on the page, click on it
       if (
@@ -676,7 +675,7 @@ class BaseDescopeWc extends BaseClass {
 
   disableKeyPressHandler() {
     this.logger.debug('Disable key press handler');
-    this.contentRootElement.onkeydown = null;
+    this.rootElement.onkeydown = null;
   }
 
   async getComponentsVersion() {
