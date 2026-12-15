@@ -80,6 +80,9 @@ export const ELEMENTS_TO_IGNORE_ENTER_KEY_ON = [
 
 export const SDK_SCRIPTS_LOAD_TIMEOUT = 5000;
 
+// How long a flow start may wait for the Segment script's anonymous id
+export const SEGMENT_ANONYMOUS_ID_TIMEOUT = 1000;
+
 // The script id of the client-signals connector (content repo,
 // connectors/templates/client-signals/metadata.json). Not loaded in preview.
 export const CLIENT_SIGNALS_SCRIPT_ID = 'clientSignals';

@@ -23,6 +23,7 @@ import {
   POLLING_STATUS_NOT_FOUND_ERROR_CODE,
   RESPONSE_ACTIONS,
   SDK_SCRIPTS_LOAD_TIMEOUT,
+  SEGMENT_ANONYMOUS_ID_TIMEOUT,
   URL_CODE_PARAM_NAME,
   URL_ERR_PARAM_NAME,
   URL_RUN_IDS_PARAM_NAME,
@@ -45,7 +46,6 @@ import {
   isConditionalLoginSupported,
   leadingDebounce,
   linkRunToSsoContext,
-  needsSegmentAnonymousIdWait,
   openCenteredPopup,
   isUnsafeNavigationUrl,
   pickSsoQueryParams,
@@ -58,7 +58,6 @@ import {
   transformStepStateForCustomScreen,
   updateScreenFromScreenState,
   updateTemplateFromScreenState,
-  waitForSegmentAnonymousId,
   withMemCache,
 } from '../helpers';
 import { getABTestingKey } from '../helpers/abTestingKey';
@@ -491,6 +490,20 @@ class DescopeWc extends BaseDescopeWc {
         );
         return null;
       });
+  }
+
+  // The backend reads Segment's anonymous id cookie on flow start, so give the segment
+  // script a moment to create it
+  async #waitForSegmentAnonymousId(script: ClientScript) {
+    const ready = async () => {
+      // joins the load that is already in progress
+      await this.loadSdkScripts([script]);
+      const module = this.loadSdkScriptsModules().find(
+        ({ id }) => id === script.id,
+      );
+      await module?.anonymousIdReady;
+    };
+    await timeoutPromise(SEGMENT_ANONYMOUS_ID_TIMEOUT, ready(), null);
   }
 
   get isDismissScreenErrorOnInput() {
@@ -1030,9 +1043,9 @@ class DescopeWc extends BaseDescopeWc {
 
       // As an optimization - we want to show the first screen if it is possible
       if (!showFirstScreenOnExecutionInit(startScreenId, ssoQueryParams)) {
-        // checked before awaiting so other flows keep their exact timing
-        if (needsSegmentAnonymousIdWait(clientScripts)) {
-          await waitForSegmentAnonymousId();
+        const segmentScript = clientScripts.find(({ id }) => id === 'segment');
+        if (segmentScript) {
+          await this.#waitForSegmentAnonymousId(segmentScript);
         }
         const sdkResp = await this.sdk.flow.start(
           flowId,

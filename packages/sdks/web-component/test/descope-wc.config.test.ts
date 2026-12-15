@@ -130,42 +130,35 @@ describe('web-component config', () => {
   });
 
   describe('segment anonymous id before flow start', () => {
-    const clearCookie = () => {
-      document.cookie =
-        'ajs_anonymous_id=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
-    };
-    let mintedAtStart: boolean | undefined;
-    let minted: boolean;
+    let ready: boolean;
+    let readyAtStart: boolean | undefined;
     let timers: ReturnType<typeof setTimeout>[];
 
-    // stands in for analytics.js, which initializes and creates the cookie a while after loading
-    const mockSegmentScript = (
-      mintAfterMs?: number,
-      initializeAfterMs?: number,
-    ) =>
+    // Stands in for the segment flow script: anonymousIdReady resolves after the given
+    // time, never resolves without one, and is left out for `null`
+    const mockSegmentScript = (readyAfterMs?: number | null) =>
       jest.fn((_initArgs, _inputs, onTokenReady) => {
+        // the real script also reports itself loaded right away, long before the id exists
         onTokenReady(null);
-        if (initializeAfterMs !== undefined) {
-          timers.push(
-            setTimeout(() => {
-              (window as any).analytics = { initialized: true };
-            }, initializeAfterMs),
-          );
-        }
-        if (mintAfterMs !== undefined) {
-          timers.push(
-            setTimeout(() => {
-              minted = true;
-              document.cookie = 'ajs_anonymous_id=minted-id';
-            }, mintAfterMs),
-          );
-        }
-        return { id: 'segment' };
+        if (readyAfterMs === null) return { id: 'segment' };
+        return {
+          id: 'segment',
+          anonymousIdReady: new Promise<void>((resolve) => {
+            if (readyAfterMs === undefined) return;
+            timers.push(
+              setTimeout(() => {
+                ready = true;
+                resolve();
+              }, readyAfterMs),
+            );
+          }),
+        };
       });
 
-    const mountFlow = async (sdkScripts: any[], startScreenId?: string) => {
+    // No startScreenId, so the flow starts with actions and flow.start is sent on load
+    const mountFlow = async (scriptId = 'segment') => {
       fixtures.configContent = {
-        flows: { 'sign-in': { sdkScripts, startScreenId } },
+        flows: { 'sign-in': { sdkScripts: [{ id: scriptId, initArgs: {} }] } },
       };
       document.body.innerHTML = `<descope-wc flow-id="sign-in" project-id="1"></descope-wc>`;
       await waitFor(() => screen.getByShadowText('hey'), {
@@ -173,17 +166,13 @@ describe('web-component config', () => {
       });
     };
 
-    const segment = (initArgs: Record<string, any>) => [
-      { id: 'segment', initArgs },
-    ];
-
     beforeEach(() => {
-      clearCookie();
-      minted = false;
-      mintedAtStart = undefined;
+      ready = false;
+      readyAtStart = undefined;
       timers = [];
+      // records whether the id was ready at the moment flow.start was sent
       startMock.mockImplementationOnce(() => {
-        mintedAtStart = minted;
+        readyAtStart = ready;
         return generateSdkResponse();
       });
       fixtures.pageContent = '<div>hey</div>';
@@ -191,87 +180,41 @@ describe('web-component config', () => {
 
     afterEach(() => {
       timers.forEach(clearTimeout);
-      clearCookie();
-      localStorage.removeItem('ajs_anonymous_id');
       delete (window as any).descope;
-      delete (window as any).analytics;
     });
 
-    it('waits for the ajs_anonymous_id cookie before an action-first start', async () => {
+    it('waits for the segment script before an action-first start', async () => {
       (window as any).descope = { segment: mockSegmentScript(300) };
 
-      await mountFlow(segment({ browserAnalytics: true, publicWriteKey: 'k' }));
+      await mountFlow();
 
-      expect(mintedAtStart).toBe(true);
+      expect(readyAtStart).toBe(true);
     });
 
-    it('starts without the cookie when it does not appear in time', async () => {
-      (window as any).descope = { segment: mockSegmentScript() };
+    it('starts without the id when it is not ready in time', async () => {
+      // would be ready only after the 1s cap
+      (window as any).descope = { segment: mockSegmentScript(3000) };
 
-      await mountFlow(segment({ browserAnalytics: true, publicWriteKey: 'k' }));
+      await mountFlow();
 
-      expect(startMock).toHaveBeenCalled();
-      expect(document.cookie).not.toContain('ajs_anonymous_id');
+      expect(readyAtStart).toBe(false);
     });
 
-    it('does not wait when the visitor already has the cookie', async () => {
-      document.cookie = 'ajs_anonymous_id=existing-id';
-      (window as any).descope = { segment: mockSegmentScript(300) };
+    it('does not wait when the segment script has no id to wait for', async () => {
+      (window as any).descope = { segment: mockSegmentScript(null) };
 
-      await mountFlow(segment({ browserAnalytics: true, publicWriteKey: 'k' }));
+      await mountFlow();
 
-      expect(mintedAtStart).toBe(false);
+      expect(readyAtStart).toBe(false);
     });
 
-    it('does not wait when the visitor has an id in local storage', async () => {
-      localStorage.setItem('ajs_anonymous_id', '"existing-id"');
-      (window as any).descope = { segment: mockSegmentScript(300) };
-
-      await mountFlow(segment({ browserAnalytics: true, publicWriteKey: 'k' }));
-
-      expect(mintedAtStart).toBe(false);
-    });
-
-    it('stops waiting once analytics.js initialized without the cookie', async () => {
-      // the cookie only shows up after analytics.js initialized, so it is not coming from this load
-      (window as any).descope = { segment: mockSegmentScript(600, 100) };
-
-      await mountFlow(segment({ browserAnalytics: true, publicWriteKey: 'k' }));
-
-      expect(mintedAtStart).toBe(false);
-    });
-
-    it('does not wait when browser analytics is off', async () => {
-      (window as any).descope = { segment: mockSegmentScript(300) };
-
-      await mountFlow(
-        segment({ browserAnalytics: false, publicWriteKey: 'k' }),
-      );
-
-      expect(mintedAtStart).toBe(false);
-    });
-
-    it('does not wait when the segment script has no public write key', async () => {
-      (window as any).descope = { segment: mockSegmentScript(300) };
-
-      // without a write key the flow script never loads analytics.js
-      await mountFlow(segment({ browserAnalytics: true }));
-
-      expect(mintedAtStart).toBe(false);
-    });
-
-    it('does not wait when the flow has no segment script', async () => {
-      // another script that happens to set the cookie later: a wait would let it land before start
+    it('does not wait for other scripts', async () => {
+      // same module under another id: waiting for it would make the id ready at start
       (window as any).descope = { other: mockSegmentScript(300) };
 
-      await mountFlow([
-        {
-          id: 'other',
-          initArgs: { browserAnalytics: true, publicWriteKey: 'k' },
-        },
-      ]);
+      await mountFlow('other');
 
-      expect(mintedAtStart).toBe(false);
+      expect(readyAtStart).toBe(false);
     });
   });
 

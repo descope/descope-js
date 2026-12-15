@@ -374,6 +374,12 @@ export type ScriptModule = {
    * Modules should throw an error in case of failure.
    */
   refresh?: () => Promise<void>;
+  /**
+   * Resolves once the browser's anonymous id is available, or will not be. Never rejects.
+   *
+   * This is awaited, up to a cap, before a flow start that runs actions.
+   */
+  anonymousIdReady?: Promise<void>;
 };
 
 export type ClientScript = {
