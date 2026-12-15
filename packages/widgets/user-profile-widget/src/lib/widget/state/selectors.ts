@@ -114,13 +114,8 @@ export const getUserTenants = createSelector(
 export const getCurrentTenantId = (state: State) =>
   state.tenant.currentTenantId;
 
-export type ConsentStatus = 'active' | 'blocked';
-
 const toEpochMillis = (epochSeconds?: number) =>
   epochSeconds ? epochSeconds * 1000 : undefined;
-
-const getConsentStatus = (consent: InboundAppConsent): ConsentStatus =>
-  consent.blocked ? 'blocked' : 'active';
 
 const isConsentExpired = ({ ExpireTime }: InboundAppConsent) =>
   !!ExpireTime && ExpireTime * 1000 < Date.now();
@@ -134,8 +129,6 @@ export const isConsentsListTruncated = (state: State) =>
   (state.consentsList.total ?? 0) > state.consentsList.data.length;
 
 export const getRawConsentsList = (state: State) => state.consentsList.data;
-
-const statusPriority: ConsentStatus[] = ['active', 'blocked'];
 
 const minDefined = (values: (number | undefined)[]) => {
   const defined = values.filter((value): value is number => !!value);
@@ -170,9 +163,7 @@ const buildRow = (members: InboundAppConsent[]) => {
   const [first] = members;
   const createdTime = minDefined(members.map(({ createdTime: t }) => t));
   return {
-    appId: (
-      members.find((member) => getConsentStatus(member) === 'active') || first
-    ).appId,
+    appId: first.appId,
     appIds: members.map(({ appId }) => appId),
     appName: (first.appName || first.appId).trim(),
     appLogo: members.find(({ appLogo }) => appLogo)?.appLogo,
@@ -191,9 +182,6 @@ const buildRow = (members: InboundAppConsent[]) => {
       members.length > 1 && first.dynamicallyRegistered
         ? members.map(describeMember)
         : undefined,
-    status: statusPriority.find((status) =>
-      members.some((member) => getConsentStatus(member) === status),
-    ) as ConsentStatus,
     createdTime,
   };
 };
@@ -201,11 +189,15 @@ const buildRow = (members: InboundAppConsent[]) => {
 export const getConsentsList = createSelector(
   [getRawConsentsList],
   (consents) =>
-    groupConsents(consents.filter((consent) => !isConsentExpired(consent)))
+    groupConsents(
+      consents.filter(
+        (consent) => !consent.blocked && !isConsentExpired(consent),
+      ),
+    )
       .map(buildRow)
       .sort(
         (first, second) =>
-          first.appName.localeCompare(second.appName) ||
-          (second.createdTime || 0) - (first.createdTime || 0),
+          (second.createdTime || 0) - (first.createdTime || 0) ||
+          first.appName.localeCompare(second.appName),
       ),
 );

@@ -34,6 +34,8 @@ const stateOf = (consents: any[]) =>
 
 const state = stateOf(mockConsents.consents);
 
+const dcrNewerActive = { ...dcrNewerBlocked, blocked: false };
+
 describe('user profile inbound apps', () => {
   beforeEach(() => {
     mockHttpClient.post.mockResolvedValue({
@@ -95,14 +97,35 @@ describe('user profile inbound apps', () => {
       expect(isConsentsListTruncated(withTotal(undefined))).toBe(false);
     });
 
-    it('sorts consents by app name and marks status', () => {
+    it('drops blocked consents', () => {
       const rows = getConsentsList(state);
 
-      expect(rows.map(({ appId }) => appId)).toEqual([
+      expect(rows.map(({ appIds }) => appIds).flat()).toEqual([
         activeConsent.appId,
-        blockedConsent.appId,
       ]);
-      expect(rows.map(({ status }) => status)).toEqual(['active', 'blocked']);
+    });
+
+    it('lists the newest granted consent first, then by app name', () => {
+      const consentAt = (
+        appId: string,
+        appName: string,
+        createdTime: number,
+      ) => ({ ...activeConsent, id: appId, appId, appName, createdTime });
+      const rows = getConsentsList(
+        stateOf([
+          consentAt('old', 'Alpha', 100),
+          consentAt('new-b', 'Beta', 300),
+          consentAt('mid', 'Gamma', 200),
+          consentAt('new-a', 'Alpha', 300),
+        ]),
+      );
+
+      expect(rows.map(({ appId }) => appId)).toEqual([
+        'new-a',
+        'new-b',
+        'mid',
+        'old',
+      ]);
     });
 
     it('drops expired consents', () => {
@@ -123,11 +146,11 @@ describe('user profile inbound apps', () => {
     });
 
     it('leaves the expiry empty when the consent has none', () => {
-      const blockedRow = getConsentsList(state).find(
-        ({ appId }) => appId === blockedConsent.appId,
+      const [row] = getConsentsList(
+        stateOf([{ ...activeConsent, ExpireTime: undefined }]),
       );
 
-      expect(blockedRow.expiryDate).toBeUndefined();
+      expect(row.expiryDate).toBeUndefined();
     });
 
     it('passes the granted and updated dates as epoch milliseconds', () => {
@@ -140,17 +163,17 @@ describe('user profile inbound apps', () => {
 
   describe('dynamic registration grouping', () => {
     const rows = getConsentsList(
-      stateOf([dcrNewerBlocked, dcrOlderActive, activeConsent, blockedConsent]),
+      stateOf([dcrNewerActive, dcrOlderActive, activeConsent, blockedConsent]),
     );
     const merged = rows.find(({ appIds }) => appIds.length > 1);
 
     it('merges DCR apps with the same name ignoring case and whitespace', () => {
       expect(merged.appIds).toEqual(['dcr-2', 'dcr-1']);
-      expect(rows).toHaveLength(3);
+      expect(rows).toHaveLength(2);
     });
 
-    it('uses an active member app id for the merged row', () => {
-      expect(merged.appId).toEqual('dcr-1');
+    it('uses the first member app id for the merged row', () => {
+      expect(merged.appId).toEqual('dcr-2');
     });
 
     it('unions scope descriptions without duplicates', () => {
@@ -159,8 +182,8 @@ describe('user profile inbound apps', () => {
 
     it('uses the earliest granted, latest updated and latest expiry', () => {
       expect(merged.grantedDate).toEqual(dcrOlderActive.createdTime * 1000);
-      expect(merged.updatedDate).toEqual(dcrNewerBlocked.modifiedTime * 1000);
-      expect(merged.expiryDate).toEqual(dcrNewerBlocked.ExpireTime * 1000);
+      expect(merged.updatedDate).toEqual(dcrNewerActive.modifiedTime * 1000);
+      expect(merged.expiryDate).toEqual(dcrNewerActive.ExpireTime * 1000);
     });
 
     it('has no expiry when any member never expires', () => {
@@ -174,16 +197,16 @@ describe('user profile inbound apps', () => {
       expect(row.expiryDate).toBeUndefined();
     });
 
-    it('is active when any member is active', () => {
-      expect(merged.status).toEqual('active');
+    it('drops the blocked members of a group and keeps the rest', () => {
+      const [row] = getConsentsList(stateOf([dcrNewerBlocked, dcrOlderActive]));
+
+      expect(row.appIds).toEqual([dcrOlderActive.appId]);
     });
 
-    it('is blocked when none is active but one is blocked', () => {
-      const [row] = getConsentsList(
-        stateOf([dcrExpired, dcrBlockedSameNameAsOther]),
-      );
-
-      expect(row.status).toEqual('blocked');
+    it('drops a group when every member is blocked or expired', () => {
+      expect(
+        getConsentsList(stateOf([dcrExpired, dcrBlockedSameNameAsOther])),
+      ).toEqual([]);
     });
 
     it('drops a group when every member is expired', () => {
@@ -201,11 +224,13 @@ describe('user profile inbound apps', () => {
     });
 
     it('drops the expired members of a group and keeps the rest', () => {
-      const [row] = getConsentsList(
-        stateOf([dcrExpired, dcrBlockedSameNameAsOther]),
-      );
+      const unblockedSameName = {
+        ...dcrBlockedSameNameAsOther,
+        blocked: false,
+      };
+      const [row] = getConsentsList(stateOf([dcrExpired, unblockedSameName]));
 
-      expect(row.appIds).toEqual([dcrBlockedSameNameAsOther.appId]);
+      expect(row.appIds).toEqual([unblockedSameName.appId]);
     });
 
     it('never merges apps that are not dynamically registered', () => {
@@ -246,10 +271,10 @@ describe('user profile inbound apps', () => {
 
     it('is an agent when any member is agentic, otherwise an application', () => {
       const [agentGroup] = getConsentsList(
-        stateOf([dcrOlderActive, { ...dcrNewerBlocked, appAgentic: true }]),
+        stateOf([dcrOlderActive, { ...dcrNewerActive, appAgentic: true }]),
       );
       const [plainGroup] = getConsentsList(
-        stateOf([dcrOlderActive, dcrNewerBlocked]),
+        stateOf([dcrOlderActive, dcrNewerActive]),
       );
 
       expect(agentGroup.kind).toEqual('agent');

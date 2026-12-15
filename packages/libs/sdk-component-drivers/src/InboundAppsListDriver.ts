@@ -4,7 +4,6 @@ type Data = {
   appId: string;
   appName?: string;
   appLogo?: string;
-  status?: string;
   scopes?: string[];
   grantedDate?: number;
   updatedDate?: number;

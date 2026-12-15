@@ -117,40 +117,24 @@ test.describe('inbound apps section', () => {
     );
   });
 
-  test('lists consents with scope descriptions and statuses', async ({
+  test('lists consents with scope descriptions and no status', async ({
     page,
   }) => {
     await openWidget(page);
 
     await expect
-      .poll(
-        async () =>
-          (await getConsentsGridData(page))?.map(
-            ({ appId, status, scopes, grantedDate }) => ({
-              appId,
-              status,
-              scopes,
-              grantedDate,
-            }),
-          ),
-      )
+      .poll(async () => (await getConsentsGridData(page))?.[0])
       .toEqual(
-        expect.arrayContaining([
-          {
-            appId: activeConsent.appId,
-            status: 'active',
-            scopes: ['Read your calendar', 'no-description-scope'],
-            grantedDate: activeConsent.createdTime * 1000,
-          },
-          expect.objectContaining({
-            appId: blockedConsent.appId,
-            status: 'blocked',
-          }),
-        ]),
+        expect.objectContaining({
+          appId: activeConsent.appId,
+          scopes: ['Read your calendar', 'no-description-scope'],
+          grantedDate: activeConsent.createdTime * 1000,
+        }),
       );
+    expect((await getConsentsGridData(page))[0]).not.toHaveProperty('status');
   });
 
-  test('hides expired consents', async ({ page }) => {
+  test('hides expired and blocked consents', async ({ page }) => {
     await openWidget(page);
 
     await expect
@@ -158,10 +142,35 @@ test.describe('inbound apps section', () => {
         async () =>
           (await getConsentsGridData(page))?.map(({ appId }) => appId),
       )
-      .toEqual([activeConsent.appId, blockedConsent.appId]);
+      .toEqual([activeConsent.appId]);
     expect(
       (await getConsentsGridData(page)).map(({ appId }) => appId),
     ).not.toContain(expiredConsent.appId);
+    expect(
+      (await getConsentsGridData(page)).map(({ appId }) => appId),
+    ).not.toContain(blockedConsent.appId);
+  });
+
+  test('lists the newest granted consent first', async ({ page }) => {
+    const newerConsent = {
+      ...activeConsent,
+      id: 'consent-newer',
+      appId: 'app-newer',
+      appName: 'Zeta Agent',
+      createdTime: activeConsent.createdTime + 60,
+    };
+    await page.route(searchConsentsPath, async (route) =>
+      route.fulfill({ json: { consents: [activeConsent, newerConsent] } }),
+    );
+
+    await openWidget(page);
+
+    await expect
+      .poll(
+        async () =>
+          (await getConsentsGridData(page))?.map(({ appId }) => appId),
+      )
+      .toEqual([newerConsent.appId, activeConsent.appId]);
   });
 
   test('hides a group whose members are all expired', async ({ page }) => {
@@ -202,21 +211,6 @@ test.describe('inbound apps section', () => {
 
     await expect.poll(() => getConsentsGridData(page)).toBeTruthy();
     expect(await getInboundAppsReadonly(page)).toBeNull();
-  });
-
-  test('blocked consent is marked so the list hides its revoke button', async ({
-    page,
-  }) => {
-    await openWidget(page);
-
-    await expect
-      .poll(
-        async () =>
-          (await getConsentsGridData(page))
-            ?.filter(({ status }) => status === 'blocked')
-            .map(({ appId }) => appId),
-      )
-      .toEqual([blockedConsent.appId]);
   });
 
   test('shows an error when the consents search fails', async ({ page }) => {
