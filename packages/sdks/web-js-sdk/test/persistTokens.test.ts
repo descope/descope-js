@@ -19,6 +19,7 @@ const descopeHeaders = {
   'x-descope-sdk-version': global.BUILD_VERSION,
   'x-descope-sdk-session-id': expect.any(String),
   'x-descope-project-id': 'pid',
+  'x-descope-protocol-version': '2',
 };
 
 const mockFetch = jest.fn().mockReturnValueOnce(new Promise(() => {}));
@@ -50,6 +51,39 @@ describe('persistTokens', () => {
     });
 
     expect(sdk.getRefreshToken()).toEqual(authInfo.refreshJwt);
+  });
+
+  it('warns once when a refresh token is persisted to localStorage by default', async () => {
+    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    global.fetch = jest.fn().mockReturnValue(createMockReturnValue(authInfo));
+
+    const sdk = createSdk({ projectId: 'pid', persistTokens: true });
+    await sdk.httpClient.get('1/2/3');
+    await sdk.httpClient.get('1/2/3');
+
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    expect(warnSpy).toHaveBeenCalledWith(
+      'Refresh tokens stored in localStorage are accessible to JavaScript and can be stolen by an XSS attack. Configure your Descope project to issue HttpOnly refresh cookies to protect them.',
+    );
+    expect(localStorage.getItem('DSR')).toEqual(authInfo.refreshJwt);
+    warnSpy.mockRestore();
+  });
+
+  it('does not warn when a refresh token is persisted to a cookie', async () => {
+    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    global.fetch = jest.fn().mockReturnValue(createMockReturnValue(authInfo));
+
+    const sdk = createSdk({
+      projectId: 'pid',
+      persistTokens: true,
+      refreshTokenViaCookie: true,
+    });
+    await sdk.httpClient.get('1/2/3');
+
+    expect(warnSpy).not.toHaveBeenCalledWith(
+      expect.stringContaining('Refresh tokens stored in localStorage'),
+    );
+    warnSpy.mockRestore();
   });
 
   describe('set session token via cookie', () => {
@@ -108,7 +142,9 @@ describe('persistTokens', () => {
 
       await new Promise(process.nextTick);
 
-      expect(warnSpy).not.toHaveBeenCalled();
+      expect(warnSpy).not.toHaveBeenCalledWith(
+        expect.stringContaining('Session token cookie'),
+      );
 
       warnSpy.mockRestore();
     });
@@ -135,7 +171,9 @@ describe('persistTokens', () => {
 
       await new Promise(process.nextTick);
 
-      expect(warnSpy).not.toHaveBeenCalled();
+      expect(warnSpy).not.toHaveBeenCalledWith(
+        expect.stringContaining('Session token cookie'),
+      );
 
       warnSpy.mockRestore();
     });
@@ -368,6 +406,80 @@ describe('persistTokens', () => {
         secure: true,
       });
       expect(localStorage.getItem('DSR')).toEqual(authInfo.refreshJwt);
+    });
+
+    it('should keep an ML-DSA session token in local storage instead of a cookie', async () => {
+      window.location = { hostname: authInfo.cookieDomain } as any;
+      const b64url = (s: string) =>
+        btoa(s).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+      // ML-DSA-44 tokens are ~3.5 KB, mostly signature
+      const mlDsaJwt = [
+        b64url(JSON.stringify({ alg: 'ML-DSA-44', kid: 'k', typ: 'JWT' })),
+        authInfo.sessionJwt.split('.')[1],
+        'A'.repeat(3227),
+      ].join('.');
+      const mlDsaAuthInfo = { ...authInfo, sessionJwt: mlDsaJwt };
+
+      const mockFetch = jest
+        .fn()
+        .mockReturnValue(createMockReturnValue(mlDsaAuthInfo));
+      global.fetch = mockFetch;
+
+      const setMock = jest.spyOn(Cookies, 'set');
+      const removeMock = jest.spyOn(Cookies, 'remove');
+
+      const sdk = createSdk({
+        projectId: 'pid',
+        sessionTokenViaCookie: true,
+        persistTokens: true,
+      });
+      await sdk.httpClient.get('1/2/3');
+
+      await new Promise(process.nextTick);
+
+      expect(setMock).not.toHaveBeenCalledWith(
+        'DS',
+        mlDsaJwt,
+        expect.anything(),
+      );
+      expect(removeMock).toHaveBeenCalledWith('DS', {
+        path: authInfo.cookiePath,
+        domain: authInfo.cookieDomain,
+      });
+      expect(localStorage.getItem('DS')).toEqual(mlDsaJwt);
+      expect(sdk.getSessionToken()).toEqual(mlDsaJwt);
+      expect(sdk.getSessionToken()).toHaveLength(mlDsaJwt.length);
+
+      // refresh keeps using the refresh token
+      await sdk.refresh();
+      expect(mockFetch).toHaveBeenLastCalledWith(
+        expect.stringContaining('/v1/auth/refresh'),
+        expect.objectContaining({
+          headers: expect.objectContaining({
+            Authorization: `Bearer pid:${authInfo.refreshJwt}`,
+          }),
+        }),
+      );
+
+      localStorage.removeItem('DS');
+    });
+
+    it('should clear a session token left in local storage when storing a classical one in a cookie', async () => {
+      window.location = { hostname: authInfo.cookieDomain } as any;
+      localStorage.setItem('DS', 'stale');
+
+      global.fetch = jest.fn().mockReturnValue(createMockReturnValue(authInfo));
+
+      const sdk = createSdk({
+        projectId: 'pid',
+        sessionTokenViaCookie: true,
+        persistTokens: true,
+      });
+      await sdk.httpClient.get('1/2/3');
+
+      await new Promise(process.nextTick);
+
+      expect(localStorage.getItem('DS')).toBeNull();
     });
   });
 

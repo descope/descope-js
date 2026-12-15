@@ -2,6 +2,54 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [0.7.39](https://github.com/descope/descope-js/compare/outbound-applications-widget-0.7.38...outbound-applications-widget-0.7.39) (2026-12-14)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.11.0`
+## [0.7.38](https://github.com/descope/descope-js/compare/outbound-applications-widget-0.7.37...outbound-applications-widget-0.7.38) (2026-12-14)
+
+### Dependency Updates
+
+* `sdk-mixins` updated to version `0.30.4`
+* `web-component` updated to version `4.10.4`
+## [0.7.37](https://github.com/descope/descope-js/compare/outbound-applications-widget-0.7.36...outbound-applications-widget-0.7.37) (2026-12-14)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.10.3`
+## [0.7.36](https://github.com/descope/descope-js/compare/outbound-applications-widget-0.7.35...outbound-applications-widget-0.7.36) (2026-12-13)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.10.2`
+## [0.7.35](https://github.com/descope/descope-js/compare/outbound-applications-widget-0.7.34...outbound-applications-widget-0.7.35) (2026-12-13)
+
+### Dependency Updates
+
+* `sdk-mixins` updated to version `0.30.3`
+* `web-component` updated to version `4.10.1`
+## [0.7.34](https://github.com/descope/descope-js/compare/outbound-applications-widget-0.7.33...outbound-applications-widget-0.7.34) (2026-12-10)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.0`
+* `web-component` updated to version `4.10.0`
+## [0.7.33](https://github.com/descope/descope-js/compare/outbound-applications-widget-0.7.32...outbound-applications-widget-0.7.33) (2026-12-10)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.57.1`
+* `web-component` updated to version `4.9.2`
+## [0.7.32](https://github.com/descope/descope-js/compare/outbound-applications-widget-0.7.31...outbound-applications-widget-0.7.32) (2026-12-10)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.57.0`
+* `sdk-helpers` updated to version `0.12.1`
+* `sdk-mixins` updated to version `0.30.2`
+* `sdk-component-drivers` updated to version `0.19.2`
+* `web-component` updated to version `4.9.1`
 ## [0.7.30](https://github.com/descope/descope-js/compare/outbound-applications-widget-0.7.29...outbound-applications-widget-0.7.30) (2026-12-03)
 
 ### Dependency Updates

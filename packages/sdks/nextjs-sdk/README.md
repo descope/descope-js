@@ -8,6 +8,8 @@ Refer to the [Descope React SDK](https://github.com/descope/descope-js/tree/main
 ## Requirements
 
 - The SDK supports Next.js version 13 and above.
+- Node.js `^20.19.0` or `>=22.12.0` (required by the [Descope Node SDK](https://github.com/descope/node-sdk) v3, which loads the ESM-only `jose` v6).
+- Verifying session tokens signed with ML-DSA-44 (post-quantum signing keys) requires Node.js 24.7 or later. If your project uses ML-DSA-44 signing keys, run the [Middleware](<#Require-authentication-for-application-(Middleware)>) on the Node.js runtime (`export const config = { runtime: 'nodejs' }`, Next.js 15.5 and above); edge runtimes may not support ML-DSA-44 in Web Crypto.
 - A Descope `Project ID` is required for using the SDK. Find it on the [project page in the Descope Console](https://app.descope.com/settings/project).
 
 ## Installing the SDK

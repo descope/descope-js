@@ -2,6 +2,71 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [4.11.0](https://github.com/descope/descope-js/compare/web-component-4.10.4...web-component-4.11.0) (2026-12-14)
+
+
+### Features
+
+* **web-component:** stop client scripts on disconnect, add Amplitude e2e RELEASE ([#1595](https://github.com/descope/descope-js/issues/1595)) ([da82ec1](https://github.com/descope/descope-js/commit/da82ec1614f1876997f9ff1b4ae8285708acc3ad)), closes [descope/etc#21229](https://github.com/descope/etc/issues/21229)
+
+## [4.10.4](https://github.com/descope/descope-js/compare/web-component-4.10.3...web-component-4.10.4) (2026-12-14)
+
+### Dependency Updates
+
+* `sdk-mixins` updated to version `0.30.4`
+
+### Bug Fixes
+
+* **web-component:** re-release web-component, sdk-mixins and widgets with build output RELEASE ([#1609](https://github.com/descope/descope-js/issues/1609)) ([7367cb4](https://github.com/descope/descope-js/commit/7367cb4c743affdf2f0d74909a2ed7205c90c362)), closes [#1608](https://github.com/descope/descope-js/issues/1608) [#1608](https://github.com/descope/descope-js/issues/1608) [#1606](https://github.com/descope/descope-js/issues/1606) [#1608](https://github.com/descope/descope-js/issues/1608)
+
+## [4.10.3](https://github.com/descope/descope-js/compare/web-component-4.10.2...web-component-4.10.3) (2026-12-14)
+
+
+### Bug Fixes
+
+* **web-component:** restore attested cross-origin OAuth popup handoff RELEASE ([#1606](https://github.com/descope/descope-js/issues/1606)) ([08ecbcc](https://github.com/descope/descope-js/commit/08ecbccccf46174cec771aa708f8315c32fa67e8)), closes [#1571](https://github.com/descope/descope-js/issues/1571) [#1502](https://github.com/descope/descope-js/issues/1502) [#1502](https://github.com/descope/descope-js/issues/1502) [#1571](https://github.com/descope/descope-js/issues/1571) [#1571](https://github.com/descope/descope-js/issues/1571) [#1571](https://github.com/descope/descope-js/issues/1571) [#1502](https://github.com/descope/descope-js/issues/1502) [descope/auth-hosting#3319](https://github.com/descope/auth-hosting/issues/3319)
+
+## [4.10.2](https://github.com/descope/descope-js/compare/web-component-4.10.1...web-component-4.10.2) (2026-12-13)
+
+
+### Bug Fixes
+
+* **web-component:** bump @descope/flow-scripts to 1.0.33 RELEASE ([#1604](https://github.com/descope/descope-js/issues/1604)) ([d262272](https://github.com/descope/descope-js/commit/d262272943d2f481b266446dd5ade03baba19963))
+
+## [4.10.1](https://github.com/descope/descope-js/compare/web-component-4.10.0...web-component-4.10.1) (2026-12-13)
+
+### Dependency Updates
+
+* `sdk-mixins` updated to version `0.30.3`
+## [4.10.0](https://github.com/descope/descope-js/compare/web-component-4.9.2...web-component-4.10.0) (2026-12-10)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.0`
+
+### Features
+
+* **web-component:** data source requests for flow components RELEASE ([#1506](https://github.com/descope/descope-js/issues/1506)) ([acc7da0](https://github.com/descope/descope-js/commit/acc7da06095b68489dc35facd5243176a8f44d4d)), closes [content#2512](https://github.com/descope/content/issues/2512) [backend#2936](https://github.com/descope/backend/issues/2936)
+
+## [4.9.2](https://github.com/descope/descope-js/compare/web-component-4.9.1...web-component-4.9.2) (2026-12-10)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.57.1`
+## [4.9.1](https://github.com/descope/descope-js/compare/web-component-4.9.0...web-component-4.9.1) (2026-12-10)
+
+### Dependency Updates
+
+* `sdk-helpers` updated to version `0.12.1`
+* `sdk-mixins` updated to version `0.30.2`
+* `web-js-sdk` updated to version `1.57.0`
+
+### Bug Fixes
+
+* **web-component:** allow custom app schemes in redirect guard ([#1601](https://github.com/descope/descope-js/issues/1601)) ([8722dbc](https://github.com/descope/descope-js/commit/8722dbc36b2a43f25360676ed22e62c13ee7bdf4))
+* **web-component:** reject non-navigable url schemes in redirects ([#1597](https://github.com/descope/descope-js/issues/1597)) ([b9e4dfd](https://github.com/descope/descope-js/commit/b9e4dfd9a605d10071ab8e48e67ae2b618432247))
+* **web-sdk:** warn on refresh token storage and restrict redirects and p ([#1571](https://github.com/descope/descope-js/issues/1571)) ([8353671](https://github.com/descope/descope-js/commit/835367110e78575b791c9808e61b107c01c2cf34))
+
 ## [4.8.3](https://github.com/descope/descope-js/compare/web-component-4.8.2...web-component-4.8.3) (2026-12-03)
 
 

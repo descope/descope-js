@@ -1,6 +1,6 @@
 {
   "name": "@descope/sdk-mixins",
-  "version": "0.30.0",
+  "version": "0.30.4",
   "author": "Descope Team <info@descope.com>",
   "homepage": "https://github.com/descope/sdk-mixins",
   "bugs": {
@@ -72,7 +72,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/descope/sdk-mixins.git"
+    "url": "https://github.com/descope/descope-js.git"
   },
   "files": [
     "dist"
@@ -140,6 +140,6 @@
     "redux-thunk": "3.1.0"
   },
   "overrides": {
-    "terser": "^5.14.2"
+    "terser": "^5.51.3"
   }
 }

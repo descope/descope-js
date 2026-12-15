@@ -7,6 +7,7 @@ const coreJs = {
     verifyOneTapIDToken: jest.fn(),
   },
   webauthn: {},
+  wallet: {},
   refresh: jest.fn(),
   httpClient: {
     buildUrl: jest
