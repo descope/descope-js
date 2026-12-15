@@ -1203,10 +1203,7 @@ const hasStoredSegmentAnonymousId = () => {
   }
 };
 
-// Segment Auto Audit reads the ajs_anonymous_id cookie that analytics.js creates after it
-// loads, so a new visitor's first request waits briefly for it, like the fingerprint gate.
-// ponytail: polls, since cookies have no change event in every browser
-// a Segment script that loads analytics.js, and no id yet that would stop it minting one
+// true when the flow loads analytics.js and the visitor has no id yet, so a cookie is coming
 export const needsSegmentAnonymousIdWait = (scripts: ClientScript[]) => {
   const segment = scripts.find((script) => script.id === 'segment');
   return (
@@ -1217,6 +1214,7 @@ export const needsSegmentAnonymousIdWait = (scripts: ClientScript[]) => {
   );
 };
 
+// the backend reads this cookie on flow start; polls, as not every browser has a cookie change event
 export const waitForSegmentAnonymousId = async () => {
   const deadline = Date.now() + SEGMENT_ANONYMOUS_ID_WAIT_MS;
   // analytics.js mints the cookie before it reports initialized, so after that it is not coming
