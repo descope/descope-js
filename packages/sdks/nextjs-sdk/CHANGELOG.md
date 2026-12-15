@@ -2,6 +2,94 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [1.0.9](https://github.com/descope/descope-js/compare/nextjs-sdk-1.0.8...nextjs-sdk-1.0.9) (2026-12-14)
+
+### Dependency Updates
+
+* `react-sdk` updated to version `3.6.12`
+* `web-component` updated to version `4.11.0`
+## [1.0.8](https://github.com/descope/descope-js/compare/nextjs-sdk-1.0.7...nextjs-sdk-1.0.8) (2026-12-14)
+
+### Dependency Updates
+
+* `react-sdk` updated to version `3.6.11`
+* `web-component` updated to version `4.10.4`
+## [1.0.7](https://github.com/descope/descope-js/compare/nextjs-sdk-1.0.6...nextjs-sdk-1.0.7) (2026-12-14)
+
+
+### Bug Fixes
+
+* **ci:** stop Release Next from publishing unbuilt stable versions RELEASE ([#1608](https://github.com/descope/descope-js/issues/1608)) ([a098a04](https://github.com/descope/descope-js/commit/a098a0485590bc8a802c1165019cc050f8b9d793)), closes [#1606](https://github.com/descope/descope-js/issues/1606) [#1606](https://github.com/descope/descope-js/issues/1606) [#1606](https://github.com/descope/descope-js/issues/1606)
+
+## [1.0.6](https://github.com/descope/descope-js/compare/nextjs-sdk-1.0.5...nextjs-sdk-1.0.6) (2026-12-14)
+
+### Dependency Updates
+
+* `react-sdk` updated to version `3.6.10`
+* `web-component` updated to version `4.10.3`
+## [1.0.5](https://github.com/descope/descope-js/compare/nextjs-sdk-1.0.4...nextjs-sdk-1.0.5) (2026-12-13)
+
+### Dependency Updates
+
+* `react-sdk` updated to version `3.6.9`
+* `web-component` updated to version `4.10.2`
+## [1.0.4](https://github.com/descope/descope-js/compare/nextjs-sdk-1.0.3...nextjs-sdk-1.0.4) (2026-12-13)
+
+### Dependency Updates
+
+* `react-sdk` updated to version `3.6.8`
+* `web-component` updated to version `4.10.1`
+## [1.0.3](https://github.com/descope/descope-js/compare/nextjs-sdk-1.0.2...nextjs-sdk-1.0.3) (2026-12-10)
+
+### Dependency Updates
+
+* `react-sdk` updated to version `3.6.7`
+* `web-component` updated to version `4.10.0`
+## [1.0.2](https://github.com/descope/descope-js/compare/nextjs-sdk-1.0.1...nextjs-sdk-1.0.2) (2026-12-10)
+
+### Dependency Updates
+
+* `react-sdk` updated to version `3.6.6`
+* `core-js-sdk` updated to version `2.81.0`
+* `web-component` updated to version `4.9.2`
+## [1.0.1](https://github.com/descope/descope-js/compare/nextjs-sdk-1.0.0...nextjs-sdk-1.0.1) (2026-12-10)
+
+### Dependency Updates
+
+* `react-sdk` updated to version `3.6.5`
+* `core-js-sdk` updated to version `2.80.0`
+* `web-component` updated to version `4.9.1`
+## [0.17.3](https://github.com/descope/descope-js/compare/nextjs-sdk-0.17.2...nextjs-sdk-0.17.3) (2026-12-03)
+
+### Dependency Updates
+
+* `react-sdk` updated to version `3.6.3`
+* `web-component` updated to version `4.8.3`
+## [0.17.2](https://github.com/descope/descope-js/compare/nextjs-sdk-0.17.1...nextjs-sdk-0.17.2) (2026-12-02)
+
+### Dependency Updates
+
+* `react-sdk` updated to version `3.6.2`
+* `web-component` updated to version `4.8.2`
+## [0.17.1](https://github.com/descope/descope-js/compare/nextjs-sdk-0.17.0...nextjs-sdk-0.17.1) (2026-11-30)
+
+### Dependency Updates
+
+* `react-sdk` updated to version `3.6.1`
+* `web-component` updated to version `4.8.1`
+## [0.17.0](https://github.com/descope/descope-js/compare/nextjs-sdk-0.16.34...nextjs-sdk-0.17.0) (2026-11-26)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.55.0`
+* `react-sdk` updated to version `3.6.0`
+* `core-js-sdk` updated to version `2.79.0`
+* `web-component` updated to version `4.8.0`
+
+### Features
+
+* **sdks:** add SSO single logout options to logout and logoutAll RELEASE ([#1568](https://github.com/descope/descope-js/issues/1568)) ([63b6e5b](https://github.com/descope/descope-js/commit/63b6e5b6e9abd03bfb38cad675b147f8e843b5f1))
+
 ## [0.16.34](https://github.com/descope/descope-js/compare/nextjs-sdk-0.16.33...nextjs-sdk-0.16.34) (2026-11-17)
 
 ### Dependency Updates

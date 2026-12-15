@@ -95,5 +95,29 @@ describe('web-component', () => {
         { timeout: 6000 },
       );
     });
+
+    it('should not submit wsfed idp form to an unsupported url scheme', async () => {
+      startMock.mockReturnValue(
+        generateSdkResponse({
+          action: RESPONSE_ACTIONS.loadForm,
+          wsFedIdpResponseUrl: 'data:text/html,x',
+          wsFedIdpResponseWresult: 'rstr-xml-dummy-value',
+        }),
+      );
+      const mockSubmitForm = jest.spyOn(helpers, 'submitForm');
+      mockSubmitForm.mockImplementation(() => {});
+
+      document.body.innerHTML = `<descope-wc flow-id="versioned-flow" project-id="1"></descope-wc>`;
+      const onClosed = jest.fn();
+      document
+        .querySelector('descope-wc')
+        .addEventListener('popupclosed', onClosed);
+
+      await waitFor(() => expect(onClosed).toHaveBeenCalled(), {
+        timeout: 8000,
+      });
+      expect(mockSubmitForm).not.toHaveBeenCalled();
+      expect(document.querySelector('form')).toBeNull();
+    });
   });
 });

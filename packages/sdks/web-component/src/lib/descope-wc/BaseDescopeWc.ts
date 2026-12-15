@@ -81,6 +81,7 @@ class BaseDescopeWc extends BaseClass {
       'base-url',
       'tenant',
       'locale',
+      'locales',
       'debug',
       'storage-prefix',
       'preview',
@@ -238,6 +239,11 @@ class BaseDescopeWc extends BaseClass {
     return this.getAttribute('locale') || undefined;
   }
 
+  // a preference list of locales (e.g. 'fr-CA,fr,en' or an OIDC ui_locales value 'fr-CA fr en'), used instead of `locale` when set
+  get locales() {
+    return this.getAttribute('locales') || undefined;
+  }
+
   get autoFocus(): AutoFocusOptions {
     const res = this.getAttribute('auto-focus') ?? 'true';
     if (res === 'skipFirstScreen') {
@@ -330,6 +336,7 @@ class BaseDescopeWc extends BaseClass {
       'base-url',
       'tenant',
       'locale',
+      'locales',
       'debug',
       'redirect-url',
       'auto-focus',
@@ -762,6 +769,7 @@ class BaseDescopeWc extends BaseClass {
       tenant: this.tenantId,
       redirectUrl: this.redirectUrl,
       locale: this.locale,
+      locales: this.locales,
       stepId,
       executionId,
       token,

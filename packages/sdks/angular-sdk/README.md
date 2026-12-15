@@ -131,6 +131,9 @@ export class AppComponent {
      locale can be any supported locale which the flow's screen translated to, if not provided, the locale is taken from the browser's locale.
      locale="en"
 
+     locales is a preference list of locales separated by commas or spaces (e.g. an OIDC ui_locales value), used instead of locale when provided. The first locale the flow is translated to is used, and an entry like "fr-CA" also matches "fr" when "fr-CA" itself is not translated.
+     locales="fr-CA fr en"
+
      debug can be set to true to enable debug mode
      debug="true"
 
@@ -303,6 +306,25 @@ export class AppComponent implements OnInit {
   logout() {
     this.authService.descopeSdk.logout();
   }
+}
+```
+
+### SSO Single Logout
+
+When the user signed in through a SAML SSO configuration that has single logout turned on, pass `ssoLogout: true` to `logout` (or `logoutAll`) to also log the user out of the identity provider. The Descope session ends either way. If there is a logout to do at the identity provider, the response has `ssoLogoutUrl`, and the app sends the browser to it. The identity provider then sends the browser back to `redirectUrl`, which must be in the project's approved domains (when empty, the SSO configuration's redirect URL is used).
+
+```ts
+logout() {
+  this.authService.descopeSdk
+    .logout(undefined, {
+      ssoLogout: true,
+      redirectUrl: 'https://app.example.com/signed-out'
+    })
+    .subscribe((res) => {
+      if (res.data?.ssoLogoutUrl) {
+        window.location.href = res.data.ssoLogoutUrl;
+      }
+    });
 }
 ```
 

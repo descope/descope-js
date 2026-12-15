@@ -2,6 +2,161 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [3.6.12](https://github.com/descope/descope-js/compare/react-sdk-3.6.11...react-sdk-3.6.12) (2026-12-14)
+
+### Dependency Updates
+
+* `outbound-applications-widget` updated to version `0.7.39`
+* `tenant-profile-widget` updated to version `0.11.33`
+* `user-management-widget` updated to version `0.22.8`
+* `user-profile-widget` updated to version `0.21.19`
+* `web-component` updated to version `4.11.0`
+## [3.6.11](https://github.com/descope/descope-js/compare/react-sdk-3.6.10...react-sdk-3.6.11) (2026-12-14)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.5`
+* `applications-portal-widget` updated to version `0.9.26`
+* `audit-management-widget` updated to version `0.9.26`
+* `outbound-applications-widget` updated to version `0.7.38`
+* `role-management-widget` updated to version `0.10.26`
+* `tenant-profile-widget` updated to version `0.11.32`
+* `user-management-widget` updated to version `0.22.7`
+* `user-profile-widget` updated to version `0.21.18`
+* `web-component` updated to version `4.10.4`
+## [3.6.10](https://github.com/descope/descope-js/compare/react-sdk-3.6.9...react-sdk-3.6.10) (2026-12-14)
+
+### Dependency Updates
+
+* `outbound-applications-widget` updated to version `0.7.37`
+* `tenant-profile-widget` updated to version `0.11.31`
+* `user-management-widget` updated to version `0.22.6`
+* `user-profile-widget` updated to version `0.21.17`
+* `web-component` updated to version `4.10.3`
+## [3.6.9](https://github.com/descope/descope-js/compare/react-sdk-3.6.8...react-sdk-3.6.9) (2026-12-13)
+
+### Dependency Updates
+
+* `outbound-applications-widget` updated to version `0.7.36`
+* `tenant-profile-widget` updated to version `0.11.30`
+* `user-management-widget` updated to version `0.22.5`
+* `user-profile-widget` updated to version `0.21.16`
+* `web-component` updated to version `4.10.2`
+## [3.6.8](https://github.com/descope/descope-js/compare/react-sdk-3.6.7...react-sdk-3.6.8) (2026-12-13)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.4`
+* `applications-portal-widget` updated to version `0.9.25`
+* `audit-management-widget` updated to version `0.9.25`
+* `outbound-applications-widget` updated to version `0.7.35`
+* `role-management-widget` updated to version `0.10.25`
+* `tenant-profile-widget` updated to version `0.11.29`
+* `user-management-widget` updated to version `0.22.4`
+* `user-profile-widget` updated to version `0.21.15`
+* `web-component` updated to version `4.10.1`
+## [3.6.7](https://github.com/descope/descope-js/compare/react-sdk-3.6.6...react-sdk-3.6.7) (2026-12-10)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.3`
+* `applications-portal-widget` updated to version `0.9.24`
+* `audit-management-widget` updated to version `0.9.24`
+* `outbound-applications-widget` updated to version `0.7.34`
+* `role-management-widget` updated to version `0.10.24`
+* `tenant-profile-widget` updated to version `0.11.28`
+* `user-management-widget` updated to version `0.22.3`
+* `user-profile-widget` updated to version `0.21.14`
+* `web-component` updated to version `4.10.0`
+* `web-js-sdk` updated to version `1.58.0`
+## [3.6.6](https://github.com/descope/descope-js/compare/react-sdk-3.6.5...react-sdk-3.6.6) (2026-12-10)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.2`
+* `applications-portal-widget` updated to version `0.9.23`
+* `audit-management-widget` updated to version `0.9.23`
+* `core-js-sdk` updated to version `2.81.0`
+* `outbound-applications-widget` updated to version `0.7.33`
+* `role-management-widget` updated to version `0.10.23`
+* `tenant-profile-widget` updated to version `0.11.27`
+* `user-management-widget` updated to version `0.22.2`
+* `user-profile-widget` updated to version `0.21.13`
+* `web-component` updated to version `4.9.2`
+* `web-js-sdk` updated to version `1.57.1`
+## [3.6.5](https://github.com/descope/descope-js/compare/react-sdk-3.6.4...react-sdk-3.6.5) (2026-12-10)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.1`
+* `applications-portal-widget` updated to version `0.9.22`
+* `audit-management-widget` updated to version `0.9.22`
+* `core-js-sdk` updated to version `2.80.0`
+* `outbound-applications-widget` updated to version `0.7.32`
+* `role-management-widget` updated to version `0.10.22`
+* `sdk-helpers` updated to version `0.12.1`
+* `tenant-profile-widget` updated to version `0.11.26`
+* `user-management-widget` updated to version `0.22.1`
+* `user-profile-widget` updated to version `0.21.12`
+* `web-component` updated to version `4.9.1`
+* `web-js-sdk` updated to version `1.57.0`
+
+### Bug Fixes
+
+* **web-sdk:** warn on refresh token storage and restrict redirects and p ([#1571](https://github.com/descope/descope-js/issues/1571)) ([8353671](https://github.com/descope/descope-js/commit/835367110e78575b791c9808e61b107c01c2cf34))
+
+## [3.6.3](https://github.com/descope/descope-js/compare/react-sdk-3.6.2...react-sdk-3.6.3) (2026-12-03)
+
+### Dependency Updates
+
+* `outbound-applications-widget` updated to version `0.7.30`
+* `tenant-profile-widget` updated to version `0.11.24`
+* `user-management-widget` updated to version `0.21.21`
+* `user-profile-widget` updated to version `0.21.10`
+* `web-component` updated to version `4.8.3`
+## [3.6.2](https://github.com/descope/descope-js/compare/react-sdk-3.6.1...react-sdk-3.6.2) (2026-12-02)
+
+### Dependency Updates
+
+* `outbound-applications-widget` updated to version `0.7.29`
+* `tenant-profile-widget` updated to version `0.11.23`
+* `user-management-widget` updated to version `0.21.20`
+* `user-profile-widget` updated to version `0.21.9`
+* `web-component` updated to version `4.8.2`
+## [3.6.1](https://github.com/descope/descope-js/compare/react-sdk-3.6.0...react-sdk-3.6.1) (2026-11-30)
+
+### Dependency Updates
+
+* `outbound-applications-widget` updated to version `0.7.28`
+* `tenant-profile-widget` updated to version `0.11.22`
+* `user-management-widget` updated to version `0.21.19`
+* `user-profile-widget` updated to version `0.21.8`
+* `web-component` updated to version `4.8.1`
+## [3.6.0](https://github.com/descope/descope-js/compare/react-sdk-3.5.7...react-sdk-3.6.0) (2026-11-26)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.10.20`
+* `applications-portal-widget` updated to version `0.9.20`
+* `audit-management-widget` updated to version `0.9.20`
+* `core-js-sdk` updated to version `2.79.0`
+* `outbound-applications-widget` updated to version `0.7.27`
+* `role-management-widget` updated to version `0.10.20`
+* `tenant-profile-widget` updated to version `0.11.21`
+* `user-management-widget` updated to version `0.21.18`
+* `user-profile-widget` updated to version `0.21.7`
+* `web-component` updated to version `4.8.0`
+* `web-js-sdk` updated to version `1.55.0`
+
+### Features
+
+* **sdks:** add SSO single logout options to logout and logoutAll RELEASE ([#1568](https://github.com/descope/descope-js/issues/1568)) ([63b6e5b](https://github.com/descope/descope-js/commit/63b6e5b6e9abd03bfb38cad675b147f8e843b5f1))
+
+
+### Bug Fixes
+
+* **react-sdk:** move example app to react-router v7 ([#1562](https://github.com/descope/descope-js/issues/1562)) ([79dc0d3](https://github.com/descope/descope-js/commit/79dc0d3f536159f69ee56747601f60af21fe3e0c)), closes [#703](https://github.com/descope/descope-js/issues/703) [#737](https://github.com/descope/descope-js/issues/737) [#1537](https://github.com/descope/descope-js/issues/1537) [#1539](https://github.com/descope/descope-js/issues/1539) [#1537](https://github.com/descope/descope-js/issues/1537) [#1539](https://github.com/descope/descope-js/issues/1539)
+
 ## [3.5.7](https://github.com/descope/descope-js/compare/react-sdk-3.5.6...react-sdk-3.5.7) (2026-11-17)
 
 ### Dependency Updates

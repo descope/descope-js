@@ -72,6 +72,67 @@ describe('web-component page state and templates', () => {
     );
   });
 
+  it('should not re-render the screen when the same step returns with an error after a forward step', async () => {
+    startMock.mockReturnValueOnce(
+      generateSdkResponse({ stepId: '1', screenId: 'A' }),
+    );
+    nextMock
+      .mockReturnValueOnce(generateSdkResponse({ stepId: '2', screenId: 'B' }))
+      .mockReturnValueOnce(
+        generateSdkResponse({
+          stepId: '2',
+          screenId: 'B',
+          screenState: { errorText: 'Wrong code' },
+        }),
+      );
+
+    fixtures.pageContent = `<descope-button>next</descope-button><div>ScreenA</div>`;
+
+    document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc flow-id="otpSignInEmail" project-id="1"></descope-wc>`;
+
+    await waitFor(() => screen.getByShadowText('ScreenA'), {
+      timeout: WAIT_TIMEOUT,
+    });
+
+    fixtures.pageContent = `<descope-button>verify</descope-button><div>ScreenB</div><span ${ELEMENT_TYPE_ATTRIBUTE}="error-message">xxx</span>`;
+
+    fireEvent.click(screen.getByShadowText('next'));
+
+    // step 1 -> 2 animates, and jsdom never fires transitionend on its own
+    const wc = document.querySelector('descope-wc');
+    await waitFor(
+      () => {
+        wc.shadowRoot
+          .querySelector('.fade-out')
+          ?.dispatchEvent(new Event('transitionend'));
+        expect(screen.getByShadowText('ScreenB')).toBeInTheDocument();
+      },
+      { timeout: WAIT_TIMEOUT },
+    );
+
+    const screenB = screen.getByShadowText('ScreenB');
+    // a re-render would fetch the page again and show this instead
+    fixtures.pageContent = `<div>ScreenBRendered</div>`;
+
+    fireEvent.click(screen.getByShadowText('verify'));
+
+    await waitFor(
+      () =>
+        screen.getByShadowText('Wrong code', {
+          selector: `[${ELEMENT_TYPE_ATTRIBUTE}="error-message"]`,
+        }),
+      { timeout: WAIT_TIMEOUT },
+    );
+
+    // give a re-render (state subscribers run on a timer) the chance to happen
+    await expect(
+      waitFor(() => screen.getByShadowText('ScreenBRendered'), {
+        timeout: 1000,
+      }),
+    ).rejects.toThrow();
+    expect(screen.getByShadowText('ScreenB')).toBe(screenB);
+  });
+
   it('should update page inputs according to screen state', async () => {
     startMock.mockReturnValueOnce(generateSdkResponse());
     nextMock.mockReturnValueOnce(

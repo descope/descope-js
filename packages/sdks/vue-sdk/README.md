@@ -46,6 +46,7 @@ app.mount('#app');
   <!-- theme="dark" theme can be "light", "dark" or "os", which auto select a theme based on the OS theme. Default is "light" -->
   <!-- v-bind:debug="true" debug can be set to true to enable debug mode -->
   <!-- locale="en" locale can be any supported locale which the flow's screen translated to, if not provided, the locale is taken from the browser's locale. -->
+  <!-- locales="fr-CA fr en" locales is a preference list of locales separated by commas or spaces (e.g. an OIDC ui_locales value), used instead of locale when provided. The first locale the flow is translated to is used, and an entry like "fr-CA" also matches "fr" when "fr-CA" itself is not translated. -->
   <!-- tenant="tenantId" tenant ID for SSO (SAML) login. If not provided, Descope will use the domain of available email to choose the tenant -->
   <!-- redirectUrl="redirectUrl" Redirect URL for OAuth and SSO (will be used when redirecting back from the OAuth provider / IdP), or for "Magic Link" and "Enchanted Link" (will be used as a link in the message sent to the the user) -->
   <!-- autoFocus="skipFirstScreen" autoFocus can be true, false or "skipFirstScreen". Default is true. - true: automatically focus on the first input of each screen - false: do not automatically focus on screen's inputs - "skipFirstScreen": automatically focus on the first input of each screen, except first screen -->
@@ -160,6 +161,24 @@ const { logout } = useDescope();
 Note: `useSession` triggers a single request to the Descope backend to attempt to refresh the session. If you **don't** `useSession` on your app, the session will not be refreshed automatically. If your app does not require `useSession`, you can trigger the refresh manually by calling `refresh` from `useDescope` hook.
 
 **For more SDK usage examples refer to [docs](https://docs.descope.com/build/guides/client_sdks/)**
+
+### SSO Single Logout
+
+When the user signed in through a SAML SSO configuration that has single logout turned on, pass `ssoLogout: true` to `logout` (or `logoutAll`) to also log the user out of the identity provider. The Descope session ends either way. If there is a logout to do at the identity provider, the response has `ssoLogoutUrl`, and the app sends the browser to it. The identity provider then sends the browser back to `redirectUrl`, which must be in the project's approved domains (when empty, the SSO configuration's redirect URL is used).
+
+```js
+const { logout } = useDescope();
+
+const onLogout = async () => {
+  const res = await logout(undefined, {
+    ssoLogout: true,
+    redirectUrl: 'https://app.example.com/signed-out',
+  });
+  if (res.data?.ssoLogoutUrl) {
+    window.location.href = res.data.ssoLogoutUrl;
+  }
+};
+```
 
 ### Session token server validation (pass session token to server API)
 

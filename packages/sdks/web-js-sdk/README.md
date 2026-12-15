@@ -42,6 +42,12 @@ const sdk = descopeSdk({
      */
   */
   sessionTokenViaCookie: false,
+
+  /* By default, refresh tokens returned in the response are stored in localStorage.
+  An XSS vulnerability can expose them. For XSS-resistant refresh token storage,
+  configure your Descope project to manage refresh tokens in Secure, HttpOnly cookies.
+  `refreshTokenViaCookie: true` sets a JavaScript-readable cookie (not HttpOnly),
+  so it does not protect against XSS. */
   /* Automatically schedule a call refresh session call after a successful authentication:
   Note: due to browser limitation, the maximum interval for the refresh has an upper bound of 2^32 - 1 milliseconds (approximately 24.8 days).
   */
@@ -108,6 +114,20 @@ if (!res.ok) {
 // Get session token
 // Can be used to pass token to server on header
 const sessionToken = sdk.getSessionToken();
+```
+
+### SSO Single Logout
+
+`logout` and `logoutAll` clear the stored tokens and end the Descope session. When the user signed in through a SAML SSO configuration that has single logout turned on, pass `ssoLogout: true` to also log the user out of the identity provider. If there is a logout to do there, the response has `ssoLogoutUrl`, and the app sends the browser to it. The identity provider then sends the browser back to `redirectUrl`, which must be in the project's approved domains (when empty, the SSO configuration's redirect URL is used).
+
+```js
+const res = await sdk.logout(undefined, {
+  ssoLogout: true,
+  redirectUrl: 'https://app.example.com/signed-out',
+});
+if (res.data?.ssoLogoutUrl) {
+  window.location.href = res.data.ssoLogoutUrl;
+}
 ```
 
 ### Usage with OIDC
