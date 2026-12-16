@@ -2,6 +2,13 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [4.12.0](https://github.com/descope/descope-js/compare/web-component-4.11.0...web-component-4.12.0) (2026-12-16)
+
+
+### Features
+
+* **web-component:** config.json flow footer and claim banner RELEASE ([#1577](https://github.com/descope/descope-js/issues/1577)) ([08ce9b1](https://github.com/descope/descope-js/commit/08ce9b163afbd8e3f67bc4e5c008088d7926d008)), closes [backend#4074](https://github.com/descope/backend/issues/4074) [content#2713](https://github.com/descope/content/issues/2713) [descope/etc#20279](https://github.com/descope/etc/issues/20279) [web-components-ui#1173](https://github.com/descope/web-components-ui/issues/1173) [backend#4134](https://github.com/descope/backend/issues/4134) [web-components-ui#1173](https://github.com/descope/web-components-ui/issues/1173)
+
 ## [4.11.0](https://github.com/descope/descope-js/compare/web-component-4.10.4...web-component-4.11.0) (2026-12-14)
 
 
