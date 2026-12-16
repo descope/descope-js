@@ -125,9 +125,6 @@ const describeScopes = (consent: InboundAppConsent) =>
     (scope) => consent.scopeDescriptions?.[scope] || scope,
   );
 
-export const isConsentsListTruncated = (state: State) =>
-  (state.consentsList.total ?? 0) > state.consentsList.data.length;
-
 export const getRawConsentsList = (state: State) => state.consentsList.data;
 
 const minDefined = (values: (number | undefined)[]) => {
@@ -161,14 +158,14 @@ const describeMember = ({ appName, appId }: InboundAppConsent) =>
 
 const buildRow = (members: InboundAppConsent[]) => {
   const [first] = members;
-  const createdTime = minDefined(members.map(({ createdTime: t }) => t));
   return {
     appId: first.appId,
-    appIds: members.map(({ appId }) => appId),
     appName: (first.appName || first.appId).trim(),
     appLogo: members.find(({ appLogo }) => appLogo)?.appLogo,
     scopes: [...new Set(members.flatMap(describeScopes))],
-    grantedDate: toEpochMillis(createdTime),
+    grantedDate: toEpochMillis(
+      minDefined(members.map(({ createdTime }) => createdTime)),
+    ),
     updatedDate: toEpochMillis(
       maxDefined(members.map(({ modifiedTime }) => modifiedTime)),
     ),
@@ -182,7 +179,6 @@ const buildRow = (members: InboundAppConsent[]) => {
       members.length > 1 && first.dynamicallyRegistered
         ? members.map(describeMember)
         : undefined,
-    createdTime,
   };
 };
 
@@ -197,7 +193,7 @@ export const getConsentsList = createSelector(
       .map(buildRow)
       .sort(
         (first, second) =>
-          (second.createdTime || 0) - (first.createdTime || 0) ||
+          (second.grantedDate || 0) - (first.grantedDate || 0) ||
           first.appName.localeCompare(second.appName),
       ),
 );

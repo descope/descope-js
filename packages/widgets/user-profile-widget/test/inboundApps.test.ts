@@ -1,10 +1,7 @@
 import createWebSdk from '@descope/web-js-sdk';
 import { apiPaths } from '../src/lib/widget/api/apiPaths';
 import { createSdk } from '../src/lib/widget/api/sdk';
-import {
-  getConsentsList,
-  isConsentsListTruncated,
-} from '../src/lib/widget/state/selectors';
+import { getConsentsList } from '../src/lib/widget/state/selectors';
 import { State } from '../src/lib/widget/state/types';
 import {
   activeConsent,
@@ -84,25 +81,10 @@ describe('user profile inbound apps', () => {
   });
 
   describe('selectors', () => {
-    it('flags a truncated list only when total exceeds the returned consents', () => {
-      const withTotal = (total?: number) =>
-        ({
-          consentsList: { ...state.consentsList, total },
-        }) as State;
-
-      expect(isConsentsListTruncated(withTotal(1001))).toBe(true);
-      expect(
-        isConsentsListTruncated(withTotal(mockConsents.consents.length)),
-      ).toBe(false);
-      expect(isConsentsListTruncated(withTotal(undefined))).toBe(false);
-    });
-
     it('drops blocked consents', () => {
       const rows = getConsentsList(state);
 
-      expect(rows.map(({ appIds }) => appIds).flat()).toEqual([
-        activeConsent.appId,
-      ]);
+      expect(rows.map(({ appId }) => appId)).toEqual([activeConsent.appId]);
     });
 
     it('lists the newest granted consent first, then by app name', () => {
@@ -131,7 +113,7 @@ describe('user profile inbound apps', () => {
     it('drops expired consents', () => {
       const rows = getConsentsList(state);
 
-      expect(rows.map(({ appIds }) => appIds).flat()).not.toContain(
+      expect(rows.map(({ appId }) => appId)).not.toContain(
         expiredConsent.appId,
       );
     });
@@ -165,10 +147,10 @@ describe('user profile inbound apps', () => {
     const rows = getConsentsList(
       stateOf([dcrNewerActive, dcrOlderActive, activeConsent, blockedConsent]),
     );
-    const merged = rows.find(({ appIds }) => appIds.length > 1);
+    const merged = rows.find(({ members }) => members);
 
     it('merges DCR apps with the same name ignoring case and whitespace', () => {
-      expect(merged.appIds).toEqual(['dcr-2', 'dcr-1']);
+      expect(merged.members).toHaveLength(2);
       expect(rows).toHaveLength(2);
     });
 
@@ -200,7 +182,8 @@ describe('user profile inbound apps', () => {
     it('drops the blocked members of a group and keeps the rest', () => {
       const [row] = getConsentsList(stateOf([dcrNewerBlocked, dcrOlderActive]));
 
-      expect(row.appIds).toEqual([dcrOlderActive.appId]);
+      expect(row.appId).toEqual(dcrOlderActive.appId);
+      expect(row.members).toBeUndefined();
     });
 
     it('drops a group when every member is blocked or expired', () => {
@@ -230,7 +213,8 @@ describe('user profile inbound apps', () => {
       };
       const [row] = getConsentsList(stateOf([dcrExpired, unblockedSameName]));
 
-      expect(row.appIds).toEqual([unblockedSameName.appId]);
+      expect(row.appId).toEqual(unblockedSameName.appId);
+      expect(row.members).toBeUndefined();
     });
 
     it('never merges apps that are not dynamically registered', () => {
@@ -241,7 +225,7 @@ describe('user profile inbound apps', () => {
         ]),
       );
 
-      expect(twins.map(({ appIds }) => appIds)).toEqual([['a1'], ['a2']]);
+      expect(twins.map(({ appId }) => appId)).toEqual(['a1', 'a2']);
     });
 
     it('merges an explicit consent and an ID-JAG consent of the same app into one row', () => {
@@ -252,9 +236,7 @@ describe('user profile inbound apps', () => {
         ]),
       );
 
-      expect(mergedRows).toHaveLength(1);
-      expect(mergedRows[0].appIds).toEqual([
-        activeConsent.appId,
+      expect(mergedRows.map(({ appId }) => appId)).toEqual([
         activeConsent.appId,
       ]);
     });
@@ -265,8 +247,8 @@ describe('user profile inbound apps', () => {
         'Wayfair Agent (dcr-1)',
       ]);
       expect(
-        rows.filter(({ members }) => members).map(({ appIds }) => appIds),
-      ).toEqual([['dcr-2', 'dcr-1']]);
+        rows.filter(({ members }) => members).map(({ appId }) => appId),
+      ).toEqual(['dcr-2']);
     });
 
     it('is an agent when any member is agentic, otherwise an application', () => {
