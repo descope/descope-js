@@ -2,6 +2,7 @@ import { InboundAppsListDriver } from '@descope/sdk-component-drivers';
 import {
   compose,
   createSingletonMixin,
+  escapeHtml,
   withMemCache,
 } from '@descope/sdk-helpers';
 import { loggerMixin } from '@descope/sdk-mixins';
@@ -35,7 +36,7 @@ export const initInboundAppsMixin = createSingletonMixin(
         ) {
           this.#revokedApp = undefined;
           this.actions.addSuccessNotification(
-            `Access for ${revokedApp.name} was revoked`,
+            `Access for ${escapeHtml(revokedApp.name)} was revoked`,
           );
         }
       }
