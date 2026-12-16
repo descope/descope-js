@@ -1,7 +1,8 @@
 import { Descope } from '@descope/nextjs-sdk';
+import { getReturnTo } from '@descope/nextjs-sdk/server'; // eslint-disable-line
 import React from 'react';
 
-export default () => {
+export default async () => {
 	return (
 		<div
 			style={{
@@ -17,7 +18,8 @@ export default () => {
 			you cannot pass onSuccess/onError callbacks because they are not serializable. */}
 			<Descope
 				flowId={process.env.NEXT_PUBLIC_DESCOPE_FLOW_ID || 'sign-up-or-in'}
-				redirectAfterSuccess="/"
+				// The page the user asked for before being redirected to login, or / if there isn't one
+				redirectAfterSuccess={await getReturnTo()}
 			/>
 		</div>
 	);
