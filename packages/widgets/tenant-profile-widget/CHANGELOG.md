@@ -2,6 +2,11 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [0.11.34](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.33...tenant-profile-widget-0.11.34) (2026-12-16)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.12.0`
 ## [0.11.33](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.32...tenant-profile-widget-0.11.33) (2026-12-14)
 
 ### Dependency Updates
