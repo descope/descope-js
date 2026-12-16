@@ -38,6 +38,7 @@ import {
   passwordManagerMixin,
   emailVerificationMixin,
   validationTrackingMixin,
+  footerMixin,
 } from '../mixins';
 import {
   AutoFocusOptions,
@@ -68,6 +69,7 @@ const BaseClass = compose(
   injectStyleMixin,
   telemetryMixin,
   validationTrackingMixin,
+  footerMixin,
 )(HTMLElement);
 
 // this base class is responsible for WC initialization
@@ -210,6 +212,8 @@ class BaseDescopeWc extends BaseClass {
     this.slotElement = document.createElement('slot');
     this.slotElement.classList.add('hidden');
     this.rootElement.appendChild(this.slotElement);
+
+    this.mountFooter();
   }
 
   get client() {
@@ -755,6 +759,8 @@ class BaseDescopeWc extends BaseClass {
     );
 
     this.#flowState.subscribe(this.#onFlowChange.bind(this));
+
+    this.startFooter();
 
     this.#flowState.update({
       projectId: this.projectId,
