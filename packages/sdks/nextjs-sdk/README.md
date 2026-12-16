@@ -76,7 +76,7 @@ const Page = () => {
 };
 ```
 
-This minimal page always sends users to `/` and shows the flow even when the session can still be renewed. For a production sign-in page that returns users to the page they asked for, see [What the app is expected to do](#what-the-app-is-expected-to-do).
+This minimal page always sends users to `/`. To send them back to the page they asked for, see [Returning to the Requested Page](#returning-to-the-requested-page). It also shows the flow even when the session can still be renewed. For a production sign-in page that handles both, see [What the app is expected to do](#what-the-app-is-expected-to-do).
 
 Refer to the [Descope React SDK Section](../react-sdk/README.md) for a list of available props.
 
@@ -273,7 +273,11 @@ export default authMiddleware({
 
 	// Optional: skip the refresh token validation fallback
 	// Defaults to false
-	skipRefreshTokenValidation?: boolean
+	skipRefreshTokenValidation?: boolean,
+
+	// Optional: remember the requested page when redirecting to sign-in
+	// Defaults to false
+	rememberReturnTo?: boolean
 })
 
 export const config = {
@@ -315,6 +319,57 @@ This setup ensures that you can clearly define which routes in your application 
   	privateRoutes: ['/dashboard', '/profile']
   };
   ```
+
+##### Returning to the Requested Page
+
+By default, the redirect to the sign-in route drops the path the user asked for. Set `rememberReturnTo: true` to keep it in a short-lived cookie, and read it with `getReturnTo()` in the sign-in page:
+
+```ts
+// src/middleware.ts
+import { authMiddleware } from '@descope/nextjs-sdk/server';
+
+export default authMiddleware({ rememberReturnTo: true });
+```
+
+```tsx
+// App Router: src/app/sign-in/page.tsx - must be a server component
+import { Descope } from '@descope/nextjs-sdk';
+import { getReturnTo } from '@descope/nextjs-sdk/server';
+
+export default async function Page() {
+	return (
+		<Descope
+			flowId="sign-up-or-in"
+			redirectAfterSuccess={await getReturnTo('/')}
+		/>
+	);
+}
+```
+
+In Pages Router, call it from `getServerSideProps` and pass the request:
+
+```tsx
+// Pages Router: src/pages/sign-in.tsx
+import { Descope } from '@descope/nextjs-sdk';
+import { getReturnTo } from '@descope/nextjs-sdk/server';
+import type { GetServerSideProps } from 'next';
+
+export const getServerSideProps: GetServerSideProps = async ({ req }) => ({
+	props: { returnTo: await getReturnTo('/', req) }
+});
+
+export default function Page({ returnTo }: { returnTo: string }) {
+	return <Descope flowId="sign-up-or-in" redirectAfterSuccess={returnTo} />;
+}
+```
+
+`getReturnTo` only returns paths inside your app. It returns the fallback (`/` by default) when there is no remembered page:
+
+- The user opened the sign-in page directly, or the cookie expired (1 hour).
+- The user got there by a client-side navigation, such as a `<Link>` click. Only full page loads are remembered, so if an earlier page load was remembered and the cookie has not expired, that page is returned instead.
+- The user completed the flow in a different browser, for example by opening a magic link on another device.
+
+The cookie is `HttpOnly; Secure; SameSite=Lax`, and is removed on the first request after the user signs in.
 
 ##### Skipping Refresh Token Validation
 
