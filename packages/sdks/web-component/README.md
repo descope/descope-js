@@ -152,6 +152,7 @@ Cross-origin popup handoff requires `@descope/web-component` 4.10.4 or later on 
 | dismiss-screen-error-on-input             | **"true"** - Clear screen error message on user input </br> **"false"** - Do not clear screen error message on user input                                                                                                                  | **"false"**   |
 | outbound-app-id                           | **"String"** - Outbound application ID to use for connecting to external services                                                                                                                                                          | **""**        |
 | outbound-app-scopes                       | **"String[]"** - JSON array of scopes to request from the outbound application (e.g., '["email", "profile"]')                                                                                                                              | **null**      |
+| third-party-app-id                        | **"String"** - Third-party (inbound) application ID the flow acts on, such as the app whose consent a revoke flow removes. Overrides the `third_party_app_id` URL parameter                                                                | **""**        |
 
 ## Optional Properties
 
