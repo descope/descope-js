@@ -164,6 +164,8 @@ export type DescopeProps = {
   outboundAppId?: string;
   outboundAppScopes?: string[];
   popupOrigin?: string;
+  // the passkey domain (WebAuthn RP ID) to use on this page instead of the project's configured one
+  passkeyDomain?: string;
   errorTransformer?: (error: { text: string; type: string }) => string;
   // use to override screen's form inputs in flow execution
   form?: Record<string, any>;

@@ -51,6 +51,7 @@ const withWebauthn = (httpClient: HttpClient) => ({
         name: string,
         passkeyOptions?: PasskeyOptions,
         loginOptions?: LoginOptions,
+        passkeyDomain?: string,
       ): Promise<SdkResponse<WebAuthnStartResponse>> => {
         return transformResponse(
           httpClient.post(apiPaths.webauthn.signUp.start, {
@@ -61,6 +62,7 @@ const withWebauthn = (httpClient: HttpClient) => ({
             origin,
             loginOptions,
             passkeyOptions,
+            passkeyDomain,
           }),
         );
       },
@@ -88,6 +90,7 @@ const withWebauthn = (httpClient: HttpClient) => ({
         loginOptions?: LoginOptions,
         token?: string,
         passkeyOptions?: PasskeyOptions,
+        passkeyDomain?: string,
       ): Promise<SdkResponse<WebAuthnStartResponse>> => {
         return transformResponse(
           httpClient.post(
@@ -97,6 +100,7 @@ const withWebauthn = (httpClient: HttpClient) => ({
               origin,
               loginOptions,
               passkeyOptions,
+              passkeyDomain,
             },
             { token },
           ),
@@ -125,6 +129,7 @@ const withWebauthn = (httpClient: HttpClient) => ({
         origin: string,
         passkeyOptions?: PasskeyOptions,
         loginOptions?: LoginOptions,
+        passkeyDomain?: string,
       ): Promise<SdkResponse<WebAuthnStartResponse>> => {
         return transformResponse(
           httpClient.post(apiPaths.webauthn.signUpOrIn.start, {
@@ -132,6 +137,7 @@ const withWebauthn = (httpClient: HttpClient) => ({
             origin,
             loginOptions,
             passkeyOptions,
+            passkeyDomain,
           }),
         );
       },
@@ -146,11 +152,12 @@ const withWebauthn = (httpClient: HttpClient) => ({
         token?: string,
         passkeyOptions?: PasskeyOptions,
         mfa?: boolean,
+        passkeyDomain?: string,
       ): Promise<SdkResponse<WebAuthnStartResponse>> =>
         transformResponse(
           httpClient.post(
             apiPaths.webauthn.update.start,
-            { loginId, origin, passkeyOptions, mfa },
+            { loginId, origin, passkeyOptions, mfa, passkeyDomain },
             { token },
           ),
         ),

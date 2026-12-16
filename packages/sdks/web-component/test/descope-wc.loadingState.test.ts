@@ -195,7 +195,7 @@ describe('web-component loading state', () => {
         expectedId,
         0,
         '1.2.3',
-        { origin: 'http://localhost' },
+        { origin: 'http://localhost', passkeyDomain: '' },
         false,
       );
     },

@@ -181,6 +181,7 @@ describe('web-component page state and templates', () => {
           {
             image: '',
             origin: 'http://localhost',
+            passkeyDomain: '',
           },
           false,
         ),

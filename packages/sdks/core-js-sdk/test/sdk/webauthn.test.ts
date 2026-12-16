@@ -767,4 +767,85 @@ describe('webauthn', () => {
       });
     });
   });
+
+  describe('passkeyDomain', () => {
+    const passkeyDomain = 'app.example.com';
+
+    beforeEach(() => {
+      const httpRespJson = { key: 'val' };
+      mockHttpClient.post.mockResolvedValue({
+        ok: true,
+        json: () => httpRespJson,
+        clone: () => ({ json: () => Promise.resolve(httpRespJson) }),
+        status: 200,
+      });
+    });
+
+    it('should send the passkey domain in sign up start', () => {
+      sdk.webauthn.signUp.start(
+        'loginId',
+        'origin',
+        'name',
+        undefined,
+        undefined,
+        passkeyDomain,
+      );
+      expect(mockHttpClient.post).toHaveBeenCalledWith(
+        apiPaths.webauthn.signUp.start,
+        expect.objectContaining({ origin: 'origin', passkeyDomain }),
+      );
+    });
+
+    it('should send the passkey domain in sign in start', () => {
+      sdk.webauthn.signIn.start(
+        'loginId',
+        'origin',
+        undefined,
+        undefined,
+        undefined,
+        passkeyDomain,
+      );
+      expect(mockHttpClient.post).toHaveBeenCalledWith(
+        apiPaths.webauthn.signIn.start,
+        expect.objectContaining({ origin: 'origin', passkeyDomain }),
+        { token: undefined },
+      );
+    });
+
+    it('should send the passkey domain in sign up or in start', () => {
+      sdk.webauthn.signUpOrIn.start(
+        'loginId',
+        'origin',
+        undefined,
+        undefined,
+        passkeyDomain,
+      );
+      expect(mockHttpClient.post).toHaveBeenCalledWith(
+        apiPaths.webauthn.signUpOrIn.start,
+        expect.objectContaining({ origin: 'origin', passkeyDomain }),
+      );
+    });
+
+    it('should send the passkey domain in update start', () => {
+      sdk.webauthn.update.start(
+        'loginId',
+        'origin',
+        'token',
+        undefined,
+        undefined,
+        passkeyDomain,
+      );
+      expect(mockHttpClient.post).toHaveBeenCalledWith(
+        apiPaths.webauthn.update.start,
+        expect.objectContaining({ origin: 'origin', passkeyDomain }),
+        { token: 'token' },
+      );
+    });
+
+    it('should not send a passkey domain when none is given', () => {
+      sdk.webauthn.signIn.start('loginId', 'origin');
+      const body = mockHttpClient.post.mock.calls[0][1];
+      expect(body.passkeyDomain).toBeUndefined();
+    });
+  });
 });
