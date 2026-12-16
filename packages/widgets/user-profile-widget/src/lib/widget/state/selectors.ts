@@ -125,7 +125,7 @@ const describeScopes = (consent: InboundAppConsent) =>
     (scope) => consent.scopeDescriptions?.[scope] || scope,
   );
 
-export const getRawConsentsList = (state: State) => state.consentsList.data;
+const getRawConsentsList = (state: State) => state.consentsList.data;
 
 const minDefined = (values: (number | undefined)[]) => {
   const defined = values.filter((value): value is number => !!value);
