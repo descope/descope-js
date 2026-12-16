@@ -24,7 +24,9 @@ const REFRESH_LOCK_HOLD_MS = 20000;
 // Runs fn while holding a lock shared by all tabs of the origin
 // Waiting tabs queue with no timeout, the holder releases the lock when fn settles or after REFRESH_LOCK_HOLD_MS
 // so a refresh that hangs lets the waiting tabs through one at a time instead of all at once
-// When Web Locks are unavailable, fn runs without the lock
+// fn runs without the lock (same as before the lock existed) when the browser cannot give one:
+// - no Web Locks API: older browsers, some webviews, and pages served over plain http (secure contexts only)
+// - the lock request rejects: e.g. a sandboxed iframe without allow-same-origin, or a document being unloaded
 const withLock = async <T>(name: string, fn: () => Promise<T>): Promise<T> => {
   if (!navigator.locks?.request) return fn();
 
