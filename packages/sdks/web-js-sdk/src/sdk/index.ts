@@ -79,6 +79,7 @@ const createSdk = (config: WebSdkConfig) => {
       // performs its own no-session short-circuit.
       // A refresh token the SDK can read (e.g. refreshTokenViaCookie on a shared
       // domain) is a session sign too, even with no indicator on this origin.
+      // Only the default name is checked, withPersistTokens strips the custom ones.
       if (
         tryRefresh &&
         isInternalStorageAvailable() &&
