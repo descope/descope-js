@@ -2,6 +2,13 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [0.12.1](https://github.com/descope/descope-js/compare/sdk-helpers-0.12.0...sdk-helpers-0.12.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **ci:** set descope-js repository url for npm provenance ([#1600](https://github.com/descope/descope-js/issues/1600)) ([46313c9](https://github.com/descope/descope-js/commit/46313c9083bbda3112006c69571b9b9b1a9e57c8))
+
 ## [0.11.0](https://github.com/descope/descope-js/compare/sdk-helpers-0.10.1...sdk-helpers-0.11.0) (2026-11-05)
 
 

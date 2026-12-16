@@ -1,5 +1,6 @@
 import { CoreSdk, ReplaceParam } from '../types';
 import { isSupported } from './webauthn';
+import { isFlowWalletSupported } from './wallet';
 
 type CoreSdkFlowStartArgs = Parameters<CoreSdk['flow']['start']>;
 type Options = Pick<
@@ -42,6 +43,7 @@ export default (coreSdk: CoreSdk) => ({
       ...args[1],
       deviceInfo: {
         webAuthnSupport,
+        walletSupport: isFlowWalletSupported(),
       },
       startOptionsVersion: START_OPTIONS_VERSION_PREFER_START_REDIRECT_URL,
     };

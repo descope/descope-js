@@ -9,10 +9,12 @@
       :flow-id="flowId"
       :theme.attr="theme"
       :locale.attr="locale"
+      :locales.attr="locales"
       :tenant.attr="tenant"
       :debug.attr="debug"
       :telemetryKey.attr="telemetryKey"
       :redirect-url="redirectUrl"
+      :allowedRedirectOrigins.prop="allowedRedirectOrigins"
       :auto-focus="autoFocus"
       :style-id="styleId"
       :therme-override="themeOverride"
@@ -84,6 +86,9 @@ const props = defineProps({
   locale: {
     type: String,
   },
+  locales: {
+    type: String,
+  },
   debug: {
     type: Boolean,
   },
@@ -92,6 +97,9 @@ const props = defineProps({
   },
   redirectUrl: {
     type: String,
+  },
+  allowedRedirectOrigins: {
+    type: Array as () => string[],
   },
   autoFocus: {
     type: Boolean || String,

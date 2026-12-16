@@ -1,5 +1,6 @@
 import { JWTResponse } from '@descope/core-js-sdk';
 import Cookies from 'js-cookie';
+import { jwtDecode } from 'jwt-decode';
 import { BeforeRequestHook, WebJWTResponse } from '../../types';
 import {
   ID_TOKEN_KEY,
@@ -81,6 +82,15 @@ const getRefreshCookieName = (refreshTokenViaCookie?: CookieConfig) => {
   return refreshTokenViaCookie?.['cookieName'] || REFRESH_TOKEN_KEY;
 };
 
+// ML-DSA session tokens are ~3.5 KB, too large for a cookie
+const isMlDsaToken = (token: string) => {
+  try {
+    return !!jwtDecode(token, { header: true }).alg?.startsWith('ML-DSA');
+  } catch (e) {
+    return false;
+  }
+};
+
 export const persistTokens = (
   authInfo = {} as Partial<WebJWTResponse>,
   sessionTokenViaCookie: boolean | CookieConfig = false,
@@ -136,7 +146,9 @@ export const persistTokens = (
 
   // persist session token
   if (sessionJwt) {
-    if (sessionTokenViaCookie) {
+    if (sessionTokenViaCookie && !isMlDsaToken(sessionJwt)) {
+      // clear a session token kept in local storage by an earlier ML-DSA login
+      removeLocalStorage(`${storagePrefix}${SESSION_TOKEN_KEY}`);
       // Cookie configs will fallback to default values in both cases
       // 1. sessionTokenViaCookie is a boolean
       // 2. sessionTokenViaCookie is an object without the property
@@ -168,6 +180,17 @@ export const persistTokens = (
         },
       };
     } else {
+      if (sessionTokenViaCookie) {
+        // the session cookie is read first, so drop any earlier one
+        const cookieDomain =
+          sessionTokenViaCookie['domain'] ?? authInfo.cookieDomain;
+        Cookies.remove(getSessionCookieName(sessionTokenViaCookie), {
+          path: authInfo.cookiePath,
+          domain: isCurrentDomainOrParentDomain(cookieDomain)
+            ? cookieDomain
+            : undefined,
+        });
+      }
       setLocalStorage(`${storagePrefix}${SESSION_TOKEN_KEY}`, sessionJwt);
     }
   }

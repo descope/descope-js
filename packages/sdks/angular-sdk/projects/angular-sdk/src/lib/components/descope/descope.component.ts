@@ -58,6 +58,7 @@ const ELEMENT_NODE = 1;
         [attr.store-last-authenticated-user]="storeLastAuthenticatedUser"
         [attr.theme]="theme"
         [attr.locale]="locale"
+        [attr.locales]="locales"
         [attr.tenant]="tenant"
         [attr.telemetry-key]="telemetryKey"
         [attr.redirect-url]="redirectUrl"
@@ -125,10 +126,12 @@ export class DescopeComponent implements OnInit, OnChanges, OnDestroy {
   @Input() flowId!: string;
 
   @Input() locale: string;
+  @Input() locales: string;
   @Input() theme: 'light' | 'dark' | 'os';
   @Input() tenant: string;
   @Input() telemetryKey: string;
   @Input() redirectUrl: string;
+  @Input() allowedRedirectOrigins: string[];
   @Input() autoFocus: true | false | 'skipFirstScreen';
   @Input() validateOnBlur: boolean;
   @Input() restartOnError: boolean;
@@ -298,6 +301,9 @@ export class DescopeComponent implements OnInit, OnChanges, OnDestroy {
     if (this.errorTransformer) {
       this.webComponent.errorTransformer = this.errorTransformer;
     }
+
+    this.webComponent.allowedRedirectOrigins =
+      this.allowedRedirectOrigins ?? [];
 
     if (this.onScreenUpdate) {
       this.webComponent.onScreenUpdate = this.onScreenUpdate;
