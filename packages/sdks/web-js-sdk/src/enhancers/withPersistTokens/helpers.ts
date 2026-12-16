@@ -18,27 +18,29 @@ import {
 import { CookieConfig, LastCookieOptions, SameSite } from './types';
 import logger from '../helpers/logger';
 
-// How long a refresh waits for another tab's refresh before it goes ahead without the lock
-const REFRESH_LOCK_TIMEOUT_MS = 10000;
+// The longest a refresh holds the lock, it is longer than the retry delays of the HTTP client
+const REFRESH_LOCK_HOLD_MS = 20000;
 
 // Runs fn while holding a lock shared by all tabs of the origin
-// When Web Locks are unavailable, or waiting takes too long, fn runs without the lock
+// Waiting tabs queue with no timeout, the holder releases the lock when fn settles or after REFRESH_LOCK_HOLD_MS
+// so a refresh that hangs lets the waiting tabs through one at a time instead of all at once
+// When Web Locks are unavailable, fn runs without the lock
 const withLock = async <T>(name: string, fn: () => Promise<T>): Promise<T> => {
   if (!navigator.locks?.request) return fn();
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REFRESH_LOCK_TIMEOUT_MS);
   let acquired = false;
+  let result: Promise<T>;
   try {
-    return await navigator.locks.request(
-      name,
-      { signal: controller.signal },
-      () => {
-        acquired = true;
-        clearTimeout(timer);
-        return fn();
-      },
-    );
+    await navigator.locks.request(name, async () => {
+      acquired = true;
+      result = fn();
+      let timer: ReturnType<typeof setTimeout>;
+      const holdLimit = new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, REFRESH_LOCK_HOLD_MS);
+      });
+      await Promise.race([result.catch(() => {}), holdLimit]);
+      clearTimeout(timer);
+    });
   } catch (error) {
     if (acquired) throw error;
     logger.debug(
@@ -46,9 +48,8 @@ const withLock = async <T>(name: string, fn: () => Promise<T>): Promise<T> => {
       error,
     );
     return fn();
-  } finally {
-    clearTimeout(timer);
   }
+  return result;
 };
 
 /**
