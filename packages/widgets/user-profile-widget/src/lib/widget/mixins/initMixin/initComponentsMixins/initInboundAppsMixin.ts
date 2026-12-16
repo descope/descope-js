@@ -6,7 +6,7 @@ import {
   withMemCache,
 } from '@descope/sdk-helpers';
 import { loggerMixin } from '@descope/sdk-mixins';
-import { getConsentsList, getRawConsentsList } from '../../../state/selectors';
+import { getConsentsList } from '../../../state/selectors';
 import { flowRunnerMixin, FlowRunner } from '../../flowRunnerMixin';
 import { stateManagementMixin } from '../../stateManagementMixin';
 import { initWidgetRootMixin } from './initWidgetRootMixin';
@@ -30,7 +30,7 @@ export const initInboundAppsMixin = createSingletonMixin(
         const revokedApp = this.#revokedApp;
         if (
           revokedApp &&
-          !getRawConsentsList(this.state).some(
+          !getConsentsList(this.state).some(
             ({ appId }) => appId === revokedApp.id,
           )
         ) {
