@@ -34,6 +34,10 @@ type ScopeKey = {
   flowId: string;
 };
 
+// The hosted login page (descope/auth-hosting) reads params.ssoAppId from this
+// entry, under storageKey, in the flow's ready event to keep the federated app
+// favicon across a reload. Renaming the key or moving ssoAppId breaks it without
+// an error: the page falls back to the default favicon.
 type StoredEntry = {
   params: Partial<SSOQueryParams>;
   scope: ScopeKey;
