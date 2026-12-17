@@ -8,6 +8,8 @@ type Data = {
   grantedDate?: number;
   updatedDate?: number;
   expiryDate?: number;
+  kind?: 'agent' | 'application';
+  members?: string[];
 }[];
 
 type Detail = { id: string; action: string };
