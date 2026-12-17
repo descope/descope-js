@@ -2,6 +2,18 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [0.21.21](https://github.com/descope/descope-js/compare/user-profile-widget-0.21.20...user-profile-widget-0.21.21) (2026-12-17)
+
+### Dependency Updates
+
+* `core-js-sdk` updated to version `2.82.0`
+* `web-js-sdk` updated to version `1.58.1`
+* `web-component` updated to version `4.13.0`
+
+### Bug Fixes
+
+* **user-profile-widget:** keep a flow execution resumed from the url RELEASE ([#1615](https://github.com/descope/descope-js/issues/1615)) ([36c478d](https://github.com/descope/descope-js/commit/36c478d60b2d563a04fd6f90c8949f307fdac06d)), closes [#1447](https://github.com/descope/descope-js/issues/1447) [#1447](https://github.com/descope/descope-js/issues/1447)
+
 ## [0.21.20](https://github.com/descope/descope-js/compare/user-profile-widget-0.21.19...user-profile-widget-0.21.20) (2026-12-16)
 
 ### Dependency Updates
