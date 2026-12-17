@@ -56,6 +56,7 @@ export const buildRow = (members: InboundAppConsent[]) => {
     expiryDate: members.every(({ ExpireTime }) => ExpireTime)
       ? toEpochMillis(maxDefined(members.map(({ ExpireTime }) => ExpireTime)))
       : undefined,
+    revocable: members.some(({ authMethod }) => !authMethod),
     kind: members.some(({ appAgentic }) => appAgentic)
       ? ('agent' as const)
       : ('application' as const),

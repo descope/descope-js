@@ -241,6 +241,23 @@ describe('user profile inbound apps', () => {
       ]);
     });
 
+    it('is revocable unless every member is an ID-JAG consent', () => {
+      const [idJagOnly] = getConsentsList(
+        stateOf([{ ...activeConsent, id: 'idjag', authMethod: 'idJag' }]),
+      );
+      const [mixed] = getConsentsList(
+        stateOf([
+          { ...activeConsent, id: 'explicit' },
+          { ...activeConsent, id: 'idjag', authMethod: 'idJag' },
+        ]),
+      );
+      const [regular] = getConsentsList(stateOf([activeConsent]));
+
+      expect(idJagOnly.revocable).toEqual(false);
+      expect(mixed.revocable).toEqual(true);
+      expect(regular.revocable).toEqual(true);
+    });
+
     it('lists member apps with an app id suffix for DCR groups only', () => {
       expect(merged.members).toEqual([
         'wayfair agent (dcr-2)',
