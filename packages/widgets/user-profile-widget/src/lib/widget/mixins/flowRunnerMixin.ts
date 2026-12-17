@@ -9,6 +9,7 @@ import {
 import { flowSyncThemeMixin } from './flowSyncThemeMixin';
 import { flowPopupSessionMixin } from './flowPopupSessionMixin';
 import { initWidgetRootMixin } from './initMixin/initComponentsMixins/initWidgetRootMixin';
+import { getUrlResumedFlowId } from './helpers';
 
 // per-open flow inputs, e.g. the specific passkey being removed
 export type FlowRunnerInputs = {
@@ -415,11 +416,26 @@ export const flowRunnerMixin = createSingletonMixin(
           });
         };
 
+        // A link the flow sent, such as the magic link that verifies a new
+        // email, lands back here with the execution in the url. The preloaded
+        // flow takes it from the url as it loads, so a rebuild before the flow
+        // is done drops it: open the modal so the user sees it resume, and hold
+        // refreshes until it closes. modal.open() sets `opened` a tick later,
+        // too late for the refresh that follows this call, hence the flag.
+        let isResumingFromUrl = false;
+
         if (deferOpenUntilFirstPage) {
           modal.afterClose = forgetFirstPage;
         } else if (presetContent) {
-          modal.afterClose = () => setContent();
+          modal.afterClose = () => {
+            isResumingFromUrl = false;
+            setContent();
+          };
           setContent();
+          if (getUrlResumedFlowId() === flowId) {
+            isResumingFromUrl = true;
+            modal.open();
+          }
         }
 
         return {
@@ -435,7 +451,12 @@ export const flowRunnerMixin = createSingletonMixin(
           // the user is part way through. Nothing is preloaded when the open
           // is deferred, so there is nothing to refresh either.
           refresh: () => {
-            if (presetContent && !deferOpenUntilFirstPage && modal.isClosed) {
+            if (
+              presetContent &&
+              !deferOpenUntilFirstPage &&
+              !isResumingFromUrl &&
+              modal.isClosed
+            ) {
               setContent();
             }
           },
