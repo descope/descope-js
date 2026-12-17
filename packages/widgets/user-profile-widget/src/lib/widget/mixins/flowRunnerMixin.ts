@@ -391,6 +391,12 @@ export const flowRunnerMixin = createSingletonMixin(
           stopWaitingForFirstPage = null;
         };
 
+        // A link the flow sent, such as the magic link that verifies a new
+        // email, lands back here with the execution in the url. The preloaded
+        // flow takes it from the url as it loads, so rebuilding that flow
+        // before it is done would drop it.
+        let isResumingFromUrl = false;
+
         // setContent replaces the element, so the success listener is attached
         // to the new one each time rather than accumulating on an old one
         const setContent = (inputs?: FlowRunnerInputs) => {
@@ -411,18 +417,11 @@ export const flowRunnerMixin = createSingletonMixin(
             });
           }
           flow.onSuccess(() => {
+            isResumingFromUrl = false;
             modal.close();
             onSuccess?.();
           });
         };
-
-        // A link the flow sent, such as the magic link that verifies a new
-        // email, lands back here with the execution in the url. The preloaded
-        // flow takes it from the url as it loads, so a rebuild before the flow
-        // is done drops it: open the modal so the user sees it resume, and hold
-        // refreshes until it closes. modal.open() sets `opened` a tick later,
-        // too late for the refresh that follows this call, hence the flag.
-        let isResumingFromUrl = false;
 
         if (deferOpenUntilFirstPage) {
           modal.afterClose = forgetFirstPage;
@@ -432,10 +431,7 @@ export const flowRunnerMixin = createSingletonMixin(
             setContent();
           };
           setContent();
-          if (getUrlResumedFlowId() === flowId) {
-            isResumingFromUrl = true;
-            modal.open();
-          }
+          isResumingFromUrl = getUrlResumedFlowId() === flowId;
         }
 
         return {
