@@ -1,7 +1,10 @@
 /** @jest-environment node */
 import { NextRequest } from 'next/server';
 import authMiddleware from '../../src/server/authMiddleware';
-import { RETURN_TO_COOKIE } from '../../src/server/constants';
+import {
+	MAX_RETURN_TO_LENGTH,
+	RETURN_TO_COOKIE
+} from '../../src/server/constants';
 
 const mockValidateJwt = jest.fn();
 jest.mock('@descope/node-sdk', () => {
@@ -43,5 +46,24 @@ describe('return to requested page', () => {
 		);
 		expect(fetched.cookies.get(RETURN_TO_COOKIE)).toBeUndefined();
 		expect(off.cookies.get(RETURN_TO_COOKIE)).toBeUndefined();
+	});
+
+	it('remembers a path at the length limit', async () => {
+		const path = `/${'a'.repeat(MAX_RETURN_TO_LENGTH - 1)}`;
+		const res = await authMiddleware()(
+			request(path, { 'sec-fetch-dest': 'document' })
+		);
+		expect(res.cookies.get(RETURN_TO_COOKIE)?.value).toBe(path);
+	});
+
+	it('skips a longer path and removes an older value', async () => {
+		const res = await authMiddleware()(
+			request(`/${'a'.repeat(MAX_RETURN_TO_LENGTH)}`, {
+				'sec-fetch-dest': 'document',
+				cookie: `${RETURN_TO_COOKIE}=%2Fold`
+			})
+		);
+		expect(res.headers.get('location')).toContain('/sign-in');
+		expect(res.cookies.get(RETURN_TO_COOKIE)?.value).toBe('');
 	});
 });

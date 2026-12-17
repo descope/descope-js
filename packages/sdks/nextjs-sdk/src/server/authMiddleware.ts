@@ -3,6 +3,7 @@ import descopeSdk from '@descope/node-sdk';
 import {
 	DEFAULT_PUBLIC_ROUTES,
 	DESCOPE_SESSION_HEADER,
+	MAX_RETURN_TO_LENGTH,
 	RETURN_TO_COOKIE
 } from './constants';
 import { getGlobalSdk } from './sdk';
@@ -208,17 +209,21 @@ const createAuthMiddleware =
 					options.rememberReturnTo !== false &&
 					req.headers.get('sec-fetch-dest') === 'document'
 				) {
-					res.cookies.set(
-						RETURN_TO_COOKIE,
-						req.nextUrl.pathname + req.nextUrl.search,
-						{
+					const returnTo = req.nextUrl.pathname + req.nextUrl.search;
+					// The cookie goes out on every request, so skip long paths. URL encoding can
+					// triple the length, which keeps the worst case under the 4KB cookie limit.
+					// Don't truncate (it could open the wrong page), and remove any older value
+					if (returnTo.length <= MAX_RETURN_TO_LENGTH) {
+						res.cookies.set(RETURN_TO_COOKIE, returnTo, {
 							httpOnly: false, // read by the Descope component after sign-in
 							secure: true,
 							sameSite: 'lax', // sent when arriving from a magic link
 							path: '/',
 							maxAge: 60 * 60 // leave time for email based flows
-						}
-					);
+						});
+					} else {
+						res.cookies.delete(RETURN_TO_COOKIE);
+					}
 				}
 				return res;
 			}

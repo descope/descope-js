@@ -5,6 +5,8 @@ export const DESCOPE_SESSION_HEADER = 'x-descope-session';
 
 export const RETURN_TO_COOKIE = 'descope-return-to';
 
+export const MAX_RETURN_TO_LENGTH = 1024;
+
 export const baseHeaders = {
 	'x-descope-sdk-name': 'nextjs',
 	'x-descope-sdk-version': BUILD_VERSION
