@@ -29,12 +29,12 @@ export const initMixin = createSingletonMixin(
   <T extends CustomElementConstructor>(superclass: T) =>
     /* @ts-ignore */
     class InitMixinClass extends compose(
-      initInboundAppsMixin,
       initTrustedDevicesMixin,
       initUserPasskeysMixin,
       initNotificationsMixin,
       initTenantSelectorMixin,
       initGenericFlowButtonMixin,
+      initInboundAppsMixin,
       // Last so its init wraps the widget render: it fires the conditions fetch
       // before render and applies the verdict in onWidgetRootReady.
       componentsConditionsMixin,
