@@ -9,7 +9,6 @@ import { stateManagementMixin } from '../../stateManagementMixin';
 import { initWidgetRootMixin } from './initWidgetRootMixin';
 import { getTrustedDevices, getUserId } from '../../../state/selectors';
 import { flowRunnerMixin, FlowRunner } from '../../flowRunnerMixin';
-import { initInboundAppsMixin } from './initInboundAppsMixin';
 
 export const initTrustedDevicesMixin = createSingletonMixin(
   <T extends CustomElementConstructor>(superclass: T) =>
@@ -20,7 +19,6 @@ export const initTrustedDevicesMixin = createSingletonMixin(
       loggerMixin,
       initWidgetRootMixin,
       flowRunnerMixin,
-      initInboundAppsMixin,
     )(superclass) {
       deviceList: DeviceListDriver;
 
