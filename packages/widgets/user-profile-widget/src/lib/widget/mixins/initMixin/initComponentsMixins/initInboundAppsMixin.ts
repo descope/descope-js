@@ -2,7 +2,6 @@ import { InboundAppsListDriver } from '@descope/sdk-component-drivers';
 import {
   compose,
   createSingletonMixin,
-  escapeHtml,
   withMemCache,
 } from '@descope/sdk-helpers';
 import { loggerMixin } from '@descope/sdk-mixins';
@@ -22,24 +21,6 @@ export const initInboundAppsMixin = createSingletonMixin(
       consentsList: InboundAppsListDriver;
 
       #revokeRunner: FlowRunner | undefined;
-
-      #revokedApp: { id: string; name: string } | undefined;
-
-      async #refreshAfterRevoke() {
-        await this.actions.searchConsents();
-        const revokedApp = this.#revokedApp;
-        if (
-          revokedApp &&
-          !getConsentsList(this.state).some(
-            ({ appId }) => appId === revokedApp.id,
-          )
-        ) {
-          this.#revokedApp = undefined;
-          this.actions.addSuccessNotification(
-            `Access for ${escapeHtml(revokedApp.name)} was revoked`,
-          );
-        }
-      }
 
       updateConsentsList = withMemCache((data) => {
         this.consentsList.data = data;
@@ -62,14 +43,10 @@ export const initInboundAppsMixin = createSingletonMixin(
             dataId: 'inbound-apps-revoke-consent',
             flowId: this.consentsList.revokeFlowId,
             presetContent: false,
-            onSuccess: () => this.#refreshAfterRevoke(),
+            onSuccess: () => this.actions.searchConsents(),
           });
 
           this.consentsList.onRevokeClick(({ id }) => {
-            const row = getConsentsList(this.state).find(
-              ({ appId }) => appId === id,
-            );
-            this.#revokedApp = { id, name: row?.appName || id };
             this.#revokeRunner?.open({ thirdPartyAppId: id });
           });
 

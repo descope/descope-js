@@ -282,46 +282,5 @@ test.describe('inbound apps section', () => {
           (await getConsentsGridData(page))?.map(({ appId }) => appId),
       )
       .not.toContain(activeConsent.appId);
-
-    await expect(
-      page.getByText(`Access for ${activeConsent.appName} was revoked`),
-    ).toBeVisible();
-  });
-
-  test('shows no revoke notification when the app is still listed after the flow', async ({
-    page,
-  }) => {
-    await openWidget(page);
-
-    await clickRevoke(page, activeConsent.appId);
-
-    const refetchedConsent = {
-      ...activeConsent,
-      id: 'consent-refetched',
-      appId: 'app-refetched',
-      appName: 'Refetched Agent',
-    };
-    await page.unroute(searchConsentsPath);
-    await page.route(searchConsentsPath, async (route) =>
-      route.fulfill({
-        json: { consents: [...mockConsents.consents, refetchedConsent] },
-      }),
-    );
-
-    await page
-      .locator(revokeModal)
-      .locator('button', { hasText: 'Finish Flow' })
-      .click();
-
-    await expect
-      .poll(
-        async () =>
-          (await getConsentsGridData(page))?.map(({ appId }) => appId),
-      )
-      .toContain(refetchedConsent.appId);
-
-    await expect(
-      page.getByText(`Access for ${activeConsent.appName} was revoked`),
-    ).toHaveCount(0);
   });
 });
