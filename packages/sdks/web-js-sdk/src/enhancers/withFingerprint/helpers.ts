@@ -1,12 +1,7 @@
-import {
-  load,
-  defaultEndpoint,
-  defaultScriptUrlPattern,
-} from '@fingerprintjs/fingerprintjs-pro';
+import { start } from '@fingerprint/agent';
 import {
   FP_EP_URL,
-  FP_CF_ENDPOINT_PATH,
-  FP_CF_SCRIPT_PATH,
+  FP_CF_WORKER_PATH,
   FP_STORAGE_KEY,
   STORAGE_TTL_MS,
   VISITOR_REQUEST_ID_PARAM,
@@ -87,29 +82,15 @@ export const ensureFingerprintIds = async (
     const sessionId = generateUUID();
 
     const endpointUrl = new URL(baseUrl);
-    endpointUrl.pathname = FP_CF_ENDPOINT_PATH;
+    endpointUrl.pathname = FP_CF_WORKER_PATH;
 
-    const patterUrl = new URL(baseUrl);
-    patterUrl.pathname = FP_CF_SCRIPT_PATH;
-    const scriptUrlPattern =
-      patterUrl.toString() +
-      '?apiKey=<apiKey>&version=<version>&loaderVersion=<loaderVersion>';
-
-    // load from FingerprintJS
-    const agentP = load({
+    // Fingerprint's default endpoints are appended by the agent as a fallback
+    const agent = start({
       apiKey: fpKey,
-      endpoint: [
-        endpointUrl.toString(),
-        defaultEndpoint, // Fallback to default endpoint in case of error
-      ],
-      scriptUrlPattern: [
-        scriptUrlPattern,
-        defaultScriptUrlPattern, // Fallback to default CDN in case of error
-      ],
+      endpoints: endpointUrl.toString(),
     });
 
-    const agent = await agentP;
-    const { requestId } = await agent.get({ linkedId: sessionId });
+    const { event_id: requestId } = await agent.get({ linkedId: sessionId });
     const fpData = createFingerprintObject(sessionId, requestId);
     setFPToStorage(fpData);
   } catch (ex) {
