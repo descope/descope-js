@@ -2,6 +2,16 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [1.58.1](https://github.com/descope/descope-js/compare/web-js-sdk-1.58.0...web-js-sdk-1.58.1) (2026-12-17)
+
+### Dependency Updates
+
+* `core-js-sdk` updated to version `2.82.0`
+
+### Bug Fixes
+
+* **web-js-sdk:** do not skip try-refresh when a DSLI cookie or readable refresh token exists ([#1558](https://github.com/descope/descope-js/issues/1558)) ([b3b661e](https://github.com/descope/descope-js/commit/b3b661e4ae0df141cd36496ff268283be6ed9f93))
+
 ## [1.58.0](https://github.com/descope/descope-js/compare/web-js-sdk-1.57.1...web-js-sdk-1.58.0) (2026-12-10)
 
 
