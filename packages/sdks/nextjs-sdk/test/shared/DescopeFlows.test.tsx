@@ -49,22 +49,15 @@ describe('Descope Flows', () => {
 		expect(mockPush).toHaveBeenCalledWith('/success-path');
 	});
 
-	describe('return to the requested page', () => {
+	describe('returnToRequestedPage', () => {
 		afterEach(() => {
 			document.cookie = 'descope-return-to=; Max-Age=0; Path=/';
 		});
 
-		const succeed = async (
-			redirectAfterSuccess?: string,
-			onSuccess?: () => void
-		) => {
+		const succeed = async (props: Record<string, unknown>) => {
 			render(
 				<AuthProvider projectId="project1">
-					<Descope
-						flowId="flow1"
-						redirectAfterSuccess={redirectAfterSuccess}
-						onSuccess={onSuccess}
-					/>
+					<Descope flowId="flow1" {...props} />
 				</AuthProvider>
 			);
 			await waitFor(() =>
@@ -76,37 +69,32 @@ describe('Descope Flows', () => {
 			);
 		};
 		const setReturnTo = (value: string) => {
-			document.cookie = `descope-return-to=${encodeURIComponent(
-				value
-			)}; Path=/`;
+			document.cookie = `descope-return-to=${value}; Path=/`;
 		};
 
-		it('goes to the remembered page over redirectAfterSuccess', async () => {
-			setReturnTo('/admin?tab=users');
-			await succeed('/');
+		it('goes to the remembered page before redirectAfterSuccess', async () => {
+			setReturnTo(encodeURIComponent('/admin?tab=users'));
+			const onSuccess = jest.fn();
+			await succeed({
+				returnToRequestedPage: true,
+				redirectAfterSuccess: '/',
+				onSuccess
+			});
 			await waitFor(() =>
 				expect(mockPush).toHaveBeenCalledWith('/admin?tab=users')
 			);
-		});
-
-		it('leaves navigation to an onSuccess without redirectAfterSuccess', async () => {
-			setReturnTo('/admin');
-			const onSuccess = jest.fn();
-			await succeed(undefined, onSuccess);
-			await waitFor(() => expect(onSuccess).toHaveBeenCalled());
-			expect(mockPush).not.toHaveBeenCalled();
-		});
-
-		it('uses the remembered page with onSuccess and redirectAfterSuccess', async () => {
-			setReturnTo('/admin');
-			const onSuccess = jest.fn();
-			await succeed('/', onSuccess);
-			await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/admin'));
 			expect(onSuccess).toHaveBeenCalled();
 		});
 
+		it('ignores the remembered page unless turned on', async () => {
+			setReturnTo('%2Fadmin');
+			await succeed({ redirectAfterSuccess: '/home' });
+			await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/home'));
+			expect(mockPush).toHaveBeenCalledTimes(1);
+		});
+
 		it('does not navigate without a remembered page or redirectAfterSuccess', async () => {
-			await succeed();
+			await succeed({ returnToRequestedPage: true });
 			await new Promise((r) => {
 				setTimeout(r, 50);
 			});
@@ -119,13 +107,22 @@ describe('Descope Flows', () => {
 			'/\\evil.com',
 			'/\t/evil.com',
 			'/.//evil.com',
-			'data:text/html,x',
-			'%E0%A4%A'
+			'data:text/html,x'
 		])('ignores %j and falls back to redirectAfterSuccess', async (value) => {
-			document.cookie = `descope-return-to=${
-				value.startsWith('%') ? value : encodeURIComponent(value)
-			}; Path=/`;
-			await succeed('/home');
+			setReturnTo(encodeURIComponent(value));
+			await succeed({
+				returnToRequestedPage: true,
+				redirectAfterSuccess: '/home'
+			});
+			await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/home'));
+		});
+
+		it('falls back on a malformed cookie', async () => {
+			setReturnTo('%E0%A4%A');
+			await succeed({
+				returnToRequestedPage: true,
+				redirectAfterSuccess: '/home'
+			});
 			await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/home'));
 		});
 	});

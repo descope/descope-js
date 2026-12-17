@@ -39,6 +39,9 @@ const takeReturnTo = (): string | undefined => {
 interface RedirectAddon {
 	redirectAfterSuccess?: string;
 	redirectAfterError?: string;
+	// after success, go to the page the user asked for before authMiddleware sent them
+	// to sign-in. redirectAfterSuccess is the fallback when there isn't one
+	returnToRequestedPage?: boolean;
 }
 
 type WithRedirect<T> = T & RedirectAddon;
@@ -78,23 +81,24 @@ function createDescopeWrapper<T extends AnyFlowProps>(
 				const Wrapped: React.FC<WithRedirect<T>> = ({
 					redirectAfterSuccess = '',
 					redirectAfterError = '',
+					returnToRequestedPage = false,
 					...rest
 				}) => {
 					const router = useRouter();
 					// we purposefully allow index access because we don't know exact handler names ahead; use a mutable copy
 					const forwarded = { ...rest } as T;
-					const originalOnSuccess = forwarded.onSuccess as
-						| ((...a: any[]) => void)
-						| undefined;
-					// an app that navigates in its own onSuccess (and sets no redirectAfterSuccess)
-					// keeps control, so the two navigations don't race
-					const ownsNavigation = !!originalOnSuccess && !redirectAfterSuccess;
-					forwarded.onSuccess = (...args: any[]) => {
-						originalOnSuccess?.(...args);
-						if (ownsNavigation) return;
-						const target = takeReturnTo() || redirectAfterSuccess;
-						if (target) router.push(target);
-					};
+					if (redirectAfterSuccess || returnToRequestedPage) {
+						const original = forwarded.onSuccess as
+							| ((...a: any[]) => void)
+							| undefined;
+						forwarded.onSuccess = (...args: any[]) => {
+							original?.(...args);
+							const target =
+								(returnToRequestedPage && takeReturnTo()) ||
+								redirectAfterSuccess;
+							if (target) router.push(target);
+						};
+					}
 					if (redirectAfterError) {
 						const original = forwarded.onError as
 							| ((...a: any[]) => void)
