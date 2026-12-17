@@ -432,6 +432,14 @@ export const flowRunnerMixin = createSingletonMixin(
           };
           setContent();
           isResumingFromUrl = getUrlResumedFlowId() === flowId;
+          // a resumed flow that renders a screen, such as an expired link,
+          // needs the user; one that just finishes stays out of sight
+          if (isResumingFromUrl) {
+            const stopWaitingForPage = flow.onPageUpdated(() => {
+              stopWaitingForPage();
+              modal.open();
+            });
+          }
         }
 
         return {

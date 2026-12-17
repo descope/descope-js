@@ -1,3 +1,4 @@
+import '@testing-library/jest-dom';
 import { flowRunnerMixin } from '../src/lib/widget/mixins/flowRunnerMixin';
 
 // jsdom 20 ships CSSStyleSheet without replaceSync, and injectStyleMixin calls
@@ -34,7 +35,8 @@ const createRunner = async (flowId: string) => {
   await ele.onWidgetRootReady();
   const runner = ele.createFlowRunner({ dataId: 'edit-email', flowId });
   const flowEle = () => root.querySelector('descope-wc');
-  return { runner, flowEle };
+  const modalEle = () => root.querySelector('[data-id="edit-email"]');
+  return { runner, flowEle, modalEle };
 };
 
 // A magic link that verifies a new email lands back on the widget with the
@@ -59,6 +61,16 @@ describe('a preloaded flow resumed from the url', () => {
     resuming.dispatchEvent(new CustomEvent('success'));
     runner.refresh();
     expect(flowEle()).not.toBe(resuming);
+  });
+
+  it('opens its modal only when it renders a screen', async () => {
+    const { flowEle, modalEle } = await createRunner(EDIT_EMAIL_FLOW);
+    await Promise.resolve();
+    expect(modalEle()).not.toHaveAttribute('opened');
+
+    flowEle().dispatchEvent(new CustomEvent('page-updated'));
+    await Promise.resolve();
+    expect(modalEle()).toHaveAttribute('opened', 'true');
   });
 
   it('does not hold a flow the url does not resume', async () => {
