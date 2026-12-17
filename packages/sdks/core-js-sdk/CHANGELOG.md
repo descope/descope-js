@@ -2,6 +2,13 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [2.82.0](https://github.com/descope/descope-js/compare/core-js-sdk-2.81.0...core-js-sdk-2.82.0) (2026-12-17)
+
+
+### Features
+
+* **web-component:** passkey-domain attribute for flows ([#1614](https://github.com/descope/descope-js/issues/1614)) ([e78b276](https://github.com/descope/descope-js/commit/e78b27650895b96d94aea1b94295cb1826616f4b))
+
 ## [2.81.0](https://github.com/descope/descope-js/compare/core-js-sdk-2.80.0...core-js-sdk-2.81.0) (2026-12-10)
 
 
