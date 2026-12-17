@@ -49,6 +49,64 @@ describe('Descope Flows', () => {
 		expect(mockPush).toHaveBeenCalledWith('/success-path');
 	});
 
+	describe('return to the requested page', () => {
+		afterEach(() => {
+			document.cookie = 'descope-return-to=; Max-Age=0; Path=/';
+		});
+
+		const succeed = async (redirectAfterSuccess?: string) => {
+			render(
+				<AuthProvider projectId="project1">
+					<Descope flowId="flow1" redirectAfterSuccess={redirectAfterSuccess} />
+				</AuthProvider>
+			);
+			await waitFor(() =>
+				expect(document.querySelector('descope-wc')).toBeInTheDocument()
+			);
+			fireEvent(
+				(document as any).querySelector('descope-wc'),
+				new CustomEvent('success', { detail: {} })
+			);
+		};
+		const setReturnTo = (value: string) => {
+			document.cookie = `descope-return-to=${encodeURIComponent(
+				value
+			)}; Path=/`;
+		};
+
+		it('goes to the remembered page over redirectAfterSuccess', async () => {
+			setReturnTo('/admin?tab=users');
+			await succeed('/');
+			await waitFor(() =>
+				expect(mockPush).toHaveBeenCalledWith('/admin?tab=users')
+			);
+		});
+
+		it('does not navigate without a remembered page or redirectAfterSuccess', async () => {
+			await succeed();
+			await new Promise((r) => {
+				setTimeout(r, 50);
+			});
+			expect(mockPush).not.toHaveBeenCalled();
+		});
+
+		it.each([
+			'https://evil.com',
+			'//evil.com',
+			'/\\evil.com',
+			'/\t/evil.com',
+			'/.//evil.com',
+			'data:text/html,x',
+			'%E0%A4%A'
+		])('ignores %j and falls back to redirectAfterSuccess', async (value) => {
+			document.cookie = `descope-return-to=${
+				value.startsWith('%') ? value : encodeURIComponent(value)
+			}; Path=/`;
+			await succeed('/home');
+			await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/home'));
+		});
+	});
+
 	it('should trigger onError callback and redirect on error event', async () => {
 		const onErrorMock = jest.fn();
 		render(

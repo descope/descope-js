@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import descopeSdk from '@descope/node-sdk';
-import { DEFAULT_PUBLIC_ROUTES, DESCOPE_SESSION_HEADER } from './constants';
+import {
+	DEFAULT_PUBLIC_ROUTES,
+	DESCOPE_SESSION_HEADER,
+	RETURN_TO_COOKIE
+} from './constants';
 import { getGlobalSdk } from './sdk';
 import { mergeSearchParams } from './utils';
 import { LogLevel } from '../types';
@@ -50,6 +54,13 @@ type MiddlewareOptions = {
 	// token, e.g. when server side code relies on `session()`
 	// Defaults to false
 	skipRefreshTokenValidation?: boolean;
+
+	// Send the user back to the page they asked for after signing in
+	// The middleware remembers the page in a short-lived cookie when it redirects to sign-in,
+	// and the Descope component sends the user to it after a successful flow
+	// Only full page loads are remembered, not client-side navigations
+	// Defaults to true
+	rememberReturnTo?: boolean;
 };
 
 const getSessionJwt = (
@@ -190,7 +201,26 @@ const createAuthMiddleware =
 					url.search = searchParams;
 				}
 				logger.debug(`[Auth middleware] Redirecting to ${redirectUrl}`);
-				return NextResponse.redirect(url);
+				const res = NextResponse.redirect(url);
+				// Next.js hides its prefetch headers from the middleware, so rely on the browser's
+				// header to skip link prefetches, API calls and server actions
+				if (
+					options.rememberReturnTo !== false &&
+					req.headers.get('sec-fetch-dest') === 'document'
+				) {
+					res.cookies.set(
+						RETURN_TO_COOKIE,
+						req.nextUrl.pathname + req.nextUrl.search,
+						{
+							httpOnly: false, // read by the Descope component after sign-in
+							secure: true,
+							sameSite: 'lax', // sent when arriving from a magic link
+							path: '/',
+							maxAge: 60 * 60 // leave time for email based flows
+						}
+					);
+				}
+				return res;
 			}
 		}
 

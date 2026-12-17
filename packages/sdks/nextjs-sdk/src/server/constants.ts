@@ -3,6 +3,8 @@ declare const BUILD_VERSION: string;
 
 export const DESCOPE_SESSION_HEADER = 'x-descope-session';
 
+export const RETURN_TO_COOKIE = 'descope-return-to';
+
 export const baseHeaders = {
 	'x-descope-sdk-name': 'nextjs',
 	'x-descope-sdk-version': BUILD_VERSION
