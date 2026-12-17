@@ -16,6 +16,9 @@ export const URL_REDIRECT_AUTH_INITIATOR_PARAM_NAME = 'ra-initiator';
 export const DESCOPE_ATTRIBUTE_PREFIX = 'data-descope-';
 export const DESCOPE_ATTRIBUTE_EXCLUDE_FIELD = 'data-exclude-field';
 export const DESCOPE_ATTRIBUTE_EXCLUDE_NEXT_BUTTON = 'data-exclude-next';
+// components whose typed value is not kept when a failed attempt re-renders the
+// same screen. The passcode is cleared on error on purpose (#handlePasscodeCleanup)
+export const RESTORE_TYPED_VALUES_SKIPPED_COMPONENTS = ['descope-passcode'];
 export const DESCOPE_LAST_AUTH_LOCAL_STORAGE_KEY = 'dls_last_auth';
 export const DESCOPE_LAST_SUBMITTED_LOGIN_ID_SESSION_STORAGE_KEY =
   'dls_last_submitted_login_id';
