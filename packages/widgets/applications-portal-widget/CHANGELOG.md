@@ -2,6 +2,11 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [0.9.27](https://github.com/descope/descope-js/compare/applications-portal-widget-0.9.26...applications-portal-widget-0.9.27) (2026-12-17)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.1`
 ## [0.9.26](https://github.com/descope/descope-js/compare/applications-portal-widget-0.9.25...applications-portal-widget-0.9.26) (2026-12-14)
 
 ### Dependency Updates
