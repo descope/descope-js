@@ -8,7 +8,7 @@ const sdk = createSdk({
 });
 
 export default async (req: NextApiRequest, res: NextApiResponse) => {
-	const currentSession = getSession(req);
+	const currentSession = await getSession(req);
 	if (!currentSession) {
 		return res.status(401).json({ message: 'Unauthorized' });
 	}

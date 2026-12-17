@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import descopeSdk from '@descope/node-sdk';
-import { DEFAULT_PUBLIC_ROUTES, DESCOPE_SESSION_HEADER } from './constants';
+import {
+	DEFAULT_PUBLIC_ROUTES,
+	DESCOPE_SESSION_HEADER,
+	RETURN_TO_COOKIE
+} from './constants';
 import { getGlobalSdk } from './sdk';
 import { mergeSearchParams } from './utils';
 import { LogLevel } from '../types';
@@ -50,6 +54,12 @@ type MiddlewareOptions = {
 	// token, e.g. when server side code relies on `session()`
 	// Defaults to false
 	skipRefreshTokenValidation?: boolean;
+
+	// Remember the requested page in a short-lived cookie when redirecting to sign-in,
+	// so the sign-in page can send the user back to it using `getReturnTo()`
+	// Only full page loads are remembered, not client-side navigations
+	// Defaults to false
+	rememberReturnTo?: boolean;
 };
 
 const getSessionJwt = (
@@ -77,9 +87,8 @@ const getRefreshJwt = (
 	if (options?.skipRefreshTokenValidation) {
 		return undefined;
 	}
-	const refreshJwt = req.cookies?.get(
-		options?.refreshTokenCookieName || 'DSR'
-	)?.value;
+	const refreshJwt = req.cookies?.get(options?.refreshTokenCookieName || 'DSR')
+		?.value;
 	return refreshJwt;
 };
 
@@ -190,18 +199,42 @@ const createAuthMiddleware =
 					url.search = searchParams;
 				}
 				logger.debug(`[Auth middleware] Redirecting to ${redirectUrl}`);
-				return NextResponse.redirect(url);
+				const res = NextResponse.redirect(url);
+				// Next.js hides its prefetch headers from the middleware, so rely on the browser's
+				// header to skip link prefetches, API calls and server actions
+				if (
+					options.rememberReturnTo &&
+					req.headers.get('sec-fetch-dest') === 'document'
+				) {
+					res.cookies.set(
+						RETURN_TO_COOKIE,
+						req.nextUrl.pathname + req.nextUrl.search,
+						{
+							httpOnly: true,
+							secure: true,
+							sameSite: 'lax', // sent when arriving from a magic link
+							path: '/',
+							maxAge: 60 * 60 // leave time for email based flows
+						}
+					);
+				}
+				return res;
 			}
 		}
 
 		logger.debug('[Auth middleware] finishes');
 
 		const headers = removeSessionHeader(req.headers);
-		return NextResponse.next({
+		const res = NextResponse.next({
 			request: {
 				headers
 			}
 		});
+		// The user is signed in, so a later sign-in should not reuse the old page
+		if (validToken && req.cookies?.get(RETURN_TO_COOKIE)) {
+			res.cookies.delete(RETURN_TO_COOKIE);
+		}
+		return res;
 	};
 
 export default createAuthMiddleware;
