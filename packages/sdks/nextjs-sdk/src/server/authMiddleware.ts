@@ -205,24 +205,28 @@ const createAuthMiddleware =
 				const res = NextResponse.redirect(url);
 				// Next.js hides its prefetch headers from the middleware, so rely on the browser's
 				// header to skip link prefetches, API calls and server actions
-				if (
-					options.rememberReturnTo !== false &&
-					req.headers.get('sec-fetch-dest') === 'document'
-				) {
+				if (req.headers.get('sec-fetch-dest') === 'document') {
 					const returnTo = req.nextUrl.pathname + req.nextUrl.search;
-					// The cookie goes out on every request, so skip long paths. URL encoding can
-					// triple the length, which keeps the worst case under the 4KB cookie limit.
-					// Don't truncate (it could open the wrong page), and remove any older value
-					if (returnTo.length <= MAX_RETURN_TO_LENGTH) {
+					// Scoped to the sign-in page: only flows there can read it, and only requests
+					// to it carry it
+					const path = parsedRedirectUrl.pathname;
+					// Skip long paths: URL encoding can triple the length, and this keeps the worst
+					// case under the 4KB cookie limit. Don't truncate (it could open the wrong page)
+					if (
+						options.rememberReturnTo !== false &&
+						returnTo.length <= MAX_RETURN_TO_LENGTH
+					) {
 						res.cookies.set(RETURN_TO_COOKIE, returnTo, {
 							httpOnly: false, // read by the Descope component after sign-in
 							secure: true,
 							sameSite: 'lax', // sent when arriving from a magic link
-							path: '/',
+							path,
 							maxAge: 60 * 60 // leave time for email based flows
 						});
 					} else {
-						res.cookies.delete(RETURN_TO_COOKIE);
+						// turned off or path too long: remove any older value so the user doesn't
+						// land on that page instead of redirectAfterSuccess
+						res.cookies.delete({ name: RETURN_TO_COOKIE, path });
 					}
 				}
 				return res;

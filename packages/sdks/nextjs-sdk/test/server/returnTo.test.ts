@@ -33,7 +33,8 @@ describe('return to requested page', () => {
 			value: '/admin?tab=users',
 			httpOnly: false,
 			secure: true,
-			sameSite: 'lax'
+			sameSite: 'lax',
+			path: '/sign-in'
 		});
 	});
 
@@ -45,7 +46,17 @@ describe('return to requested page', () => {
 			request('/admin', { 'sec-fetch-dest': 'document' })
 		);
 		expect(fetched.cookies.get(RETURN_TO_COOKIE)).toBeUndefined();
-		expect(off.cookies.get(RETURN_TO_COOKIE)).toBeUndefined();
+		expect(off.cookies.get(RETURN_TO_COOKIE)).toMatchObject({
+			value: '',
+			path: '/sign-in'
+		});
+	});
+
+	it('scopes the cookie to a custom sign-in route', async () => {
+		const res = await authMiddleware({ redirectUrl: '/login?x=1' })(
+			request('/admin', { 'sec-fetch-dest': 'document' })
+		);
+		expect(res.cookies.get(RETURN_TO_COOKIE)?.path).toBe('/login');
 	});
 
 	it('remembers a path at the length limit', async () => {

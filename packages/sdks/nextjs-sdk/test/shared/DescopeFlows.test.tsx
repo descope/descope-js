@@ -86,6 +86,16 @@ describe('Descope Flows', () => {
 			expect(onSuccess).toHaveBeenCalled();
 		});
 
+		it('does not see the remembered page outside the sign-in route', async () => {
+			// jsdom runs at "/", so a cookie scoped to /sign-in is not visible here
+			document.cookie = 'descope-return-to=%2Fadmin; Path=/sign-in';
+			await succeed({
+				returnToRequestedPage: true,
+				redirectAfterSuccess: '/home'
+			});
+			await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/home'));
+		});
+
 		it('ignores the remembered page unless turned on', async () => {
 			setReturnTo('%2Fadmin');
 			await succeed({ redirectAfterSuccess: '/home' });
