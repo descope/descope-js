@@ -33,7 +33,7 @@ describe('redirected-from cookie', () => {
 			value: '/admin?tab=users',
 			httpOnly: false,
 			secure: true,
-			sameSite: 'lax',
+			sameSite: 'strict',
 			path: '/'
 		});
 	});

@@ -207,7 +207,9 @@ const createAuthMiddleware =
 						res.cookies.set(REDIRECTED_FROM_COOKIE, redirectedFrom, {
 							httpOnly: false, // read by the Descope component after sign-in
 							secure: true,
-							sameSite: 'lax', // sent when arriving from a magic link
+							// only page scripts read it, so it never needs to go out on requests
+							// from other sites
+							sameSite: 'strict',
 							path: '/',
 							maxAge: 60 * 60 // leave time for email based flows
 						});
