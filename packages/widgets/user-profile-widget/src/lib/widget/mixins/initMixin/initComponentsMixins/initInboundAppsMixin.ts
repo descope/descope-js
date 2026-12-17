@@ -35,7 +35,8 @@ export const initInboundAppsMixin = createSingletonMixin(
         );
 
         if (this.consentsList.isExists) {
-          if (!this.consentsList.revokeFlowId) this.consentsList.setReadonly();
+          if (this.consentsList.revokeFlowId)
+            this.consentsList.setAllowRevoke();
           await this.actions.searchConsents();
           this.updateConsentsList(getConsentsList(this.state));
 

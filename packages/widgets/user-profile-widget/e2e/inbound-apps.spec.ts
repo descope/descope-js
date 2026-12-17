@@ -27,13 +27,14 @@ const rootMockWithInboundApps = inboundAppsElement(
   'revoke-flow-id="inbound-apps-revoke-consent"',
 );
 
-const getInboundAppsReadonly = (page) =>
+const getInboundAppsAttribute = (page, name: string) =>
   page.evaluate(
-    () =>
+    (attributeName) =>
       document
         .querySelector('descope-user-profile-widget')
         ?.shadowRoot?.querySelector('descope-inbound-apps')
-        ?.getAttribute('readonly'),
+        ?.getAttribute(attributeName),
+    name,
   );
 
 const searchConsentsPath = `**/*${apiPaths.consents.search}`;
@@ -196,21 +197,26 @@ test.describe('inbound apps section', () => {
       .toEqual([activeConsent.appId]);
   });
 
-  test('is readonly when no revoke flow is configured', async ({ page }) => {
+  test('does not allow revoke when no revoke flow is configured', async ({
+    page,
+  }) => {
     await page.route('*/**/root.html', async (route) =>
       route.fulfill({ body: inboundAppsElement('') }),
     );
 
     await openWidget(page);
 
-    await expect.poll(() => getInboundAppsReadonly(page)).toEqual('true');
+    await expect.poll(() => getConsentsGridData(page)).toBeTruthy();
+    expect(await getInboundAppsAttribute(page, 'allow-revoke')).toBeNull();
+    expect(await getInboundAppsAttribute(page, 'readonly')).toBeNull();
   });
 
-  test('is not readonly when a revoke flow is configured', async ({ page }) => {
+  test('allows revoke when a revoke flow is configured', async ({ page }) => {
     await openWidget(page);
 
-    await expect.poll(() => getConsentsGridData(page)).toBeTruthy();
-    expect(await getInboundAppsReadonly(page)).toBeNull();
+    await expect
+      .poll(() => getInboundAppsAttribute(page, 'allow-revoke'))
+      .toEqual('true');
   });
 
   test('shows an error when the consents search fails', async ({ page }) => {
