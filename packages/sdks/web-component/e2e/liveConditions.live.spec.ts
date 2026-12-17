@@ -4,7 +4,7 @@
 // backend, so ssoEnabled and unauthUser are answered by the server.
 //
 // Run: pnpm build && pnpm test:e2e:live (see playwright.live.config.ts).
-// Needs the orchestrationservice with ORCHESTRATION_SERVICE_LIVE_COMPONENTS_CONDITIONS=true.
+// Needs an orchestrationservice with the per-screen toggle (liveConditionsEnabled on the screen task).
 import { expect, test, Page, Request } from '@playwright/test';
 import fs from 'fs';
 import path from 'path';
@@ -27,6 +27,7 @@ const UNKNOWN_EMAIL = `live-unknown-${stamp}@example.com`;
 const MAIN_FLOW = 'live-conditions-e2e';
 const TERMS_FLOW = 'live-conditions-terms-e2e';
 const FAIL_FLOW = 'live-conditions-failed-submit-e2e';
+const OFF_FLOW = 'live-conditions-toggle-off-e2e';
 
 const ssoIsFalse = {
   operator: 'is-false',
@@ -42,6 +43,7 @@ const screenTask = (
   screenId: string,
   inputKeys: string[],
   conditions: any[],
+  liveConditionsEnabled = true,
 ) => ({
   startTask: '1',
   tasks: {
@@ -54,6 +56,7 @@ const screenTask = (
       allInputKeys: inputKeys,
       inputKeys,
       calculatedInputKeys: true,
+      ...(liveConditionsEnabled ? { liveConditionsEnabled: true } : {}),
       componentsConditions: conditions,
       next: { rules: [{ interactionId: 'submit', taskId: '2' }] },
     },
@@ -136,6 +139,28 @@ const termsFlow = {
   ),
 };
 
+// Same screen conditions without the toggle (every flow saved before it): no live call, as today.
+const offFlow = {
+  name: OFF_FLOW,
+  ...screenTask(
+    'SCliveconditionsoffe2e',
+    ['email'],
+    [
+      {
+        id: 'sso-off',
+        rules: [{ atomicConditions: [ssoIsFalse] }],
+        then: { action: 'hide', componentIds: ['ssoButton'] },
+      },
+      {
+        id: 'sso-on',
+        rules: [{ atomicConditions: [ssoIsTrue] }],
+        then: { action: 'hide', componentIds: ['continueButton'] },
+      },
+    ],
+    false,
+  ),
+};
+
 // P14: submit runs a sign-in action that fails (the typed email has no
 // password), and the default error handling brings the SAME screen back with an
 // error text.
@@ -152,6 +177,7 @@ const failFlow = {
       allInputKeys: ['email'],
       inputKeys: ['email'],
       calculatedInputKeys: true,
+      liveConditionsEnabled: true,
       componentsConditions: [
         {
           id: 'sso-off',
@@ -234,6 +260,11 @@ test.describe('live conditions (real backend)', () => {
     await mgmt('/v1/mgmt/flow/import', {
       flowId: FAIL_FLOW,
       flow: { id: FAIL_FLOW, name: FAIL_FLOW, dsl: failFlow },
+      screens: [],
+    });
+    await mgmt('/v1/mgmt/flow/import', {
+      flowId: OFF_FLOW,
+      flow: { id: OFF_FLOW, name: OFF_FLOW, dsl: offFlow },
       screens: [],
     });
     const tenant = await mgmt('/v1/mgmt/tenant/create', {
@@ -407,6 +438,19 @@ test.describe('live conditions (real backend)', () => {
     await expect(cont).toBeHidden();
     await settle(page);
     expect(liveCalls).toHaveLength(0);
+  });
+
+  test('toggle off: typing never calls the live endpoint and the screen stays as rendered', async ({
+    page,
+  }) => {
+    const { liveCalls, email, sso, cont } = await mount(page, OFF_FLOW);
+    await expect(sso).toBeHidden();
+    await expect(cont).toBeVisible();
+    await email.pressSequentially(SSO_EMAIL, { delay: 50 });
+    await settle(page);
+    expect(liveCalls).toHaveLength(0);
+    await expect(sso).toBeHidden();
+    await expect(cont).toBeVisible();
   });
 
   // Row 17: only the live path fails; the real backend answers everything else
