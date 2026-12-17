@@ -31,6 +31,84 @@ describe('autoRefresh', () => {
     jest.clearAllMocks();
   });
 
+  it('should refresh with the prefixed persisted token when storagePrefix is set', async () => {
+    const setTimeoutSpy = jest.spyOn(global, 'setTimeout');
+    const sessionExpiration = Math.floor(Date.now() / 1000) + 10 * 60; // 10 minutes from now
+    global.fetch = jest.fn().mockReturnValue(
+      createMockReturnValue({
+        ...authInfo,
+        sessionJwt: undefined,
+        sessionExpiration,
+      }),
+    );
+
+    const sdk = createSdk({
+      projectId: 'pid',
+      autoRefresh: true,
+      persistTokens: true,
+      storagePrefix: 'app.',
+    });
+    const refreshSpy = jest
+      .spyOn(sdk, 'refresh')
+      .mockReturnValue(new Promise(() => {}));
+    await sdk.httpClient.get('1/2/3');
+    await new Promise(process.nextTick);
+
+    // another tab rotated the persisted refresh token
+    localStorage.setItem('app.DSR', 'rotated-by-other-tab');
+    const timeoutFn = setTimeoutSpy.mock.calls.at(-1)[0];
+    timeoutFn();
+
+    expect(refreshSpy).toHaveBeenCalledWith('rotated-by-other-tab');
+    localStorage.clear();
+  });
+
+  it('should refresh through the cross-tab lock', async () => {
+    const setTimeoutSpy = jest.spyOn(global, 'setTimeout');
+    const locks = {
+      request: jest.fn((_name: string, cb: () => unknown) =>
+        Promise.resolve().then(cb),
+      ),
+    };
+    Object.defineProperty(navigator, 'locks', {
+      value: locks,
+      configurable: true,
+    });
+    const sessionExpiration = Math.floor(Date.now() / 1000) + 10 * 60; // 10 minutes from now
+    const mockFetch = jest.fn().mockReturnValue(
+      createMockReturnValue({
+        ...authInfo,
+        sessionJwt: undefined,
+        sessionExpiration,
+      }),
+    );
+    global.fetch = mockFetch;
+
+    const sdk = createSdk({
+      projectId: 'pid',
+      autoRefresh: true,
+      persistTokens: true,
+    });
+    await sdk.httpClient.get('1/2/3');
+    await new Promise(process.nextTick);
+    mockFetch.mockClear();
+
+    const timeoutFn = setTimeoutSpy.mock.calls.at(-1)[0];
+    timeoutFn();
+    await new Promise(process.nextTick);
+
+    expect(locks.request).toHaveBeenCalledWith(
+      'descope-refresh-pid',
+      expect.any(Function),
+    );
+    expect(mockFetch).toHaveBeenCalledWith(
+      expect.stringContaining('/v1/auth/refresh'),
+      expect.anything(),
+    );
+    delete (navigator as any).locks;
+    localStorage.clear();
+  });
+
   it('should refresh token after interval when only session expiration was returned', async () => {
     const setTimeoutSpy = jest.spyOn(global, 'setTimeout');
     const clearTimeoutSpy = jest.spyOn(global, 'clearTimeout');
