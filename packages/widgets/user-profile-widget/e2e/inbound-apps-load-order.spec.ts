@@ -17,6 +17,7 @@ test('trusted devices list is requested without waiting for the consents search'
       'base.ui.components.url',
       `http://localhost:${port}/umd/index.js`,
     );
+    window.customElements.define('descope-wc', class extends HTMLElement {});
   }, componentsPort);
   await page.route('*/**/config.json', (r) =>
     r.fulfill({ json: { flows: {}, componentsVersion: '1.2.3' } }),
