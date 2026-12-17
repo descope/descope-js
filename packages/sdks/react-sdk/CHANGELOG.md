@@ -2,6 +2,26 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [3.7.0](https://github.com/descope/descope-js/compare/react-sdk-3.6.13...react-sdk-3.7.0) (2026-12-17)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.6`
+* `applications-portal-widget` updated to version `0.9.27`
+* `audit-management-widget` updated to version `0.9.27`
+* `core-js-sdk` updated to version `2.82.0`
+* `outbound-applications-widget` updated to version `0.7.41`
+* `role-management-widget` updated to version `0.10.27`
+* `tenant-profile-widget` updated to version `0.11.35`
+* `user-management-widget` updated to version `0.22.10`
+* `user-profile-widget` updated to version `0.21.21`
+* `web-component` updated to version `4.13.0`
+* `web-js-sdk` updated to version `1.58.1`
+
+### Features
+
+* **web-component:** passkey-domain attribute for flows ([#1614](https://github.com/descope/descope-js/issues/1614)) ([e78b276](https://github.com/descope/descope-js/commit/e78b27650895b96d94aea1b94295cb1826616f4b))
+
 ## [3.6.13](https://github.com/descope/descope-js/compare/react-sdk-3.6.12...react-sdk-3.6.13) (2026-12-16)
 
 ### Dependency Updates
