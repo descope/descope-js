@@ -18,16 +18,17 @@ import { baseHeaders as nextBaseHeaders, RETURN_TO_COOKIE } from './constants';
 // Parse instead of string checks: browsers strip tabs and newlines from URLs, so
 // "/\t/evil.com" passes a startsWith('/') check and still leaves the site.
 const takeReturnTo = (): string | undefined => {
-	const match = document.cookie.match(
-		new RegExp(`(?:^|; )${RETURN_TO_COOKIE}=([^;]*)`)
-	);
+	const value = document.cookie
+		.split('; ')
+		.find((c) => c.startsWith(`${RETURN_TO_COOKIE}=`))
+		?.slice(RETURN_TO_COOKIE.length + 1);
 	// not cleared: with a magic link, the tab that opens the link and the tab that waits
 	// for it both succeed and both need the value. It expires, and the next redirect
 	// to sign-in overwrites it
-	if (!match) return undefined;
+	if (!value) return undefined;
 	try {
 		const base = 'http://app.invalid'; // placeholder origin, only used for parsing
-		const url = new URL(decodeURIComponent(match[1]), base);
+		const url = new URL(decodeURIComponent(value), base);
 		if (url.origin !== base || url.pathname.startsWith('//')) return undefined;
 		return url.pathname + url.search + url.hash;
 	} catch {
