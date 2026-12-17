@@ -22,6 +22,7 @@ import {
   NONCE_VALIDATION_ERROR_CODE,
   POLLING_STATUS_NOT_FOUND_ERROR_CODE,
   RESPONSE_ACTIONS,
+  RESTORE_TYPED_VALUES_SKIPPED_COMPONENTS,
   SDK_SCRIPTS_LOAD_TIMEOUT,
   URL_CODE_PARAM_NAME,
   URL_ERR_PARAM_NAME,
@@ -2164,6 +2165,11 @@ class DescopeWc extends BaseDescopeWc {
       // set dynamic css variables that should be set at runtime
       setCssVars(rootElement, clone, screenState.cssVars, this.loggerWrapper);
 
+      // A same-screen re-render (e.g. a failed attempt whose echoed form changed)
+      // rebuilds every input, so keep what the user typed in fields the server
+      // does not echo back (it never echoes passwords)
+      const typedValues = this.#getTypedValues(prevState, currentState);
+
       rootElement.replaceChildren(clone);
 
       // If before html url was empty, we deduce its the first time a screen is shown
@@ -2182,6 +2188,7 @@ class DescopeWc extends BaseDescopeWc {
 
         // we need to wait for all components to render before we can set its value
         updateScreenFromScreenState(rootElement, screenState);
+        this.#restoreTypedValues(typedValues);
 
         // Runs after updateScreenFromScreenState so the realtime layer reads the
         // populated .value / .checked properties rather than the unpopulated DOM
@@ -2326,6 +2333,43 @@ class DescopeWc extends BaseDescopeWc {
         `*:not(slot)[name]:not([${DESCOPE_ATTRIBUTE_EXCLUDE_FIELD}])`,
       ),
     ) as HTMLInputElement[];
+  }
+
+  // Values typed in inputs the server does not echo back in screenState, keyed by
+  // name, in DOM order so same-name inputs keep their own values. Only for a
+  // re-render of the same screen; undefined otherwise. Components listed in
+  // RESTORE_TYPED_VALUES_SKIPPED_COMPONENTS are left out
+  #getTypedValues(prevState: StepState, currentState: StepState) {
+    if (prevState.htmlFilename !== currentState.htmlFilename) return undefined;
+    const { screenState } = currentState;
+    const echoed = new Set([
+      ...Object.keys(screenState?.inputs || {}),
+      ...Object.keys(screenState?.form || {}),
+    ]);
+    const values: Record<string, string[]> = {};
+    this.getInputs().forEach((input) => {
+      const name = input.getAttribute('name');
+      if (
+        echoed.has(name) ||
+        RESTORE_TYPED_VALUES_SKIPPED_COMPONENTS.includes(input.localName)
+      )
+        return;
+      (values[name] ??= []).push(input.value);
+    });
+    return values;
+  }
+
+  #restoreTypedValues(values?: Record<string, string[]>) {
+    if (!values) return;
+    const seen: Record<string, number> = {};
+    this.getInputs().forEach((input) => {
+      const name = input.getAttribute('name');
+      const index = seen[name] ?? 0;
+      seen[name] = index + 1;
+      const value = values[name]?.[index];
+      // eslint-disable-next-line no-param-reassign
+      if (value) input.value = value;
+    });
   }
 
   async #getFormData() {
