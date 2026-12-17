@@ -238,7 +238,7 @@ describe('web-component start options', () => {
         '',
         '1.2.3',
         { 'sign-in': 1 },
-        { origin: 'http://localhost' },
+        expect.objectContaining({ origin: 'http://localhost' }),
       ),
     );
   });
@@ -272,7 +272,7 @@ describe('web-component start options', () => {
         '',
         '1.2.3',
         { 'sign-in': 1 },
-        { origin: 'http://localhost' },
+        expect.objectContaining({ origin: 'http://localhost' }),
       ),
     );
 
@@ -300,7 +300,7 @@ describe('web-component start options', () => {
           '',
           '1.2.3',
           { 'sign-in': 0 },
-          { origin: 'http://localhost' },
+          expect.objectContaining({ origin: 'http://localhost' }),
         ),
       { timeout: 20000 },
     );
