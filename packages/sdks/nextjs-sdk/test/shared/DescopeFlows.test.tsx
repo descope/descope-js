@@ -54,10 +54,17 @@ describe('Descope Flows', () => {
 			document.cookie = 'descope-return-to=; Max-Age=0; Path=/';
 		});
 
-		const succeed = async (redirectAfterSuccess?: string) => {
+		const succeed = async (
+			redirectAfterSuccess?: string,
+			onSuccess?: () => void
+		) => {
 			render(
 				<AuthProvider projectId="project1">
-					<Descope flowId="flow1" redirectAfterSuccess={redirectAfterSuccess} />
+					<Descope
+						flowId="flow1"
+						redirectAfterSuccess={redirectAfterSuccess}
+						onSuccess={onSuccess}
+					/>
 				</AuthProvider>
 			);
 			await waitFor(() =>
@@ -80,6 +87,22 @@ describe('Descope Flows', () => {
 			await waitFor(() =>
 				expect(mockPush).toHaveBeenCalledWith('/admin?tab=users')
 			);
+		});
+
+		it('leaves navigation to an onSuccess without redirectAfterSuccess', async () => {
+			setReturnTo('/admin');
+			const onSuccess = jest.fn();
+			await succeed(undefined, onSuccess);
+			await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+			expect(mockPush).not.toHaveBeenCalled();
+		});
+
+		it('uses the remembered page with onSuccess and redirectAfterSuccess', async () => {
+			setReturnTo('/admin');
+			const onSuccess = jest.fn();
+			await succeed('/', onSuccess);
+			await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/admin'));
+			expect(onSuccess).toHaveBeenCalled();
 		});
 
 		it('does not navigate without a remembered page or redirectAfterSuccess', async () => {

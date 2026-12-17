@@ -86,8 +86,12 @@ function createDescopeWrapper<T extends AnyFlowProps>(
 					const originalOnSuccess = forwarded.onSuccess as
 						| ((...a: any[]) => void)
 						| undefined;
+					// an app that navigates in its own onSuccess (and sets no redirectAfterSuccess)
+					// keeps control, so the two navigations don't race
+					const ownsNavigation = !!originalOnSuccess && !redirectAfterSuccess;
 					forwarded.onSuccess = (...args: any[]) => {
 						originalOnSuccess?.(...args);
+						if (ownsNavigation) return;
 						const target = takeReturnTo() || redirectAfterSuccess;
 						if (target) router.push(target);
 					};
