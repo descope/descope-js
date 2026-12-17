@@ -453,7 +453,7 @@ describe('refresh serialization', () => {
       const third = tabC.refresh('r1');
 
       // waiting tabs do not give up on their own
-      await jest.advanceTimersByTimeAsync(19000);
+      await jest.advanceTimersByTimeAsync(7 * 60 * 1000 - 1000);
       expect(mockFetch).toHaveBeenCalledTimes(1);
 
       // the stuck tab releases the lock and only the next tab goes through

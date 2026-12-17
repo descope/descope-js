@@ -18,8 +18,9 @@ import {
 import { CookieConfig, LastCookieOptions, SameSite } from './types';
 import logger from '../helpers/logger';
 
-// The longest a refresh holds the lock, it is longer than the retry delays of the HTTP client
-const REFRESH_LOCK_HOLD_MS = 20000;
+// The longest a refresh holds the lock, it covers the HTTP client's worst case:
+// 4 attempts that each end in a Cloudflare 524 after ~100s, plus the retry delays
+const REFRESH_LOCK_HOLD_MS = 7 * 60 * 1000;
 
 // Runs fn while holding a lock shared by all tabs of the origin
 // Waiting tabs queue with no timeout, the holder releases the lock when fn settles or after REFRESH_LOCK_HOLD_MS
