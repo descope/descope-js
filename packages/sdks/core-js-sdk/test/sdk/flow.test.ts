@@ -216,4 +216,41 @@ describe('Flows', () => {
       );
     });
   });
+
+  describe('evaluateLiveConditions', () => {
+    it('should send the typed values and return the answers', async () => {
+      const data = { values: { 'liveConditions.0': true } };
+      const httpResponse = {
+        ok: true,
+        json: () => data,
+        clone: () => ({ json: () => Promise.resolve(data) }),
+        status: 200,
+      };
+      mockHttpClient.post.mockResolvedValue(httpResponse);
+      const inputs = { email: 'jane@acme.com', terms: true };
+
+      const resp = await sdk.flow.evaluateLiveConditions('e1', 's1', inputs);
+
+      expect(mockHttpClient.post).toHaveBeenCalledWith(
+        '/v1/flow/component/conditions/live',
+        { executionId: 'e1', stepId: 's1', inputs },
+        { disableRetry: true },
+      );
+      expect(resp).toEqual({
+        ok: true,
+        data,
+        code: 200,
+        response: httpResponse,
+      });
+    });
+
+    it('should reject an empty execution id or step id', () => {
+      expect(() => sdk.flow.evaluateLiveConditions('', 's1', {})).toThrow(
+        '"executionId" must not be empty',
+      );
+      expect(() => sdk.flow.evaluateLiveConditions('e1', '', {})).toThrow(
+        '"stepId" must not be empty',
+      );
+    });
+  });
 });

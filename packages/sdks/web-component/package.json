@@ -19,7 +19,8 @@
     "test": "jest --silent",
     "lint": "eslint '+(src|test)/**/*.ts'",
     "test:e2e": "DESCOPE_PROJECT_ID=pid npm run build:app && npx playwright test",
-    "test:e2e:ui": "npm run test:e2e -- --ui"
+    "test:e2e:ui": "npm run test:e2e -- --ui",
+    "test:e2e:live": "playwright test -c playwright.live.config.ts"
   },
   "license": "MIT",
   "repository": {
