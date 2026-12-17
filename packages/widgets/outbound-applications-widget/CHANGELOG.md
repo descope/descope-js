@@ -2,6 +2,12 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [0.7.41](https://github.com/descope/descope-js/compare/outbound-applications-widget-0.7.40...outbound-applications-widget-0.7.41) (2026-12-17)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.1`
+* `web-component` updated to version `4.13.0`
 ## [0.7.40](https://github.com/descope/descope-js/compare/outbound-applications-widget-0.7.39...outbound-applications-widget-0.7.40) (2026-12-16)
 
 ### Dependency Updates
