@@ -208,8 +208,8 @@ const createAuthMiddleware =
 				if (req.headers.get('sec-fetch-dest') === 'document') {
 					const returnTo = req.nextUrl.pathname + req.nextUrl.search;
 					// Scoped to the sign-in page: only flows there can read it, and only requests
-					// to it carry it
-					const path = parsedRedirectUrl.pathname;
+					// to it carry it. Use the URL the browser loads, which keeps basePath and locale
+					const path = new URL(url.href).pathname;
 					// Skip long paths: URL encoding can triple the length, and this keeps the worst
 					// case under the 4KB cookie limit. Don't truncate (it could open the wrong page)
 					if (

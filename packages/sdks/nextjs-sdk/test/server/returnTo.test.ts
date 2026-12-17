@@ -52,6 +52,18 @@ describe('return to requested page', () => {
 		});
 	});
 
+	it('scopes the cookie to the sign-in URL the browser loads, with basePath', async () => {
+		const req = new NextRequest('https://app.example.com/app/admin', {
+			headers: { 'sec-fetch-dest': 'document' },
+			nextConfig: { basePath: '/app' }
+		});
+		const res = await authMiddleware()(req);
+		expect(res.headers.get('location')).toBe(
+			'https://app.example.com/app/sign-in'
+		);
+		expect(res.cookies.get(RETURN_TO_COOKIE)?.path).toBe('/app/sign-in');
+	});
+
 	it('scopes the cookie to a custom sign-in route', async () => {
 		const res = await authMiddleware({ redirectUrl: '/login?x=1' })(
 			request('/admin', { 'sec-fetch-dest': 'document' })
