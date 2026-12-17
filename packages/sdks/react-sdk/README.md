@@ -195,6 +195,10 @@ const App = () => {
             // Clear screen error message on user input
             //dismissScreenErrorOnInput={true}
 
+            // passkeyDomain: the passkey domain (WebAuthn RP ID) to use on this page instead of the project's configured one.
+            // It must be the page's own domain or a parent of it, and be covered by the project's passkey domain or trusted domains
+            // passkeyDomain="app.example.com"
+
             // Outbound application ID to use for connecting to external services
             // outboundAppId="my-outbound-app-id"
 

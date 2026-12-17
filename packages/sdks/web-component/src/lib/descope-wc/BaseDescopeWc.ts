@@ -93,6 +93,7 @@ class BaseDescopeWc extends BaseClass {
       'validate-on-blur',
       'send-session-token',
       'style-id',
+      'passkey-domain',
     ];
   }
 
@@ -261,6 +262,11 @@ class BaseDescopeWc extends BaseClass {
     return res === 'true';
   }
 
+  // The passkey domain (WebAuthn RP ID) this page uses instead of the project's configured one
+  get passkeyDomain() {
+    return this.getAttribute('passkey-domain') || undefined;
+  }
+
   get refreshCookieName() {
     return this.getAttribute('refresh-cookie-name') || '';
   }
@@ -353,6 +359,7 @@ class BaseDescopeWc extends BaseClass {
       'outbound-app-id',
       'outbound-app-scopes',
       'theme-override',
+      'passkey-domain',
     ];
 
     BaseDescopeWc.observedAttributes.forEach((attr: string) => {

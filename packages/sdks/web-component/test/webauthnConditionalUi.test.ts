@@ -290,8 +290,98 @@ describe('webauthnConditionalUi', () => {
             response: 'response',
             transactionId: 'transactionId',
             origin: 'http://localhost',
+            passkeyDomain: '',
           },
           false,
+        ),
+      { timeout: 10000 },
+    );
+    expect(webauthnSignInStartMock).toHaveBeenCalledTimes(1);
+    expect(webauthnSignInStartMock).toHaveBeenCalledWith(
+      '',
+      'http://localhost',
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    );
+  });
+
+  it('should send the passkey domain in the autofill start and in next when the attribute is set', async () => {
+    startMock.mockReturnValue(generateSdkResponse());
+    isConditionalLoginSupportedMock.mockReturnValueOnce(true);
+    isWebauthnSupportedMock.mockReturnValueOnce(true);
+
+    webauthnSignInStartMock.mockResolvedValueOnce({
+      ok: true,
+      data: { options: 'options', transactionId: 'transactionId' },
+    });
+    pageContent =
+      '<input id="id" name=test autocomplete="webauthn" placeholder="test"></input><span>It works!</span>';
+
+    document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc flow-id="otpSignInEmail" project-id="1" passkey-domain="app.example.com"></descope-wc>`;
+
+    await waitFor(
+      () =>
+        expect(nextMock).toHaveBeenCalledWith(
+          '0',
+          '0',
+          'id',
+          0,
+          '1.2.3',
+          {
+            response: 'response',
+            transactionId: 'transactionId',
+            origin: 'http://localhost',
+            passkeyDomain: 'app.example.com',
+          },
+          false,
+        ),
+      { timeout: 10000 },
+    );
+    expect(webauthnSignInStartMock).toHaveBeenCalledWith(
+      '',
+      'http://localhost',
+      undefined,
+      undefined,
+      undefined,
+      'app.example.com',
+    );
+  });
+
+  it('should start autofill again when the passkey domain changes', async () => {
+    startMock.mockReturnValue(generateSdkResponse());
+    isConditionalLoginSupportedMock.mockReturnValue(true);
+    isWebauthnSupportedMock.mockReturnValue(true);
+    webauthnConditionalMock.mockReset();
+    webauthnConditionalMock.mockReturnValue(new Promise(() => {}));
+    webauthnSignInStartMock.mockResolvedValue({
+      ok: true,
+      data: { options: 'options', transactionId: 'transactionId' },
+    });
+    pageContent =
+      '<input id="id" name=test autocomplete="webauthn" placeholder="test"></input><span>It works!</span>';
+
+    document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc flow-id="otpSignInEmail" project-id="1" passkey-domain="a.example.com"></descope-wc>`;
+
+    await waitFor(
+      () => expect(webauthnSignInStartMock).toHaveBeenCalledTimes(1),
+      { timeout: 10000 },
+    );
+
+    document
+      .querySelector('descope-wc')
+      .setAttribute('passkey-domain', 'b.example.com');
+
+    await waitFor(
+      () =>
+        expect(webauthnSignInStartMock).toHaveBeenLastCalledWith(
+          '',
+          'http://localhost',
+          undefined,
+          undefined,
+          undefined,
+          'b.example.com',
         ),
       { timeout: 10000 },
     );

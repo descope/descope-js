@@ -1050,6 +1050,7 @@ class DescopeWc extends BaseDescopeWc {
           flowVersions,
           {
             origin: this.#origin,
+            ...this.#passkeyDomainInput,
             ...this.formConfigValues,
             ...(code ? { exchangeCode: code, idpInitiated: true } : {}),
             ...(ssoQueryParams.descopeIdpInitiated && { idpInitiated: true }),
@@ -1107,6 +1108,7 @@ class DescopeWc extends BaseDescopeWc {
           exchangeCode: code,
           exchangeError,
           origin: this.#origin,
+          ...this.#passkeyDomainInput,
         },
       );
       this.#handleSdkResponse(sdkResp);
@@ -1483,6 +1485,7 @@ class DescopeWc extends BaseDescopeWc {
           flowVersions,
           {
             origin: this.#origin,
+            ...this.#passkeyDomainInput,
             ...this.formConfigValues,
             ...this.getComponentsContext(),
             ...transformScreenInputs(inputs),
@@ -1515,6 +1518,7 @@ class DescopeWc extends BaseDescopeWc {
           projectConfig.componentsVersion,
           {
             origin: this.#origin,
+            ...this.#passkeyDomainInput,
             ...this.getComponentsContext(),
             ...transformScreenInputs(input),
           },
@@ -1975,26 +1979,32 @@ class DescopeWc extends BaseDescopeWc {
     });
   };
 
-  // we want to get the start params only if we don't have it already
-  #getWebauthnConditionalUiStartParams = withMemCache(async () => {
-    try {
-      const startResp = await this.sdk.webauthn.signIn.start(
-        '',
-        window.location.origin,
-      ); // when using conditional UI we need to call start without identifier
-      if (!startResp.ok) {
-        this.loggerWrapper.warn(
-          'Webauthn start failed',
-          startResp?.error?.errorMessage,
-        );
+  // we want to get the start params only if we don't have it already for this passkey domain
+  #getWebauthnConditionalUiStartParams = withMemCache(
+    async (passkeyDomain?: string) => {
+      try {
+        const startResp = await this.sdk.webauthn.signIn.start(
+          '',
+          window.location.origin,
+          undefined,
+          undefined,
+          undefined,
+          passkeyDomain,
+        ); // when using conditional UI we need to call start without identifier
+        if (!startResp.ok) {
+          this.loggerWrapper.warn(
+            'Webauthn start failed',
+            startResp?.error?.errorMessage,
+          );
+        }
+        return startResp.data;
+      } catch (err) {
+        this.loggerWrapper.warn('Webauthn start failed', err.message);
       }
-      return startResp.data;
-    } catch (err) {
-      this.loggerWrapper.warn('Webauthn start failed', err.message);
-    }
 
-    return undefined;
-  });
+      return undefined;
+    },
+  );
 
   /**
    * this is needed because Conditional UI does not work on all input names
@@ -2032,7 +2042,8 @@ class DescopeWc extends BaseDescopeWc {
 
     if (conditionalUiInput && (await isConditionalLoginSupported())) {
       const { options, transactionId } =
-        (await this.#getWebauthnConditionalUiStartParams()) || {};
+        (await this.#getWebauthnConditionalUiStartParams(this.passkeyDomain)) ||
+        {};
 
       if (options && transactionId) {
         this.#handleConditionalUiInput(conditionalUiInput);
@@ -2262,6 +2273,11 @@ class DescopeWc extends BaseDescopeWc {
       screenId: flow.screenId,
       screenName: this.stepState?.current?.stepName || flow.stepName,
     };
+  }
+
+  // sent wherever origin is sent, empty when unset so a flow drops the domain an earlier page named
+  get #passkeyDomainInput() {
+    return { passkeyDomain: this.passkeyDomain || '' };
   }
 
   get #origin() {
@@ -2569,6 +2585,7 @@ class DescopeWc extends BaseDescopeWc {
             // is performed in the native app, so a custom origin needs to be injected
             // into the webauthn request data.
             origin: this.#origin,
+            ...this.#passkeyDomainInput,
             ...(evpToken && { evpToken }),
           };
 
