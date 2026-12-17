@@ -279,6 +279,33 @@ describe('web-component start options', () => {
     window.history.pushState({}, '', 'http://localhost/');
   });
 
+  it('should call start on init when the third party app id attribute is set and the flow has a start screen', async () => {
+    startMock.mockReturnValueOnce(generateSdkResponse());
+    fixtures.configContent = {
+      ...fixtures.configContent,
+      flows: {
+        'sign-in': { startScreenId: 'screen-0' },
+      },
+    };
+    fixtures.pageContent = '<div>hey</div>';
+
+    document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc flow-id="sign-in" project-id="1" third-party-app-id="inbound-app-id"></descope-wc>`;
+
+    await waitFor(
+      () =>
+        expect(startMock).toHaveBeenCalledWith(
+          'sign-in',
+          expect.objectContaining({ thirdPartyAppId: 'inbound-app-id' }),
+          undefined,
+          '',
+          '1.2.3',
+          { 'sign-in': 0 },
+          { origin: 'http://localhost' },
+        ),
+      { timeout: 20000 },
+    );
+  });
+
   it('should call start with refresh cookie name when provided', async () => {
     startMock.mockReturnValueOnce(generateSdkResponse());
     fixtures.configContent = {
