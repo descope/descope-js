@@ -1,0 +1,66 @@
+/** @jest-environment node */
+import { NextRequest } from 'next/server';
+import authMiddleware from '../../src/server/authMiddleware';
+import {
+	MAX_REDIRECTED_FROM_LENGTH,
+	REDIRECTED_FROM_COOKIE
+} from '../../src/shared/constants';
+
+const mockValidateJwt = jest.fn();
+jest.mock('@descope/node-sdk', () => {
+	const res = jest.fn(() => ({
+		validateJwt: (...args: unknown[]) => mockValidateJwt(...args)
+	}));
+	(res as any).SessionTokenCookieName = 'DS';
+	return res;
+});
+
+const request = (path: string, headers: Record<string, string> = {}) =>
+	new NextRequest(`https://app.example.com${path}`, { headers });
+
+describe('redirected-from cookie', () => {
+	beforeEach(() => {
+		process.env.DESCOPE_PROJECT_ID = 'project1';
+		mockValidateJwt.mockRejectedValue(new Error('Invalid JWT'));
+	});
+
+	it('remembers the requested page on a full page load', async () => {
+		const res = await authMiddleware()(
+			request('/admin?tab=users', { 'sec-fetch-dest': 'document' })
+		);
+		expect(res.headers.get('location')).toContain('/sign-in');
+		expect(res.cookies.get(REDIRECTED_FROM_COOKIE)).toMatchObject({
+			value: '/admin?tab=users',
+			httpOnly: false,
+			secure: true,
+			sameSite: 'lax',
+			path: '/'
+		});
+	});
+
+	it('does not set the cookie for fetches', async () => {
+		const res = await authMiddleware()(
+			request('/admin', { 'sec-fetch-dest': 'empty' })
+		);
+		expect(res.cookies.get(REDIRECTED_FROM_COOKIE)).toBeUndefined();
+	});
+
+	it('remembers a path at the length limit', async () => {
+		const path = `/${'a'.repeat(MAX_REDIRECTED_FROM_LENGTH - 1)}`;
+		const res = await authMiddleware()(
+			request(path, { 'sec-fetch-dest': 'document' })
+		);
+		expect(res.cookies.get(REDIRECTED_FROM_COOKIE)?.value).toBe(path);
+	});
+
+	it('skips a longer path and removes an older value', async () => {
+		const res = await authMiddleware()(
+			request(`/${'a'.repeat(MAX_REDIRECTED_FROM_LENGTH)}`, {
+				'sec-fetch-dest': 'document',
+				cookie: `${REDIRECTED_FROM_COOKIE}=%2Fold`
+			})
+		);
+		expect(res.headers.get('location')).toContain('/sign-in');
+		expect(res.cookies.get(REDIRECTED_FROM_COOKIE)?.value).toBe('');
+	});
+});

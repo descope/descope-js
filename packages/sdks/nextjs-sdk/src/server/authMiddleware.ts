@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import descopeSdk from '@descope/node-sdk';
+import { DEFAULT_PUBLIC_ROUTES, DESCOPE_SESSION_HEADER } from './constants';
 import {
-	DEFAULT_PUBLIC_ROUTES,
-	DESCOPE_SESSION_HEADER,
-	MAX_RETURN_TO_LENGTH,
-	RETURN_TO_COOKIE
-} from './constants';
+	MAX_REDIRECTED_FROM_LENGTH,
+	REDIRECTED_FROM_COOKIE
+} from '../shared/constants';
 import { getGlobalSdk } from './sdk';
 import { mergeSearchParams } from './utils';
 import { LogLevel } from '../types';
@@ -55,13 +54,6 @@ type MiddlewareOptions = {
 	// token, e.g. when server side code relies on `session()`
 	// Defaults to false
 	skipRefreshTokenValidation?: boolean;
-
-	// Send the user back to the page they asked for after signing in
-	// The middleware remembers the page in a short-lived cookie when it redirects to sign-in,
-	// and the Descope component sends the user to it after a successful flow
-	// Only full page loads are remembered, not client-side navigations
-	// Defaults to true
-	rememberReturnTo?: boolean;
 };
 
 const getSessionJwt = (
@@ -206,27 +198,23 @@ const createAuthMiddleware =
 				// Next.js hides its prefetch headers from the middleware, so rely on the browser's
 				// header to skip link prefetches, API calls and server actions
 				if (req.headers.get('sec-fetch-dest') === 'document') {
-					const returnTo = req.nextUrl.pathname + req.nextUrl.search;
-					// Scoped to the sign-in page: only flows there can read it, and only requests
-					// to it carry it. Use the URL the browser loads, which keeps basePath and locale
-					const path = new URL(url.href).pathname;
+					// remember the page, so <Descope redirectToPreviousUrl /> can send the user
+					// back to it after sign-in. The browser never sends the #hash, so it isn't kept
+					const redirectedFrom = req.nextUrl.pathname + req.nextUrl.search;
 					// Skip long paths: URL encoding can triple the length, and this keeps the worst
 					// case under the 4KB cookie limit. Don't truncate (it could open the wrong page)
-					if (
-						options.rememberReturnTo !== false &&
-						returnTo.length <= MAX_RETURN_TO_LENGTH
-					) {
-						res.cookies.set(RETURN_TO_COOKIE, returnTo, {
+					if (redirectedFrom.length <= MAX_REDIRECTED_FROM_LENGTH) {
+						res.cookies.set(REDIRECTED_FROM_COOKIE, redirectedFrom, {
 							httpOnly: false, // read by the Descope component after sign-in
 							secure: true,
 							sameSite: 'lax', // sent when arriving from a magic link
-							path,
+							path: '/',
 							maxAge: 60 * 60 // leave time for email based flows
 						});
 					} else {
-						// turned off or path too long: remove any older value so the user doesn't
-						// land on that page instead of redirectAfterSuccess
-						res.cookies.delete({ name: RETURN_TO_COOKIE, path });
+						// remove an older value, so the user doesn't land on that earlier page
+						// instead of redirectAfterSuccess
+						res.cookies.delete(REDIRECTED_FROM_COOKIE);
 					}
 				}
 				return res;

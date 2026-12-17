@@ -6,5 +6,8 @@ export const baseHeaders = {
 	'x-descope-sdk-version': BUILD_VERSION
 };
 
-// keep in sync with src/server/constants.ts
-export const RETURN_TO_COOKIE = 'descope-return-to';
+// the page authMiddleware redirected from when it sent the user to sign-in
+export const REDIRECTED_FROM_COOKIE = 'descope-redirected-from';
+
+// the cookie goes out on every request, so longer paths are not stored
+export const MAX_REDIRECTED_FROM_LENGTH = 1024;
