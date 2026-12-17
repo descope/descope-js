@@ -2,6 +2,16 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [4.13.0](https://github.com/descope/descope-js/compare/web-component-4.12.0...web-component-4.13.0) (2026-12-17)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.1`
+
+### Features
+
+* **web-component:** passkey-domain attribute for flows ([#1614](https://github.com/descope/descope-js/issues/1614)) ([e78b276](https://github.com/descope/descope-js/commit/e78b27650895b96d94aea1b94295cb1826616f4b))
+
 ## [4.12.0](https://github.com/descope/descope-js/compare/web-component-4.11.0...web-component-4.12.0) (2026-12-16)
 
 
