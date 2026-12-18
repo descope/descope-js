@@ -101,7 +101,7 @@ When [`authMiddleware`](#require-authentication-for-application-middleware) send
 />
 ```
 
-- The previous URL takes priority over `redirectAfterSuccess`. `redirectAfterSuccess` is used when there is none, for example when the user opened the sign-in page directly.
+- The previous URL takes priority over `redirectAfterSuccess`. `redirectAfterSuccess` is used when there is none. The URL is not cleared after sign-in, so for up to an hour a sign-in started from the sign-in page directly also goes back to it.
 - Without `redirectToPreviousUrl`, the component ignores it and behaves as before.
 - It works the same in App Router and Pages Router, and the sign-in page can stay a static page.
 - The middleware keeps the path and query, not the `#hash`, which the browser never sends to the server.
