@@ -89,6 +89,25 @@ Refer to the [Descope React SDK Section](../react-sdk/README.md) for a list of a
 
 **Note:** Descope is a client component. if the component that renders it is a server component, you cannot pass `onSuccess`/`onError`/`errorTransformer`/`logger` props because they are not serializable. To redirect the user after the flow is completed, use the `redirectAfterSuccess` and `redirectAfterError` props.
 
+#### Redirect to the Previous URL After Sign-In
+
+When [`authMiddleware`](#require-authentication-for-application-middleware) sends a signed-out user from a private page to sign-in, it remembers that page. Pass `redirectToPreviousUrl` to send the user back to it after a successful flow:
+
+```js
+<Descope
+	flowId="sign-up-or-in"
+	redirectAfterSuccess="/"
+	redirectToPreviousUrl
+/>
+```
+
+- The previous URL takes priority over `redirectAfterSuccess`. `redirectAfterSuccess` is used when there is none. The URL is not cleared after sign-in, so for up to an hour a sign-in started from the sign-in page directly also goes back to it.
+- Without `redirectToPreviousUrl`, the component ignores it and behaves as before.
+- It works the same in App Router and Pages Router, and the sign-in page can stay a static page.
+- The middleware keeps the path and query, not the `#hash`, which the browser never sends to the server.
+- Only full page loads are remembered: a typed URL, a bookmark, a refresh or a link from another site. A client-side navigation (`<Link>`, `router.push`) to a private page goes to sign-in without being remembered, because Next.js doesn't let the middleware tell it apart from a prefetch.
+- The URL is kept for an hour in a `descope-redirected-from` cookie, so a magic link opened in another tab still works. Paths longer than 1024 characters are not kept. The component only follows paths on the same site.
+
 #### Client Side Usage
 
 Use the `useDescope`, `useSession` and `useUser` hooks in your components in order to get authentication state, user details and utilities

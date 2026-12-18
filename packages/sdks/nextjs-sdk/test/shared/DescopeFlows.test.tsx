@@ -49,6 +49,84 @@ describe('Descope Flows', () => {
 		expect(mockPush).toHaveBeenCalledWith('/success-path');
 	});
 
+	describe('redirectToPreviousUrl', () => {
+		afterEach(() => {
+			document.cookie = 'descope-redirected-from=; Max-Age=0; Path=/';
+		});
+
+		const succeed = async (props: Record<string, unknown>) => {
+			render(
+				<AuthProvider projectId="project1">
+					<Descope flowId="flow1" {...props} />
+				</AuthProvider>
+			);
+			await waitFor(() =>
+				expect(document.querySelector('descope-wc')).toBeInTheDocument()
+			);
+			fireEvent(
+				(document as any).querySelector('descope-wc'),
+				new CustomEvent('success', { detail: {} })
+			);
+		};
+		const setRedirectedFrom = (value: string) => {
+			document.cookie = `descope-redirected-from=${value}; Path=/`;
+		};
+
+		it('goes to the remembered page before redirectAfterSuccess', async () => {
+			setRedirectedFrom(encodeURIComponent('/admin?tab=users'));
+			const onSuccess = jest.fn();
+			await succeed({
+				redirectToPreviousUrl: true,
+				redirectAfterSuccess: '/',
+				onSuccess
+			});
+			await waitFor(() =>
+				expect(mockPush).toHaveBeenCalledWith('/admin?tab=users')
+			);
+			expect(onSuccess).toHaveBeenCalled();
+		});
+
+		it('ignores the remembered page unless turned on', async () => {
+			setRedirectedFrom('%2Fadmin');
+			await succeed({ redirectAfterSuccess: '/home' });
+			await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/home'));
+			expect(mockPush).toHaveBeenCalledTimes(1);
+		});
+
+		it('does not navigate without a remembered page or redirectAfterSuccess', async () => {
+			await succeed({ redirectToPreviousUrl: true });
+			await new Promise((r) => {
+				setTimeout(r, 50);
+			});
+			expect(mockPush).not.toHaveBeenCalled();
+		});
+
+		it.each([
+			'https://evil.com',
+			'//evil.com',
+			'/\\evil.com',
+			'/\t/evil.com',
+			'/.//evil.com',
+			'data:text/html,x'
+		])('ignores %j and falls back to redirectAfterSuccess', async (value) => {
+			setRedirectedFrom(encodeURIComponent(value));
+			await succeed({
+				redirectToPreviousUrl: true,
+				redirectAfterSuccess: '/home'
+			});
+			await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/home'));
+		});
+
+		it('falls back on a malformed cookie', async () => {
+			setRedirectedFrom('%E0%A4%A');
+			await succeed({
+				redirectToPreviousUrl: true,
+				redirectAfterSuccess: '/home'
+			});
+			await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/home'));
+		});
+	});
+
 	it('should trigger onError callback and redirect on error event', async () => {
 		const onErrorMock = jest.fn();
 		render(

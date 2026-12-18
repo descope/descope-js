@@ -11,11 +11,42 @@ import type {
 	SignUpFlow as SignUpFlowWC,
 	SignUpOrInFlow as SignUpOrInFlowWC
 } from '@descope/react-sdk';
-import { baseHeaders as nextBaseHeaders } from './constants';
+import {
+	baseHeaders as nextBaseHeaders,
+	REDIRECTED_FROM_COOKIE
+} from './constants';
+import { getCookie } from './utils';
+
+// The page authMiddleware redirected from when it sent the user to sign-in.
+// The cookie can be changed by the user, so only accept a path on this site.
+// Not cleared after use: with a magic link, the tab that opens the link and the tab
+// that waits for it both succeed and both need it. It expires after an hour, and the
+// next redirect to sign-in overwrites it.
+const getRedirectedFrom = (): string | undefined => {
+	const value = getCookie(REDIRECTED_FROM_COOKIE);
+	if (!value) return undefined;
+	try {
+		const url = new URL(value, window.location.origin);
+		// "/.//evil.com" keeps this origin but its path becomes "//evil.com",
+		// which the router would treat as another site
+		if (
+			url.origin !== window.location.origin ||
+			url.pathname.startsWith('//')
+		) {
+			return undefined;
+		}
+		return url.pathname + url.search + url.hash;
+	} catch {
+		return undefined;
+	}
+};
 
 interface RedirectAddon {
 	redirectAfterSuccess?: string;
 	redirectAfterError?: string;
+	// after success, go to the page authMiddleware redirected from when it sent the user
+	// to sign-in. It takes priority over redirectAfterSuccess, which is the fallback
+	redirectToPreviousUrl?: boolean;
 }
 
 type WithRedirect<T> = T & RedirectAddon;
@@ -55,18 +86,22 @@ function createDescopeWrapper<T extends AnyFlowProps>(
 				const Wrapped: React.FC<WithRedirect<T>> = ({
 					redirectAfterSuccess = '',
 					redirectAfterError = '',
+					redirectToPreviousUrl = false,
 					...rest
 				}) => {
 					const router = useRouter();
 					// we purposefully allow index access because we don't know exact handler names ahead; use a mutable copy
 					const forwarded = { ...rest } as T;
-					if (redirectAfterSuccess) {
+					if (redirectAfterSuccess || redirectToPreviousUrl) {
 						const original = forwarded.onSuccess as
 							| ((...a: any[]) => void)
 							| undefined;
 						forwarded.onSuccess = (...args: any[]) => {
 							original?.(...args);
-							router.push(redirectAfterSuccess);
+							const target =
+								(redirectToPreviousUrl && getRedirectedFrom()) ||
+								redirectAfterSuccess;
+							if (target) router.push(target);
 						};
 					}
 					if (redirectAfterError) {
