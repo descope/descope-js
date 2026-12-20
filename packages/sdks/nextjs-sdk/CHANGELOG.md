@@ -2,6 +2,17 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [1.1.0](https://github.com/descope/descope-js/compare/nextjs-sdk-1.0.11...nextjs-sdk-1.1.0) (2026-12-20)
+
+### Dependency Updates
+
+* `react-sdk` updated to version `3.7.1`
+* `web-component` updated to version `4.14.0`
+
+### Features
+
+* **nextjs-sdk:** return users to the requested page after login ([#1616](https://github.com/descope/descope-js/issues/1616)) ([cb3a02c](https://github.com/descope/descope-js/commit/cb3a02c89d05aecf5399f4faad5f8392da68f392)), closes [#1613](https://github.com/descope/descope-js/issues/1613) [#1613](https://github.com/descope/descope-js/issues/1613)
+
 ## [1.0.11](https://github.com/descope/descope-js/compare/nextjs-sdk-1.0.10...nextjs-sdk-1.0.11) (2026-12-17)
 
 ### Dependency Updates
