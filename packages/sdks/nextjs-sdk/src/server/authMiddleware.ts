@@ -28,6 +28,7 @@ type MiddlewareOptions = {
 
 	// An array of private routes that require authentication
 	// If privateRoutes is defined, routes not listed in this array will default to public routes
+	// Each route also covers every path under it, e.g. '/dashboard' and '/dashboard/*' both cover '/dashboard/settings'
 	privateRoutes?: string[];
 
 	// The log level to use for the middleware
@@ -77,20 +78,26 @@ const getRefreshJwt = (
 	if (options?.skipRefreshTokenValidation) {
 		return undefined;
 	}
-	const refreshJwt = req.cookies?.get(
-		options?.refreshTokenCookieName || 'DSR'
-	)?.value;
+	const refreshJwt = req.cookies?.get(options?.refreshTokenCookieName || 'DSR')
+		?.value;
 	return refreshJwt;
 };
 
-const matchWildcardRoute = (route: string, path: string) => {
-	let regexPattern = route.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
+const toRegexPattern = (route: string, wildcard: string) =>
+	route.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, wildcard);
 
-	// Convert wildcard (*) to match path segments only
-	regexPattern = regexPattern.replace(/\*/g, '[^/]*');
-	const regex = new RegExp(`^${regexPattern}$`);
+// Wildcard (*) matches a single path segment
+const matchWildcardRoute = (route: string, path: string) =>
+	new RegExp(`^${toRegexPattern(route, '[^/]*')}$`).test(path);
 
-	return regex.test(path);
+// A private route also covers every path under it, and a wildcard (*) spans
+// segments, so a path missing the exact pattern is never left public
+const matchPrivateRoute = (route: string, path: string) => {
+	const base = route.replace(/\/\*$/, '');
+	const normalizedPath = path.replace(/\/+$/, '') || '/';
+	return new RegExp(`^${toRegexPattern(base, '.*')}(/.*)?$`).test(
+		normalizedPath
+	);
 };
 
 const isPublicRoute = (req: NextRequest, options: MiddlewareOptions) => {
@@ -117,7 +124,7 @@ const isPublicRoute = (req: NextRequest, options: MiddlewareOptions) => {
 	if (privateRoutes.length > 0) {
 		return (
 			isDefaultPublicRoute ||
-			!privateRoutes.some((route) => matchWildcardRoute(route, pathname))
+			!privateRoutes.some((route) => matchPrivateRoute(route, pathname))
 		);
 	}
 

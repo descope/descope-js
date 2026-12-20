@@ -244,6 +244,69 @@ describe('authMiddleware', () => {
 		expect(NextResponse.next).toHaveBeenCalled();
 	});
 
+	it('redirects unauthenticated users for nested paths under a private wildcard route', async () => {
+		mockValidateJwt.mockRejectedValue(new Error('Invalid JWT'));
+		const middleware = authMiddleware({ privateRoutes: ['/admin/*'] });
+
+		await middleware(createMockNextRequest({ pathname: '/admin' }));
+		await middleware(createMockNextRequest({ pathname: '/admin/' }));
+		await middleware(createMockNextRequest({ pathname: '/admin/users/42' }));
+
+		expect(NextResponse.redirect).toHaveBeenCalledTimes(3);
+		expect(NextResponse.next).not.toHaveBeenCalled();
+	});
+
+	it('redirects unauthenticated users for nested paths under an exact private route', async () => {
+		mockValidateJwt.mockRejectedValue(new Error('Invalid JWT'));
+		const middleware = authMiddleware({ privateRoutes: ['/dashboard'] });
+
+		await middleware(createMockNextRequest({ pathname: '/dashboard' }));
+		await middleware(
+			createMockNextRequest({ pathname: '/dashboard/settings' })
+		);
+		await middleware(createMockNextRequest({ pathname: '/dashboard/a/b' }));
+
+		expect(NextResponse.redirect).toHaveBeenCalledTimes(3);
+		expect(NextResponse.next).not.toHaveBeenCalled();
+	});
+
+	it('lets a private wildcard span segments in the middle of a route', async () => {
+		mockValidateJwt.mockRejectedValue(new Error('Invalid JWT'));
+		const middleware = authMiddleware({
+			privateRoutes: ['/org/*/settings']
+		});
+
+		await middleware(
+			createMockNextRequest({ pathname: '/org/acme/team/settings/billing' })
+		);
+		expect(NextResponse.redirect).toHaveBeenCalledTimes(1);
+
+		await middleware(createMockNextRequest({ pathname: '/org/acme' }));
+		expect(NextResponse.next).toHaveBeenCalledTimes(1);
+	});
+
+	it('keeps look-alike and unrelated paths public when privateRoutes is set', async () => {
+		mockValidateJwt.mockRejectedValue(new Error('Invalid JWT'));
+		const middleware = authMiddleware({ privateRoutes: ['/admin/*', '/'] });
+
+		await middleware(createMockNextRequest({ pathname: '/administrator' }));
+		await middleware(createMockNextRequest({ pathname: '/about' }));
+		expect(NextResponse.redirect).not.toHaveBeenCalled();
+		expect(NextResponse.next).toHaveBeenCalledTimes(2);
+
+		await middleware(createMockNextRequest({ pathname: '/' }));
+		expect(NextResponse.redirect).toHaveBeenCalledTimes(1);
+	});
+
+	it('keeps public wildcard routes to a single segment', async () => {
+		mockValidateJwt.mockRejectedValue(new Error('Invalid JWT'));
+		const middleware = authMiddleware({ publicRoutes: ['/public/*'] });
+
+		await middleware(createMockNextRequest({ pathname: '/public/a/b' }));
+
+		expect(NextResponse.redirect).toHaveBeenCalledTimes(1);
+	});
+
 	it('blocks unauthenticated users and redirects to custom URL', async () => {
 		mockValidateJwt.mockRejectedValue(new Error('Invalid JWT'));
 		const customRedirectUrl = '/custom-sign-in';
