@@ -4,6 +4,7 @@ import type { ConditionsHttpClient } from '@descope/sdk-mixins';
 import { createUserSdk } from './createUserSdk';
 import { createDeviceSdk } from './createDeviceSdk';
 import { createPasskeySdk } from './createPasskeySdk';
+import { createConsentsSdk } from './createConsentsSdk';
 
 declare const BUILD_VERSION: string;
 
@@ -35,6 +36,7 @@ export const createSdk = (
     passkey: {
       ...createPasskeySdk({ httpClient: webSdk.httpClient, mock }),
     },
+    consents: createConsentsSdk({ httpClient: webSdk.httpClient, mock }),
     // a flow running in a popup can change the user - a new email, a new
     // password - which leaves this window holding a stale session, so the
     // widget refreshes once the popup is done with it

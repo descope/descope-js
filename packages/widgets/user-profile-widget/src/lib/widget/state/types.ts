@@ -1,5 +1,6 @@
 import { ActionReducerMapBuilder } from '@reduxjs/toolkit';
 import { Sdk } from '../api/sdk';
+import { InboundAppConsent } from '../api/types';
 
 type Device = {
   id: string;
@@ -32,6 +33,12 @@ export type State = {
     loading: boolean;
     error: unknown;
     data: Passkey[];
+  };
+  consentsList: {
+    loading: boolean;
+    error: unknown;
+    data: InboundAppConsent[];
+    total?: number;
   };
   tenant: {
     currentTenantId: string | null;
