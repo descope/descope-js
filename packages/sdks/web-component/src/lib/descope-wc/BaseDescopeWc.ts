@@ -469,6 +469,25 @@ class BaseDescopeWc extends BaseClass {
     return { ...(options ?? {}), sessionJwt: sessionToken } as T;
   }
 
+  #hostCheck: Promise<void> | null = null;
+
+  #hostBlocked = false;
+
+  #hostCheckSeq = 0;
+
+  async #recheckHostedPageHost() {
+    this.#hostCheckSeq += 1;
+    const seq = this.#hostCheckSeq;
+    await this.reset('config');
+    const config = await this.getConfig();
+    // a missing config is a block here, as init() stops on it
+    const blocked =
+      ('isMissingConfig' in config && config.isMissingConfig) ||
+      (await this.#blockHostedPageHost(config));
+    // only the newest check decides
+    if (seq === this.#hostCheckSeq) this.#hostBlocked = blocked;
+  }
+
   async #onFlowChange(
     currentState: FlowState,
     _prevState: FlowState,
@@ -483,6 +502,28 @@ class BaseDescopeWc extends BaseClass {
       if (!projectId) return;
       // Initialize the sdk when got a new project id
       this.#createSdk(projectId, baseUrl);
+
+      // init() checks the first project. A later project-id or base-url change
+      // (e.g. a React prop) needs the new project's config, so the host is
+      // checked again, on a config that is fetched fresh.
+      if (this.#init && this.getAttribute('hosted-page') === 'true') {
+        this.#hostCheck = this.#recheckHostedPageHost();
+      }
+    }
+
+    // Every update waits for a pending check, so the flow never runs on a
+    // project that was not checked, and a blocked page stays blocked.
+    if (this.#hostCheck) {
+      let check: Promise<void>;
+      do {
+        check = this.#hostCheck;
+        // eslint-disable-next-line no-await-in-loop
+        await check;
+      } while (check !== this.#hostCheck);
+      if (this.#hostBlocked) return;
+      // the state may have moved on while waiting, so apply the latest one
+      this.#updateExecState(this.#flowState.current);
+      return;
     }
 
     // update runtime state
@@ -625,6 +666,30 @@ class BaseDescopeWc extends BaseClass {
       // no crypto.subtle (not a secure context): the host cannot be matched
       return true;
     }
+  }
+
+  // Logs and dispatches the error when the hosted page runs on a host the
+  // project does not list. The attribute is read first, so a page without it
+  // does not wait on the check.
+  async #blockHostedPageHost(config: unknown) {
+    if (this.getAttribute('hosted-page') !== 'true') return false;
+    if (!(await this.#isHostedPageHostBlocked(config))) return false;
+
+    const errorMessage = 'This host is not allowed to run this flow';
+    const errorDescription =
+      'The hosted page can run only on the project hosts';
+    this.loggerWrapper.error(errorMessage, errorDescription);
+    this.dispatchEvent(
+      new CustomEvent('error', {
+        detail: {
+          errorCode: HOSTED_PAGE_HOST_NOT_ALLOWED_ERROR_CODE,
+          errorDescription,
+          errorMessage,
+        },
+      }),
+    );
+
+    return true;
   }
 
   #updateDebuggerMessages(title: string, description: string) {
@@ -770,27 +835,7 @@ class BaseDescopeWc extends BaseClass {
       return;
     }
 
-    // the attribute is read first, so a page without it does not wait on the check
-    if (
-      this.getAttribute('hosted-page') === 'true' &&
-      (await this.#isHostedPageHostBlocked(config))
-    ) {
-      const errorMessage = 'This host is not allowed to run this flow';
-      const errorDescription =
-        'The hosted page can run only on the project hosts';
-      this.loggerWrapper.error(errorMessage, errorDescription);
-      this.dispatchEvent(
-        new CustomEvent('error', {
-          detail: {
-            errorCode: HOSTED_PAGE_HOST_NOT_ALLOWED_ERROR_CODE,
-            errorDescription,
-            errorMessage,
-          },
-        }),
-      );
-
-      return;
-    }
+    if (await this.#blockHostedPageHost(config)) return;
 
     const {
       executionId,

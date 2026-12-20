@@ -389,6 +389,59 @@ describe('web-component config', () => {
       expect(startMock).not.toHaveBeenCalled();
     });
 
+    it('checks the host again when project-id changes after init', async () => {
+      const el = mount('hosted-page="true"', 'auth.acme.com', domains);
+      await waitFor(() => screen.getByShadowText('It works!'), {
+        timeout: WAIT_TIMEOUT,
+      });
+      const onError = jest.fn();
+      el.addEventListener('error', onError);
+      startMock.mockClear();
+
+      // the other project does not list this host
+      fixtures.configContent = {
+        ...fixtures.configContent,
+        customDomainHashes: [],
+      };
+      el.setAttribute('project-id', '2');
+
+      await waitFor(() => expect(onError).toHaveBeenCalled(), {
+        timeout: WAIT_TIMEOUT,
+      });
+      expect(onError.mock.calls[0][0].detail.errorCode).toBe(BLOCKED_CODE);
+      expect(startMock).not.toHaveBeenCalled();
+    });
+
+    it('keeps a blocked project blocked when another attribute changes', async () => {
+      const el = mount('hosted-page="true"', 'auth.acme.com', domains);
+      await waitFor(() => screen.getByShadowText('It works!'), {
+        timeout: WAIT_TIMEOUT,
+      });
+      const onError = jest.fn();
+      el.addEventListener('error', onError);
+      startMock.mockClear();
+
+      fixtures.configContent = {
+        ...fixtures.configContent,
+        customDomainHashes: [],
+      };
+      el.setAttribute('project-id', '2');
+      // changed in the same tick, while the host check is pending
+      el.setAttribute('flow-id', 'sign-up');
+      await waitFor(() => expect(onError).toHaveBeenCalled(), {
+        timeout: WAIT_TIMEOUT,
+      });
+      // a later change must not start the flow either
+      el.setAttribute('flow-id', 'sign-in');
+      // let the state callbacks and the pending checks run
+      for (let i = 0; i < 10; i += 1) {
+        jest.advanceTimersByTime(10);
+        // eslint-disable-next-line no-await-in-loop
+        await Promise.resolve();
+      }
+      expect(startMock).not.toHaveBeenCalled();
+    });
+
     it.each([
       'evil.example',
       'notdescope.com',
