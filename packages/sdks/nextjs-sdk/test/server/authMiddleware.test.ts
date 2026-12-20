@@ -270,6 +270,20 @@ describe('authMiddleware', () => {
 		expect(NextResponse.next).not.toHaveBeenCalled();
 	});
 
+	it('ignores a trailing slash on a configured private route', async () => {
+		mockValidateJwt.mockRejectedValue(new Error('Invalid JWT'));
+		const middleware = authMiddleware({
+			privateRoutes: ['/admin/', '/api/*/']
+		});
+
+		await middleware(createMockNextRequest({ pathname: '/admin' }));
+		await middleware(createMockNextRequest({ pathname: '/admin/users/42' }));
+		await middleware(createMockNextRequest({ pathname: '/api/v1/orders' }));
+
+		expect(NextResponse.redirect).toHaveBeenCalledTimes(3);
+		expect(NextResponse.next).not.toHaveBeenCalled();
+	});
+
 	it('lets a private wildcard span segments in the middle of a route', async () => {
 		mockValidateJwt.mockRejectedValue(new Error('Invalid JWT'));
 		const middleware = authMiddleware({

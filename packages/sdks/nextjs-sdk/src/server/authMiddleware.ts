@@ -90,13 +90,14 @@ const toRegexPattern = (route: string, wildcard: string) =>
 const matchWildcardRoute = (route: string, path: string) =>
 	new RegExp(`^${toRegexPattern(route, '[^/]*')}$`).test(path);
 
+const trimTrailingSlashes = (path: string) => path.replace(/\/+$/, '') || '/';
+
 // A private route also covers every path under it, and a wildcard (*) spans
 // segments, so a path missing the exact pattern is never left public
 const matchPrivateRoute = (route: string, path: string) => {
-	const base = route.replace(/\/\*$/, '');
-	const normalizedPath = path.replace(/\/+$/, '') || '/';
+	const base = trimTrailingSlashes(route).replace(/\/\*$/, '');
 	return new RegExp(`^${toRegexPattern(base, '.*')}(/.*)?$`).test(
-		normalizedPath
+		trimTrailingSlashes(path)
 	);
 };
 
