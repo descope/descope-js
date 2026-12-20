@@ -10,6 +10,7 @@ type Data = {
   expiryDate?: number;
   kind?: 'agent' | 'application';
   members?: string[];
+  revocable?: boolean;
 }[];
 
 type Detail = { id: string; action: string };
