@@ -2,6 +2,17 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [0.31.0](https://github.com/descope/descope-js/compare/sdk-mixins-0.30.4...sdk-mixins-0.31.0) (2026-12-20)
+
+### Dependency Updates
+
+* `sdk-component-drivers` updated to version `0.20.0`
+* `sdk-helpers` updated to version `0.13.0`
+
+### Features
+
+* **user-profile-widget:** add connected apps and agents section ([#1612](https://github.com/descope/descope-js/issues/1612)) ([cc37cb2](https://github.com/descope/descope-js/commit/cc37cb26c48552a9c6530b149e1b6c1b164e0c04)), closes [descope/etc#21412](https://github.com/descope/etc/issues/21412) [descope/backend#4543](https://github.com/descope/backend/issues/4543) [descope/content#2755](https://github.com/descope/content/issues/2755) [descope/web-components-ui#1183](https://github.com/descope/web-components-ui/issues/1183) [descope/console-app#6401](https://github.com/descope/console-app/issues/6401) [descope/integrationtests#15876](https://github.com/descope/integrationtests/issues/15876)
+
 ## [0.30.4](https://github.com/descope/descope-js/compare/sdk-mixins-0.30.3...sdk-mixins-0.30.4) (2026-12-14)
 
 
