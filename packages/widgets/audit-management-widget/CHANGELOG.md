@@ -2,6 +2,13 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [0.9.28](https://github.com/descope/descope-js/compare/audit-management-widget-0.9.27...audit-management-widget-0.9.28) (2026-12-20)
+
+### Dependency Updates
+
+* `sdk-helpers` updated to version `0.13.0`
+* `sdk-mixins` updated to version `0.31.0`
+* `sdk-component-drivers` updated to version `0.20.0`
 ## [0.9.27](https://github.com/descope/descope-js/compare/audit-management-widget-0.9.26...audit-management-widget-0.9.27) (2026-12-17)
 
 ### Dependency Updates
