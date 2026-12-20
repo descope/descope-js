@@ -22,7 +22,9 @@ import { getCookie } from './utils';
 // Not cleared after use: with a magic link, the tab that opens the link and the tab
 // that waits for it both succeed and both need it. It expires after an hour, and the
 // next redirect to sign-in overwrites it.
-const getRedirectedFrom = (): string | undefined => {
+const getRedirectedFrom = (
+	logger: Pick<Console, 'warn'> = console
+): string | undefined => {
 	const value = getCookie(REDIRECTED_FROM_COOKIE);
 	if (!value) return undefined;
 	try {
@@ -33,8 +35,7 @@ const getRedirectedFrom = (): string | undefined => {
 			url.origin !== window.location.origin ||
 			url.pathname.startsWith('//')
 		) {
-			// eslint-disable-next-line no-console
-			console.warn('[Descope] Ignoring an unsafe redirect URL:', value);
+			logger.warn('[Descope] Ignoring an unsafe redirect URL:', value);
 			return undefined;
 		}
 		return url.pathname + url.search + url.hash;
@@ -101,7 +102,10 @@ function createDescopeWrapper<T extends AnyFlowProps>(
 						forwarded.onSuccess = (...args: any[]) => {
 							original?.(...args);
 							const target =
-								(redirectToPreviousUrl && getRedirectedFrom()) ||
+								(redirectToPreviousUrl &&
+									getRedirectedFrom(
+										forwarded.logger as Pick<Console, 'warn'> | undefined
+									)) ||
 								redirectAfterSuccess;
 							if (target) router.push(target);
 						};
