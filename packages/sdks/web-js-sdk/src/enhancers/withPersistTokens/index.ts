@@ -17,6 +17,7 @@ import {
   getSessionToken,
   persistTokens,
   getIdToken,
+  serializeRefresh,
 } from './helpers';
 import { REFRESH_COOKIE_NAME_KEY } from './constants';
 import { CookieConfig, LastCookieOptions, PersistTokensOptions } from './types';
@@ -105,7 +106,8 @@ export const withPersistTokens =
 
     const sdk = createSdk(
       addHooks(
-        { refreshCookieName, ...config },
+        // storagePrefix and refreshTokenViaCookie tell inner enhancers (auto refresh) where the refresh token is persisted
+        { refreshCookieName, storagePrefix, refreshTokenViaCookie, ...config },
         {
           beforeRequest: beforeRequest(
             storagePrefix,
@@ -133,6 +135,12 @@ export const withPersistTokens =
     const sessionToken = () =>
       getSessionToken(storagePrefix, sessionTokenViaCookie);
     const idToken = () => getIdToken(storagePrefix);
+
+    wrapWith(
+      wrappedSdk,
+      ['refresh'],
+      serializeRefresh(`descope-refresh-${config.projectId}`, refreshToken),
+    );
 
     return Object.assign(wrappedSdk, {
       getRefreshToken: refreshToken,

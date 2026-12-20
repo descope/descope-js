@@ -18,6 +18,7 @@ import { AutoRefreshOptions } from './types';
 import logger from '../helpers/logger';
 import { IS_BROWSER, REFRESH_THRESHOLD } from '../../constants';
 import { getRefreshToken } from '../withPersistTokens/helpers';
+import { CookieConfig, PersistTokensOptions } from '../withPersistTokens/types';
 
 /**
  * Automatically refresh the session token before it expires
@@ -161,10 +162,17 @@ export const withAutoRefresh =
     // Background refreshes are fire-and-forget, catch so a transport failure (e.g. offline)
     // does not escape as an unhandled rejection
     // We prefer the persisted refresh token, in case it was rotated from another tab
+    // withPersistTokens passes the persisted token location down in config
+    const { storagePrefix, refreshTokenViaCookie } =
+      config as PersistTokensOptions<CookieConfig>;
     const refreshSession = () =>
-      sdk.refresh(getRefreshToken() || refreshToken).catch((err: unknown) => {
-        logger.warn('Automatic session refresh failed', err);
-      });
+      sdk
+        .refresh(
+          getRefreshToken(storagePrefix, refreshTokenViaCookie) || refreshToken,
+        )
+        .catch((err: unknown) => {
+          logger.warn('Automatic session refresh failed', err);
+        });
 
     const wrapper: SdkFnWrapper<{}> =
       (fn) =>

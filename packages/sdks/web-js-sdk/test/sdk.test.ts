@@ -1,7 +1,7 @@
 import createSdk, { REFRESH_TOKEN_KEY, SESSION_TOKEN_KEY } from '../src/index';
 import { setCustomStorage } from '../src/enhancers/helpers';
 import { flowResponse } from './mocks';
-import { createMockReturnValue } from './testUtils';
+import { createMockReturnValue, getFutureSessionToken } from './testUtils';
 
 const mockFetch = jest.fn().mockReturnValueOnce(new Promise(() => {}));
 global.fetch = mockFetch;
@@ -349,5 +349,183 @@ describe('sdk', () => {
       await sdk.refresh(undefined, true);
       expect(mockFetch).toHaveBeenCalled();
     });
+  });
+});
+
+describe('refresh serialization', () => {
+  // minimal Web Locks mock: requests on the same name run one after the other
+  const mockLocks = () => {
+    const queues = new Map<string, Promise<unknown>>();
+    const locks = {
+      request: jest.fn((name: string, cb: () => unknown) => {
+        const run = (queues.get(name) || Promise.resolve()).then(() => cb());
+        queues.set(
+          name,
+          run.catch(() => {}),
+        );
+        return run;
+      }),
+    };
+    Object.defineProperty(navigator, 'locks', {
+      value: locks,
+      configurable: true,
+    });
+    return locks;
+  };
+
+  const refreshResponse = (refreshJwt: string) =>
+    createMockReturnValue({ sessionJwt: getFutureSessionToken(), refreshJwt });
+
+  const sentToken = (call: any[]) => call[1].headers.get('Authorization');
+
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    delete (navigator as any).locks;
+  });
+
+  it('sends one request for concurrent refresh calls in the same tab', async () => {
+    let resolveFetch: (value: unknown) => void;
+    const mockFetch = jest.fn().mockReturnValue(
+      new Promise((resolve) => {
+        resolveFetch = resolve;
+      }),
+    );
+    global.fetch = mockFetch;
+    const sdk = createSdk({ projectId: 'pid', persistTokens: true });
+
+    const first = sdk.refresh('r1');
+    const second = sdk.refresh('r1');
+    resolveFetch(refreshResponse('r2'));
+
+    expect(await first).toEqual(await second);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+
+    // a later refresh sends a new request
+    mockFetch.mockReturnValue(refreshResponse('r3'));
+    await sdk.refresh('r2');
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not share an in-flight refresh with a call that has other arguments', async () => {
+    const mockFetch = jest.fn().mockReturnValue(refreshResponse('r2'));
+    global.fetch = mockFetch;
+    const sdk = createSdk({ projectId: 'pid', persistTokens: true });
+
+    await Promise.all([sdk.refresh('token-a'), sdk.refresh('token-b')]);
+
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(sentToken(mockFetch.mock.calls[0])).toBe('Bearer pid:token-a');
+    expect(sentToken(mockFetch.mock.calls[1])).toBe('Bearer pid:token-b');
+  });
+
+  it('serializes refreshes across tabs and sends the token rotated by the other tab', async () => {
+    const locks = mockLocks();
+    localStorage.setItem(`app.${REFRESH_TOKEN_KEY}`, 'r1');
+    const mockFetch = jest
+      .fn()
+      .mockReturnValueOnce(refreshResponse('r2'))
+      .mockReturnValueOnce(refreshResponse('r3'));
+    global.fetch = mockFetch;
+    // two sdk instances sharing storage stand in for two tabs
+    const config = {
+      projectId: 'pid',
+      persistTokens: true,
+      storagePrefix: 'app.',
+    } as const;
+    const tabA = createSdk(config);
+    const tabB = createSdk(config);
+
+    // both tabs read the same persisted token before refreshing
+    await Promise.all([tabA.refresh('r1'), tabB.refresh('r1')]);
+
+    expect(locks.request).toHaveBeenCalledWith(
+      'descope-refresh-pid',
+      expect.any(Function),
+    );
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(sentToken(mockFetch.mock.calls[0])).toBe('Bearer pid:r1');
+    expect(sentToken(mockFetch.mock.calls[1])).toBe('Bearer pid:r2');
+    expect(localStorage.getItem(`app.${REFRESH_TOKEN_KEY}`)).toBe('r3');
+  });
+
+  it('lets waiting tabs through one at a time when a refresh hangs', async () => {
+    jest.useFakeTimers();
+    try {
+      mockLocks();
+      localStorage.setItem(`app.${REFRESH_TOKEN_KEY}`, 'r1');
+      let resolveSecond: (value: unknown) => void;
+      const mockFetch = jest
+        .fn()
+        // the first tab's refresh never returns
+        .mockReturnValueOnce(new Promise(() => {}))
+        .mockReturnValueOnce(
+          new Promise((resolve) => {
+            resolveSecond = resolve;
+          }),
+        )
+        .mockReturnValueOnce(refreshResponse('r3'));
+      global.fetch = mockFetch;
+      const config = {
+        projectId: 'pid',
+        persistTokens: true,
+        autoRefresh: false,
+        storagePrefix: 'app.',
+      } as const;
+      const [tabA, tabB, tabC] = [
+        createSdk(config),
+        createSdk(config),
+        createSdk(config),
+      ];
+
+      tabA.refresh('r1');
+      tabB.refresh('r1');
+      const third = tabC.refresh('r1');
+
+      // waiting tabs do not give up on their own
+      await jest.advanceTimersByTimeAsync(7 * 60 * 1000 - 1000);
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+
+      // the stuck tab releases the lock and only the next tab goes through
+      await jest.advanceTimersByTimeAsync(1000);
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+
+      // the last tab waits for the second one and sends the token it rotated
+      resolveSecond(refreshResponse('r2'));
+      await third;
+      expect(mockFetch).toHaveBeenCalledTimes(3);
+      expect(sentToken(mockFetch.mock.calls[2])).toBe('Bearer pid:r2');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('keeps an explicit token that is not the persisted one', async () => {
+    mockLocks();
+    localStorage.setItem(REFRESH_TOKEN_KEY, 'r1');
+    const mockFetch = jest.fn().mockReturnValue(refreshResponse('r2'));
+    global.fetch = mockFetch;
+    const sdk = createSdk({ projectId: 'pid', persistTokens: true });
+
+    await sdk.refresh('other-token');
+
+    expect(sentToken(mockFetch.mock.calls[0])).toBe('Bearer pid:other-token');
+  });
+
+  it('refreshes without the lock when the lock cannot be acquired', async () => {
+    Object.defineProperty(navigator, 'locks', {
+      value: { request: jest.fn().mockRejectedValue(new Error('no lock')) },
+      configurable: true,
+    });
+    const mockFetch = jest.fn().mockReturnValue(refreshResponse('r2'));
+    global.fetch = mockFetch;
+    const sdk = createSdk({ projectId: 'pid', persistTokens: true });
+
+    const res = await sdk.refresh('r1');
+
+    expect(res.ok).toBe(true);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 });
