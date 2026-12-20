@@ -79,6 +79,7 @@ export const initNotificationsMixin = createSingletonMixin(
           this.#onNotificationsUpdate.bind(this),
           getNotifications,
         );
+        this.#onNotificationsUpdate(getNotifications(this.state));
       }
     },
 );

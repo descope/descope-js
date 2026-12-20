@@ -1,4 +1,5 @@
 import { createSelector } from 'reselect';
+import { buildRow, groupConsents, isConsentExpired } from './consentsHelpers';
 import { State } from './types';
 
 export const getMe = (state: State) => state.me.data;
@@ -112,3 +113,21 @@ export const getUserTenants = createSelector(
 
 export const getCurrentTenantId = (state: State) =>
   state.tenant.currentTenantId;
+
+const getRawConsentsList = (state: State) => state.consentsList.data;
+
+export const getConsentsList = createSelector(
+  [getRawConsentsList],
+  (consents) =>
+    groupConsents(
+      consents.filter(
+        (consent) => !consent.blocked && !isConsentExpired(consent),
+      ),
+    )
+      .map(buildRow)
+      .sort(
+        (first, second) =>
+          (second.grantedDate || 0) - (first.grantedDate || 0) ||
+          first.appName.localeCompare(second.appName),
+      ),
+);

@@ -304,6 +304,10 @@ class BaseDescopeWc extends BaseClass {
     return this.getAttribute('outbound-app-id');
   }
 
+  get thirdPartyAppId() {
+    return this.getAttribute('third-party-app-id');
+  }
+
   get outboundAppScopes() {
     try {
       const scopes = JSON.parse(this.getAttribute('outbound-app-scopes'));
@@ -358,6 +362,7 @@ class BaseDescopeWc extends BaseClass {
       'style-id',
       'outbound-app-id',
       'outbound-app-scopes',
+      'third-party-app-id',
       'theme-override',
       'passkey-domain',
     ];

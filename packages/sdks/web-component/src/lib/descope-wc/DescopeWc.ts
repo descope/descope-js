@@ -922,6 +922,8 @@ class DescopeWc extends BaseDescopeWc {
     let conditionInteractionId: string;
     const abTestingKey = getABTestingKey();
     const { outboundAppId, outboundAppScopes } = this;
+    const thirdPartyAppId =
+      this.thirdPartyAppId || ssoQueryParams.thirdPartyAppId;
     const loginId = this.sdk.getLastUserLoginId();
     // Switching flows: turn tracking off before we know the new flow's setting,
     // so the previous flow's "on" cannot carry over while the config resolves.
@@ -1027,13 +1029,19 @@ class DescopeWc extends BaseDescopeWc {
       }
 
       // As an optimization - we want to show the first screen if it is possible
-      if (!showFirstScreenOnExecutionInit(startScreenId, ssoQueryParams)) {
+      if (
+        !showFirstScreenOnExecutionInit(startScreenId, {
+          ...ssoQueryParams,
+          thirdPartyAppId,
+        })
+      ) {
         const sdkResp = await this.sdk.flow.start(
           flowId,
           {
             tenant,
             redirectAuth,
             ...ssoQueryParams,
+            thirdPartyAppId,
             client: this.client,
             ...(redirectUrl && { redirectUrl }),
             lastAuth: getLastAuth(loginId, this.loggerWrapper),
@@ -1458,7 +1466,12 @@ class DescopeWc extends BaseDescopeWc {
     // If there is a start screen id, next action should start the flow
     // But if any of the sso params are not empty, this optimization doesn't happen
     // because Descope may decide not to show the first screen (in cases like a user is already logged in) - this is more relevant for SSO scenarios
-    if (showFirstScreenOnExecutionInit(startScreenId, ssoQueryParams)) {
+    if (
+      showFirstScreenOnExecutionInit(startScreenId, {
+        ...ssoQueryParams,
+        thirdPartyAppId,
+      })
+    ) {
       stepStateUpdate.next = async (interactionId, inputs) => {
         const screenScripts = flowConfig?.clientScripts || [];
         await this.#runSdkScriptsModules(screenScripts);
@@ -1469,6 +1482,7 @@ class DescopeWc extends BaseDescopeWc {
             tenant,
             redirectAuth,
             ...ssoQueryParams,
+            thirdPartyAppId,
             lastAuth,
             preview: this.preview,
             abTestingKey,
