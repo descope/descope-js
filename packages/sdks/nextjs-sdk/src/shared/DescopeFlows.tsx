@@ -33,6 +33,8 @@ const getRedirectedFrom = (): string | undefined => {
 			url.origin !== window.location.origin ||
 			url.pathname.startsWith('//')
 		) {
+			// eslint-disable-next-line no-console
+			console.warn('[Descope] Ignoring an unsafe redirect URL:', value);
 			return undefined;
 		}
 		return url.pathname + url.search + url.hash;
