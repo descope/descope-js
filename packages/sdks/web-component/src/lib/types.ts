@@ -527,6 +527,9 @@ export interface ProjectConfiguration {
   // true when the project shows the claim banner below the flow, outside the
   // screen content; the SDK decides what to render
   claimBanner?: boolean;
+  // optional https documentation link shown in the claim banner; ignored
+  // unless claimBanner is true and the value is a valid https URL
+  claimBannerDocsUrl?: string;
 }
 
 export type FlowStatus = 'loading' | 'error' | 'success' | 'ready' | 'initial';
