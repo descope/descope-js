@@ -90,7 +90,12 @@ const toRegexPattern = (route: string, wildcard: string) =>
 const matchWildcardRoute = (route: string, path: string) =>
 	new RegExp(`^${toRegexPattern(route, '[^/]*')}$`).test(path);
 
-const trimTrailingSlashes = (path: string) => path.replace(/\/+$/, '') || '/';
+// A loop instead of /\/+$/, which is quadratic on paths with many slashes
+const trimTrailingSlashes = (path: string) => {
+	let end = path.length;
+	while (end > 1 && path[end - 1] === '/') end -= 1;
+	return path.slice(0, end);
+};
 
 // A private route also covers every path under it, and a wildcard (*) spans
 // segments, so a path missing the exact pattern is never left public
