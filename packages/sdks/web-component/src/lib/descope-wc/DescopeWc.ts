@@ -2342,8 +2342,10 @@ class DescopeWc extends BaseDescopeWc {
   // RESTORE_TYPED_VALUES_SKIPPED_COMPONENTS are left out
   #getTypedValues(prevState: StepState, currentState: StepState) {
     if (prevState.htmlFilename !== currentState.htmlFilename) return undefined;
+    // left out of the subscription selector, so read it from the full state
+    const { errorText, errorType } = this.stepState.current.screenState || {};
+    if (!errorText && !errorType) return undefined;
     const { screenState } = currentState;
-    if (!screenState?.errorText && !screenState?.errorType) return undefined;
     const echoed = new Set([
       ...Object.keys(screenState?.inputs || {}),
       ...Object.keys(screenState?.form || {}),
