@@ -2337,11 +2337,13 @@ class DescopeWc extends BaseDescopeWc {
 
   // Values typed in inputs the server does not echo back in screenState, keyed by
   // name, in DOM order so same-name inputs keep their own values. Only for a
-  // re-render of the same screen; undefined otherwise. Components listed in
+  // failed attempt that re-renders the same screen (a new step can reach the same
+  // screen too); undefined otherwise. Components listed in
   // RESTORE_TYPED_VALUES_SKIPPED_COMPONENTS are left out
   #getTypedValues(prevState: StepState, currentState: StepState) {
     if (prevState.htmlFilename !== currentState.htmlFilename) return undefined;
     const { screenState } = currentState;
+    if (!screenState?.errorText && !screenState?.errorType) return undefined;
     const echoed = new Set([
       ...Object.keys(screenState?.inputs || {}),
       ...Object.keys(screenState?.form || {}),
