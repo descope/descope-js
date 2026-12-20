@@ -55,6 +55,66 @@ const withLock = async <T>(name: string, fn: () => Promise<T>): Promise<T> => {
   return result;
 };
 
+// localStorage writes reach other tabs asynchronously, so a tab can get the lock before
+// the previous holder's new refresh token shows up in its localStorage
+// IndexedDB commits are visible to every tab once they complete, so the holder records when it rotated
+// (no token data) and a waiting tab uses it to know its localStorage is stale and wait for the write
+const ROTATION_WAIT_MS = 1000;
+
+const idbRequest = <T>(req: IDBRequest<T>) =>
+  new Promise<T>((resolve, reject) => {
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+
+const withRotationStore = async <T>(
+  mode: IDBTransactionMode,
+  fn: (store: IDBObjectStore) => IDBRequest<T>,
+): Promise<T | undefined> => {
+  if (typeof indexedDB === 'undefined') return undefined;
+  try {
+    const open = indexedDB.open('descope-refresh', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('rotations');
+    const db = await idbRequest(open);
+    try {
+      const tx = db.transaction('rotations', mode);
+      const result = idbRequest(fn(tx.objectStore('rotations')));
+      await new Promise<void>((resolve, reject) => {
+        tx.oncomplete = () => resolve();
+        tx.onerror = tx.onabort = () => reject(tx.error);
+      });
+      return await result;
+    } finally {
+      db.close();
+    }
+  } catch (error) {
+    logger.debug('Could not access the refresh rotation marker', error);
+    return undefined;
+  }
+};
+
+const markRotated = (lockName: string) =>
+  withRotationStore('readwrite', (store) => store.put(Date.now(), lockName));
+
+const getRotatedAt = (lockName: string) =>
+  withRotationStore<number>('readonly', (store) => store.get(lockName));
+
+// Resolves when getToken() differs from staleToken, or after ROTATION_WAIT_MS
+const waitForTokenChange = (getToken: () => string, staleToken: string) =>
+  new Promise<void>((resolve) => {
+    const done = () => {
+      window.removeEventListener('storage', onStorage);
+      clearTimeout(timer);
+      resolve();
+    };
+    const onStorage = () => {
+      if (getToken() !== staleToken) done();
+    };
+    const timer = setTimeout(done, ROTATION_WAIT_MS);
+    window.addEventListener('storage', onStorage);
+    onStorage();
+  });
+
 /**
  * Store the session JWT as a cookie on the given domain and path with the given expiration.
  * This is useful so that the application backend will automatically get the cookie for the session
@@ -390,13 +450,22 @@ export const serializeRefresh =
 
       const [token] = args;
       const persistedToken = getPersistedToken();
-      const promise = withLock(lockName, () => {
+      const calledAt = Date.now();
+      const promise = withLock(lockName, async () => {
         // If the caller sent the persisted token and another tab rotated it while we waited, send the new one
-        const latestToken = getPersistedToken();
-        if (token && token === persistedToken && latestToken) {
-          args[0] = latestToken;
+        if (token && token === persistedToken) {
+          if (
+            getPersistedToken() === persistedToken &&
+            ((await getRotatedAt(lockName)) ?? 0) > calledAt
+          ) {
+            await waitForTokenChange(getPersistedToken, persistedToken);
+          }
+          const latestToken = getPersistedToken();
+          if (latestToken) args[0] = latestToken;
         }
-        return fn(...args);
+        const res = await fn(...args);
+        if (res?.ok) await markRotated(lockName);
+        return res;
       }).finally(() => {
         if (inFlight?.promise === promise) inFlight = undefined;
       });

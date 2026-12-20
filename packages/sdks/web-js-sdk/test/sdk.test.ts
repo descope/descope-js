@@ -502,6 +502,74 @@ describe('refresh serialization', () => {
     }
   });
 
+  it('waits for the rotated token when another tab rotated it but localStorage is not updated yet', async () => {
+    const locks = mockLocks();
+    // minimal IndexedDB mock: one store, requests and transactions complete on the next tick
+    const rotations = new Map<string, unknown>();
+    const request = (result?: unknown) => {
+      const req: any = { result };
+      setTimeout(() => req.onsuccess?.());
+      return req;
+    };
+    const db = {
+      createObjectStore: jest.fn(),
+      close: jest.fn(),
+      transaction: () => {
+        const tx: any = {
+          objectStore: () => ({
+            get: (key: string) => request(rotations.get(key)),
+            put: (value: unknown, key: string) => {
+              rotations.set(key, value);
+              return request();
+            },
+          }),
+        };
+        setTimeout(() => setTimeout(() => tx.oncomplete?.()));
+        return tx;
+      },
+    };
+    (global as any).indexedDB = { open: () => request(db) };
+    try {
+      localStorage.setItem(`app.${REFRESH_TOKEN_KEY}`, 'r1');
+      const mockFetch = jest.fn().mockReturnValue(refreshResponse('r3'));
+      global.fetch = mockFetch;
+      const sdk = createSdk({
+        projectId: 'pid',
+        persistTokens: true,
+        autoRefresh: false,
+        storagePrefix: 'app.',
+      });
+
+      // another tab holds the lock while this tab asks to refresh
+      let release: () => void;
+      locks.request(
+        'descope-refresh-pid',
+        () => new Promise<void>((resolve) => (release = resolve)),
+      );
+      const refresh = sdk.refresh('r1');
+
+      // the other tab rotated the token, but its localStorage write has not reached this tab yet
+      const otherTabRotatedAt = Date.now() + 1;
+      rotations.set('descope-refresh-pid', otherTabRotatedAt);
+      release();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(mockFetch).not.toHaveBeenCalled();
+
+      // the write arrives
+      localStorage.setItem(`app.${REFRESH_TOKEN_KEY}`, 'r2');
+      window.dispatchEvent(new StorageEvent('storage'));
+      await refresh;
+
+      expect(sentToken(mockFetch.mock.calls[0])).toBe('Bearer pid:r2');
+      // this tab marks its own rotation for the tabs behind it
+      expect(rotations.get('descope-refresh-pid')).toBeGreaterThan(
+        otherTabRotatedAt,
+      );
+    } finally {
+      delete (global as any).indexedDB;
+    }
+  });
+
   it('keeps an explicit token that is not the persisted one', async () => {
     mockLocks();
     localStorage.setItem(REFRESH_TOKEN_KEY, 'r1');
