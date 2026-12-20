@@ -130,6 +130,12 @@ export type ProjectConfiguration = {
   // host, which would make the passkey relying party a host shared across
   // customers. Absent means popup mode cannot be used.
   hostedPageBaseUrl?: string;
+  // SHA-256 (lowercase hex) of each custom domain the hosted page may run on,
+  // its project's and its company's. Hashed, so config.json lists no hostname in plain text.
+  customDomainHashes?: string[];
+  // Descope's own domains plus the environment's API and flow screens hosts. Used by the hosted
+  // page to decide which hosts the component may run on. Absent means no check.
+  descopeDomains?: string[];
   // The backend ships RUM debug-telemetry config nested here in config.json.
   telemetry?: TelemetryConfig;
 };

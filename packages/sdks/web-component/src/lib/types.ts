@@ -527,6 +527,12 @@ export interface ProjectConfiguration {
   // true when the project shows the claim banner below the flow, outside the
   // screen content; the SDK decides what to render
   claimBanner?: boolean;
+  // SHA-256 (lowercase hex) of each custom domain the hosted page may run on,
+  // its project's and its company's. Hashed, so config.json lists no hostname in plain text.
+  customDomainHashes?: string[];
+  // Descope's own domains plus the environment's API and flow screens hosts. Used by the hosted
+  // page to decide which hosts the component may run on. Absent means no check.
+  descopeDomains?: string[];
 }
 
 export type FlowStatus = 'loading' | 'error' | 'success' | 'ready' | 'initial';

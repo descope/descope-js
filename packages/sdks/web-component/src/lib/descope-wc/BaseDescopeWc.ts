@@ -13,6 +13,7 @@ import {
   CONFIG_FILENAME,
   ELEMENTS_TO_IGNORE_ENTER_KEY_ON,
   FETCH_EXCEPTION_ERROR_CODE,
+  HOSTED_PAGE_HOST_NOT_ALLOWED_ERROR_CODE,
   PREV_VER_ASSETS_FOLDER,
 } from '../constants';
 import {
@@ -22,6 +23,7 @@ import {
   getContentUrl,
   getRunIdsFromUrl,
   handleUrlParams,
+  sha256Hex,
   State,
   withRetry,
 } from '../helpers';
@@ -596,6 +598,35 @@ class BaseDescopeWc extends BaseClass {
     }
   }
 
+  // The hosted page sets the `hosted-page` attribute to tell the component it
+  // is the hosted page, so the component runs only on the project's own hosts.
+  // Without the attribute, or without `descopeDomains` in the config, no check.
+  async #isHostedPageHostBlocked(config: unknown) {
+    if (this.getAttribute('hosted-page') !== 'true') return false;
+    const { customDomainHashes, descopeDomains } =
+      (config as { projectConfig?: ProjectConfiguration })?.projectConfig || {};
+    if (!Array.isArray(descopeDomains)) return false;
+
+    const host = window.location.hostname.toLowerCase().replace(/\.$/, '');
+    const isLoopback =
+      host === 'localhost' ||
+      host.endsWith('.localhost') ||
+      /^127(\.\d{1,3}){3}$/.test(host) ||
+      ['0.0.0.0', '[::1]', '::1', '[::]', '::'].includes(host);
+    if (isLoopback) return false;
+
+    if (descopeDomains.some((d) => host === d || host.endsWith(`.${d}`))) {
+      return false;
+    }
+    if (!Array.isArray(customDomainHashes)) return true;
+    try {
+      return !customDomainHashes.includes(await sha256Hex(host));
+    } catch {
+      // no crypto.subtle (not a secure context): the host cannot be matched
+      return true;
+    }
+  }
+
   #updateDebuggerMessages(title: string, description: string) {
     if (title && this.debug)
       this.#debuggerEle?.updateData({ title, description });
@@ -734,6 +765,28 @@ class BaseDescopeWc extends BaseClass {
       this.loggerWrapper.error(
         'Cannot get config file',
         'Make sure that your projectId & flowId are correct',
+      );
+
+      return;
+    }
+
+    // the attribute is read first, so a page without it does not wait on the check
+    if (
+      this.getAttribute('hosted-page') === 'true' &&
+      (await this.#isHostedPageHostBlocked(config))
+    ) {
+      const errorMessage = 'This host is not allowed to run this flow';
+      const errorDescription =
+        'The hosted page can run only on the project hosts';
+      this.loggerWrapper.error(errorMessage, errorDescription);
+      this.dispatchEvent(
+        new CustomEvent('error', {
+          detail: {
+            errorCode: HOSTED_PAGE_HOST_NOT_ALLOWED_ERROR_CODE,
+            errorDescription,
+            errorMessage,
+          },
+        }),
       );
 
       return;
