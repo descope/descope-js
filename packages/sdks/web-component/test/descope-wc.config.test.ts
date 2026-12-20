@@ -412,6 +412,33 @@ describe('web-component config', () => {
       expect(startMock).not.toHaveBeenCalled();
     });
 
+    it('fetches config.json once on a normal load', async () => {
+      fetchMock.mockClear();
+      mount('hosted-page="true"', 'auth.acme.com', domains);
+      await waitFor(() => screen.getByShadowText('It works!'), {
+        timeout: WAIT_TIMEOUT,
+      });
+      expect(
+        fetchMock.mock.calls.filter((call) => call[0].endsWith('config.json')),
+      ).toHaveLength(1);
+    });
+
+    it('starts the flow when the project goes A, B, A before the check of B ends', async () => {
+      const el = mount('hosted-page="true"', 'auth.acme.com', domains);
+      await waitFor(() => screen.getByShadowText('It works!'), {
+        timeout: WAIT_TIMEOUT,
+      });
+      startMock.mockClear();
+      startMock.mockReturnValue(generateSdkResponse());
+
+      el.setAttribute('project-id', '2');
+      el.setAttribute('project-id', '1');
+
+      await waitFor(() => expect(startMock).toHaveBeenCalled(), {
+        timeout: WAIT_TIMEOUT,
+      });
+    });
+
     it('keeps a blocked project blocked when another attribute changes', async () => {
       const el = mount('hosted-page="true"', 'auth.acme.com', domains);
       await waitFor(() => screen.getByShadowText('It works!'), {

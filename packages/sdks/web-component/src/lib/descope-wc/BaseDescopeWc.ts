@@ -475,17 +475,34 @@ class BaseDescopeWc extends BaseClass {
 
   #hostCheckSeq = 0;
 
-  async #recheckHostedPageHost() {
+  // the project and base url whose host was last checked, init() sets the first
+  #hostChecked: { projectId?: string; baseUrl?: string } = {};
+
+  // the project and base url of the newest check that started, so a quick
+  // A -> B -> A change rechecks A instead of waiting on B's result
+  #hostCheckTarget: { projectId?: string; baseUrl?: string } = {};
+
+  async #recheckHostedPageHost(projectId: string, baseUrl: string) {
     this.#hostCheckSeq += 1;
     const seq = this.#hostCheckSeq;
     await this.reset('config');
     const config = await this.getConfig();
-    // a missing config is a block here, as init() stops on it
+    const isMissingConfig =
+      'isMissingConfig' in config && config.isMissingConfig;
     const blocked =
-      ('isMissingConfig' in config && config.isMissingConfig) ||
-      (await this.#blockHostedPageHost(config));
-    // only the newest check decides
-    if (seq === this.#hostCheckSeq) this.#hostBlocked = blocked;
+      isMissingConfig || (await this.#isHostedPageHostBlocked(config));
+    // only the newest check decides and reports
+    if (seq !== this.#hostCheckSeq) return;
+    this.#hostBlocked = blocked;
+    this.#hostChecked = { projectId, baseUrl };
+    if (isMissingConfig) {
+      this.loggerWrapper.error(
+        'Cannot get config file',
+        'Make sure that your projectId & flowId are correct',
+      );
+    } else if (blocked) {
+      this.#reportBlockedHost();
+    }
   }
 
   async #onFlowChange(
@@ -506,8 +523,14 @@ class BaseDescopeWc extends BaseClass {
       // init() checks the first project. A later project-id or base-url change
       // (e.g. a React prop) needs the new project's config, so the host is
       // checked again, on a config that is fetched fresh.
-      if (this.#init && this.getAttribute('hosted-page') === 'true') {
-        this.#hostCheck = this.#recheckHostedPageHost();
+      if (
+        this.#init &&
+        this.getAttribute('hosted-page') === 'true' &&
+        (projectId !== this.#hostCheckTarget.projectId ||
+          baseUrl !== this.#hostCheckTarget.baseUrl)
+      ) {
+        this.#hostCheckTarget = { projectId, baseUrl };
+        this.#hostCheck = this.#recheckHostedPageHost(projectId, baseUrl);
       }
     }
 
@@ -521,8 +544,16 @@ class BaseDescopeWc extends BaseClass {
         await check;
       } while (check !== this.#hostCheck);
       if (this.#hostBlocked) return;
-      // the state may have moved on while waiting, so apply the latest one
-      this.#updateExecState(this.#flowState.current);
+      // the state may have moved on while waiting, so apply the latest one,
+      // but only for the project that was checked. A newer project-id has its
+      // own check, which forwards the state when it passes
+      const latest = this.#flowState.current;
+      if (
+        latest.projectId !== this.#hostChecked.projectId ||
+        latest.baseUrl !== this.#hostChecked.baseUrl
+      )
+        return;
+      this.#updateExecState(latest);
       return;
     }
 
@@ -674,7 +705,12 @@ class BaseDescopeWc extends BaseClass {
   async #blockHostedPageHost(config: unknown) {
     if (this.getAttribute('hosted-page') !== 'true') return false;
     if (!(await this.#isHostedPageHostBlocked(config))) return false;
+    this.#reportBlockedHost();
 
+    return true;
+  }
+
+  #reportBlockedHost() {
     const errorMessage = 'This host is not allowed to run this flow';
     const errorDescription =
       'The hosted page can run only on the project hosts';
@@ -688,8 +724,6 @@ class BaseDescopeWc extends BaseClass {
         },
       }),
     );
-
-    return true;
   }
 
   #updateDebuggerMessages(title: string, description: string) {
@@ -836,6 +870,8 @@ class BaseDescopeWc extends BaseClass {
     }
 
     if (await this.#blockHostedPageHost(config)) return;
+    this.#hostChecked = { projectId: this.projectId, baseUrl: this.baseUrl };
+    this.#hostCheckTarget = this.#hostChecked;
 
     const {
       executionId,
