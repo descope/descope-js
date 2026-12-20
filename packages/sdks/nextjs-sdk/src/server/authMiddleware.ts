@@ -29,6 +29,7 @@ type MiddlewareOptions = {
 	// An array of private routes that require authentication
 	// If privateRoutes is defined, routes not listed in this array will default to public routes
 	// Each route also covers every path under it, e.g. '/dashboard' and '/dashboard/*' both cover '/dashboard/settings'
+	// The root route '/' only covers '/' itself, use '/*' to cover every route
 	privateRoutes?: string[];
 
 	// The log level to use for the middleware
