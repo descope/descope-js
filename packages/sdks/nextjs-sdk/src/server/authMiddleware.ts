@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import descopeSdk from '@descope/node-sdk';
 import { DEFAULT_PUBLIC_ROUTES, DESCOPE_SESSION_HEADER } from './constants';
+import {
+	MAX_REDIRECTED_FROM_LENGTH,
+	REDIRECTED_FROM_COOKIE
+} from '../shared/constants';
 import { getGlobalSdk } from './sdk';
 import { mergeSearchParams } from './utils';
 import { LogLevel } from '../types';
@@ -190,7 +194,32 @@ const createAuthMiddleware =
 					url.search = searchParams;
 				}
 				logger.debug(`[Auth middleware] Redirecting to ${redirectUrl}`);
-				return NextResponse.redirect(url);
+				const res = NextResponse.redirect(url);
+				// Next.js hides its prefetch headers from the middleware, so rely on the browser's
+				// header to skip link prefetches, API calls and server actions
+				if (req.headers.get('sec-fetch-dest') === 'document') {
+					// remember the page, so <Descope redirectToPreviousUrl /> can send the user
+					// back to it after sign-in. The browser never sends the #hash, so it isn't kept
+					const redirectedFrom = req.nextUrl.pathname + req.nextUrl.search;
+					// Skip long paths: URL encoding can triple the length, and this keeps the worst
+					// case under the 4KB cookie limit. Don't truncate (it could open the wrong page)
+					if (redirectedFrom.length <= MAX_REDIRECTED_FROM_LENGTH) {
+						res.cookies.set(REDIRECTED_FROM_COOKIE, redirectedFrom, {
+							httpOnly: false, // read by the Descope component after sign-in
+							secure: true,
+							// only page scripts read it, so it never needs to go out on requests
+							// from other sites
+							sameSite: 'strict',
+							path: '/',
+							maxAge: 60 * 60 // leave time for email based flows
+						});
+					} else {
+						// remove an older value, so the user doesn't land on that earlier page
+						// instead of redirectAfterSuccess
+						res.cookies.delete(REDIRECTED_FROM_COOKIE);
+					}
+				}
+				return res;
 			}
 		}
 
