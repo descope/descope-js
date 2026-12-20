@@ -123,6 +123,22 @@ describe('Descope Flows', () => {
 			warn.mockRestore();
 		});
 
+		it('warns on console when the logger has no warn', async () => {
+			const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+			setRedirectedFrom(encodeURIComponent('https://evil.com'));
+			await succeed({
+				redirectToPreviousUrl: true,
+				redirectAfterSuccess: '/home',
+				logger: { error: jest.fn() }
+			});
+			await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/home'));
+			expect(warn).toHaveBeenCalledWith(
+				'[Descope] Ignoring an unsafe redirect URL:',
+				'https://evil.com'
+			);
+			warn.mockRestore();
+		});
+
 		it('falls back on a malformed cookie', async () => {
 			setRedirectedFrom('%E0%A4%A');
 			await succeed({

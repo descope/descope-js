@@ -23,7 +23,7 @@ import { getCookie } from './utils';
 // that waits for it both succeed and both need it. It expires after an hour, and the
 // next redirect to sign-in overwrites it.
 const getRedirectedFrom = (
-	logger: Pick<Console, 'warn'> = console
+	logger: Partial<Pick<Console, 'warn'>> = console
 ): string | undefined => {
 	const value = getCookie(REDIRECTED_FROM_COOKIE);
 	if (!value) return undefined;
@@ -35,7 +35,11 @@ const getRedirectedFrom = (
 			url.origin !== window.location.origin ||
 			url.pathname.startsWith('//')
 		) {
-			logger.warn('[Descope] Ignoring an unsafe redirect URL:', value);
+			// ILogger is a Partial, so an app's logger may have no warn
+			(logger.warn ? logger : console).warn(
+				'[Descope] Ignoring an unsafe redirect URL:',
+				value
+			);
 			return undefined;
 		}
 		return url.pathname + url.search + url.hash;
@@ -104,7 +108,9 @@ function createDescopeWrapper<T extends AnyFlowProps>(
 							const target =
 								(redirectToPreviousUrl &&
 									getRedirectedFrom(
-										forwarded.logger as Pick<Console, 'warn'> | undefined
+										forwarded.logger as
+											| Partial<Pick<Console, 'warn'>>
+											| undefined
 									)) ||
 								redirectAfterSuccess;
 							if (target) router.push(target);
