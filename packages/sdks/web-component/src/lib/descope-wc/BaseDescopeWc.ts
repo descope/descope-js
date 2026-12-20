@@ -42,6 +42,7 @@ import {
   passwordManagerMixin,
   emailVerificationMixin,
   validationTrackingMixin,
+  footerMixin,
 } from '../mixins';
 import {
   AutoFocusOptions,
@@ -72,6 +73,7 @@ const BaseClass = compose(
   injectStyleMixin,
   telemetryMixin,
   validationTrackingMixin,
+  footerMixin,
 )(HTMLElement);
 
 // this base class is responsible for WC initialization
@@ -83,6 +85,7 @@ class BaseDescopeWc extends BaseClass {
       'base-url',
       'tenant',
       'locale',
+      'locales',
       'debug',
       'storage-prefix',
       'preview',
@@ -95,6 +98,7 @@ class BaseDescopeWc extends BaseClass {
       'send-session-token',
       'style-id',
       'persist-tokens',
+      'passkey-domain',
     ];
   }
 
@@ -214,6 +218,8 @@ class BaseDescopeWc extends BaseClass {
     this.slotElement = document.createElement('slot');
     this.slotElement.classList.add('hidden');
     this.rootElement.appendChild(this.slotElement);
+
+    this.mountFooter();
   }
 
   get client() {
@@ -239,6 +245,11 @@ class BaseDescopeWc extends BaseClass {
     return this.getAttribute('locale') || undefined;
   }
 
+  // a preference list of locales (e.g. 'fr-CA,fr,en' or an OIDC ui_locales value 'fr-CA fr en'), used instead of `locale` when set
+  get locales() {
+    return this.getAttribute('locales') || undefined;
+  }
+
   get autoFocus(): AutoFocusOptions {
     const res = this.getAttribute('auto-focus') ?? 'true';
     if (res === 'skipFirstScreen') {
@@ -254,6 +265,11 @@ class BaseDescopeWc extends BaseClass {
   get storeLastAuthenticatedUser() {
     const res = this.getAttribute('store-last-authenticated-user') ?? 'true';
     return res === 'true';
+  }
+
+  // The passkey domain (WebAuthn RP ID) this page uses instead of the project's configured one
+  get passkeyDomain() {
+    return this.getAttribute('passkey-domain') || undefined;
   }
 
   get refreshCookieName() {
@@ -338,6 +354,7 @@ class BaseDescopeWc extends BaseClass {
       'base-url',
       'tenant',
       'locale',
+      'locales',
       'debug',
       'redirect-url',
       'auto-focus',
@@ -355,6 +372,7 @@ class BaseDescopeWc extends BaseClass {
       'outbound-app-id',
       'outbound-app-scopes',
       'theme-override',
+      'passkey-domain',
     ];
 
     BaseDescopeWc.observedAttributes.forEach((attr: string) => {
@@ -777,6 +795,8 @@ class BaseDescopeWc extends BaseClass {
 
     this.#flowState.subscribe(this.#onFlowChange.bind(this));
 
+    this.startFooter();
+
     this.#flowState.update({
       projectId: this.projectId,
       flowId: this.flowId,
@@ -784,6 +804,7 @@ class BaseDescopeWc extends BaseClass {
       tenant: this.tenantId,
       redirectUrl: this.redirectUrl,
       locale: this.locale,
+      locales: this.locales,
       stepId,
       executionId,
       token,

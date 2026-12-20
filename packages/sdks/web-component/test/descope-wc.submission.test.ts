@@ -83,6 +83,7 @@ describe('web-component submission', () => {
         {
           email: '',
           origin: 'http://localhost',
+          passkeyDomain: '',
         },
         false,
       ),
@@ -115,6 +116,7 @@ describe('web-component submission', () => {
           {
             t1: '123',
             origin: 'http://localhost',
+            passkeyDomain: '',
           },
           false,
         ),
@@ -160,6 +162,7 @@ describe('web-component submission', () => {
         {
           email: '',
           origin: 'http://localhost',
+          passkeyDomain: '',
           token,
         },
         false,
@@ -195,6 +198,7 @@ describe('web-component submission', () => {
           attr1: 'attr1',
           attr2: 'attr2',
           origin: 'http://localhost',
+          passkeyDomain: '',
         },
         false,
       ),

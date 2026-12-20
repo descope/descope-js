@@ -274,6 +274,23 @@ describe('Descope', () => {
     });
   });
 
+  it('should pass allowed redirect origins as a web-component property', async () => {
+    const allowedRedirectOrigins = ['https://idp.example.com'];
+    renderWithProvider(
+      <Descope
+        flowId="flow-1"
+        allowedRedirectOrigins={allowedRedirectOrigins}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(document.querySelector('descope-wc')).toHaveProperty(
+        'allowedRedirectOrigins',
+        allowedRedirectOrigins,
+      );
+    });
+  });
+
   it('should render web-component with locale when provided', async () => {
     renderWithProvider(<Descope flowId="flow-1" locale="de" />);
     await waitFor(() => {
@@ -292,6 +309,28 @@ describe('Descope', () => {
         'test',
       );
     });
+  });
+
+  it('should render web-component with passkey-domain when provided', async () => {
+    renderWithProvider(
+      <Descope flowId="flow-1" passkeyDomain="app.example.com" />,
+    );
+    await waitFor(() => {
+      expect(document.querySelector('descope-wc')).toHaveAttribute(
+        'passkey-domain',
+        'app.example.com',
+      );
+    });
+  });
+
+  it('should render web-component without passkey-domain by default', async () => {
+    renderWithProvider(<Descope flowId="flow-1" />);
+    await waitFor(() => {
+      expect(document.querySelector('descope-wc')).toBeInTheDocument();
+    });
+    expect(document.querySelector('descope-wc')).not.toHaveAttribute(
+      'passkey-domain',
+    );
   });
 
   it('should render web-component with store-last-authenticated-user', async () => {

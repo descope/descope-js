@@ -120,6 +120,7 @@ describe('web-component urlParams', () => {
         expect(nextMock).toHaveBeenCalledWith('0', '0', 'submit', 1, '1.2.3', {
           token: 'token1',
           origin: 'http://localhost',
+          passkeyDomain: '',
         }),
       { timeout: WAIT_TIMEOUT },
     );
@@ -138,6 +139,7 @@ describe('web-component urlParams', () => {
         expect(nextMock).toHaveBeenCalledWith('0', '0', 'submit', 0, '1.2.3', {
           exchangeCode: 'code1',
           origin: 'http://localhost',
+          passkeyDomain: '',
         }),
       { timeout: WAIT_TIMEOUT },
     );
@@ -181,6 +183,7 @@ describe('web-component urlParams', () => {
         expect(nextMock).toHaveBeenCalledWith('0', '0', 'submit', 1, '1.2.3', {
           exchangeError: 'err1',
           origin: 'http://localhost',
+          passkeyDomain: '',
         }),
       { timeout: WAIT_TIMEOUT },
     );

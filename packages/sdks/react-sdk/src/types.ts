@@ -148,6 +148,9 @@ export type DescopeProps = {
   theme?: ThemeOptions;
   // If locale is not provided - the browser's locale will be used
   locale?: string;
+  // A preference list of locales (e.g. 'fr-CA,fr,en' or 'fr-CA fr en'), used instead of locale when provided.
+  // The first locale the flow is translated to is used, and an entry like 'fr-CA' also matches 'fr'
+  locales?: string;
   nonce?: string;
   autoFocus?: AutoFocusOptions;
   validateOnBlur?: boolean;
@@ -157,9 +160,12 @@ export type DescopeProps = {
   debug?: boolean;
   telemetryKey?: string;
   redirectUrl?: string;
+  allowedRedirectOrigins?: string[];
   outboundAppId?: string;
   outboundAppScopes?: string[];
   popupOrigin?: string;
+  // the passkey domain (WebAuthn RP ID) to use on this page instead of the project's configured one
+  passkeyDomain?: string;
   errorTransformer?: (error: { text: string; type: string }) => string;
   // use to override screen's form inputs in flow execution
   form?: Record<string, any>;

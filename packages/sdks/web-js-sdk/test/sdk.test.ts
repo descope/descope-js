@@ -11,6 +11,12 @@ describe('sdk', () => {
   beforeEach(() => {
     localStorage.clear();
   });
+
+  afterEach(() => {
+    delete (window as any).DigitalCredential;
+    delete (navigator as any).credentials;
+    delete (window as any).descopeBridge;
+  });
   it('should send start option on start call', async () => {
     const mockFetch = jest
       .fn()
@@ -25,11 +31,59 @@ describe('sdk', () => {
     expect(JSON.parse(mockFetch.mock.calls[0][1].body)).toMatchObject({
       options: {
         location: 'http://localhost/',
-        deviceInfo: { webAuthnSupport: false },
+        deviceInfo: { webAuthnSupport: false, walletSupport: false },
       },
       flowId: 'id',
     });
   });
+
+  it('should send wallet support when the Digital Credentials API exists', async () => {
+    const mockFetch = jest
+      .fn()
+      .mockReturnValue(createMockReturnValue(flowResponse));
+    global.fetch = mockFetch;
+    Object.defineProperty(window, 'DigitalCredential', {
+      value: class {},
+      configurable: true,
+    });
+    Object.defineProperty(navigator, 'credentials', {
+      value: { get: jest.fn() },
+      configurable: true,
+    });
+    const sdk = createSdk({ projectId: 'pid' });
+    await sdk.flow.start('id');
+    expect(JSON.parse(mockFetch.mock.calls[0][1].body)).toMatchObject({
+      options: { deviceInfo: { walletSupport: true } },
+    });
+  });
+
+  it.each([
+    [true, true],
+    [false, false],
+    [undefined, false],
+  ])(
+    'should send the native app wallet flag %p as wallet support %p',
+    async (hostWallet, expected) => {
+      const mockFetch = jest
+        .fn()
+        .mockReturnValue(createMockReturnValue(flowResponse));
+      global.fetch = mockFetch;
+      Object.defineProperty(window, 'DigitalCredential', {
+        value: class {},
+        configurable: true,
+      });
+      Object.defineProperty(navigator, 'credentials', {
+        value: { get: jest.fn() },
+        configurable: true,
+      });
+      (window as any).descopeBridge = { hostInfo: { wallet: hostWallet } };
+      const sdk = createSdk({ projectId: 'pid' });
+      await sdk.flow.start('id');
+      expect(JSON.parse(mockFetch.mock.calls[0][1].body)).toMatchObject({
+        options: { deviceInfo: { walletSupport: expected } },
+      });
+    },
+  );
 
   it('should send custom redirectUrl on start call if provided', async () => {
     const mockFetch = jest
@@ -212,6 +266,38 @@ describe('sdk', () => {
       const sdk = createSdk({ projectId: 'pid' });
       await sdk.refresh(undefined, true);
       expect(mockFetch).toHaveBeenCalled();
+    });
+
+    // A login on a sibling subdomain leaves no DSLI in this origin's
+    // localStorage, only the backend's DSLI cookie on the shared domain
+    it('calls fetch when only the DSLI marker cookie is set', async () => {
+      document.cookie = 'DSLI=1';
+      try {
+        const mockFetch = jest
+          .fn()
+          .mockReturnValue(createMockReturnValue(flowResponse));
+        global.fetch = mockFetch;
+        const sdk = createSdk({ projectId: 'pid' });
+        await sdk.refresh(undefined, true);
+        expect(mockFetch).toHaveBeenCalled();
+      } finally {
+        document.cookie = 'DSLI=; max-age=0';
+      }
+    });
+
+    it('calls fetch when only a readable refresh cookie is set', async () => {
+      document.cookie = 'DSR=refresh-token';
+      try {
+        const mockFetch = jest
+          .fn()
+          .mockReturnValue(createMockReturnValue(flowResponse));
+        global.fetch = mockFetch;
+        const sdk = createSdk({ projectId: 'pid' });
+        await sdk.refresh(undefined, true);
+        expect(mockFetch).toHaveBeenCalled();
+      } finally {
+        document.cookie = 'DSR=; max-age=0';
+      }
     });
 
     it('calls fetch when only the lastUser bootstrap key is set (DSLI absent)', async () => {

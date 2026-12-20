@@ -433,6 +433,60 @@ describe('web-component', () => {
 
     // Removed deprecated commented redirect tests; active versions added later with cleanup coverage
 
+    it.each([
+      'https://auth.cross-origin.example',
+      'https://auth.cross-origin.example/',
+      'https://auth.cross-origin.example:443/callback',
+    ])(
+      'opener with a cross-origin popup-origin (%s) accepts the result only from that origin',
+      async (popupOriginAttr) => {
+        const popupOrigin = 'https://auth.cross-origin.example';
+        const res = generateSdkResponse({ action: RESPONSE_ACTIONS.redirect });
+        Object.assign(res.data.redirect, {
+          url: 'https://idp.example',
+          isPopup: true,
+        });
+        startMock.mockReturnValue(res);
+        const popupObj: any = {
+          closed: false,
+          name: '',
+          location: { href: '' },
+          focus: jest.fn(),
+        };
+        jest.spyOn(helpers, 'openCenteredPopup').mockReturnValue(popupObj);
+        fixtures.pageContent = '';
+        document.body.innerHTML = `<descope-wc flow-id="otpSignInEmail" project-id="1" popup-origin="${popupOriginAttr}"></descope-wc>`;
+        const wc: any = document.querySelector('descope-wc');
+        await waitFor(
+          () =>
+            expect(popupObj.name).toBe(`descope-wc|${window.location.origin}`),
+          { timeout: WAIT_TIMEOUT },
+        );
+        const updateSpy = jest.spyOn(wc.flowState, 'update');
+
+        window.dispatchEvent(
+          new MessageEvent('message', {
+            origin: 'https://attacker.example',
+            data: { action: 'code', data: { code: 'forged-code' } },
+          }),
+        );
+        expect(updateSpy).not.toHaveBeenCalledWith(
+          expect.objectContaining({ code: 'forged-code' }),
+        );
+
+        window.dispatchEvent(
+          new MessageEvent('message', {
+            origin: popupOrigin,
+            data: { action: 'code', data: { code: 'real-code' } },
+          }),
+        );
+        expect(updateSpy).toHaveBeenCalledWith(
+          expect.objectContaining({ code: 'real-code' }),
+        );
+        popupObj.closed = true;
+      },
+    );
+
     it('should detect popup close and dispatch event', async () => {
       jest.useFakeTimers();
 
@@ -479,5 +533,32 @@ describe('web-component', () => {
 
       jest.useRealTimers();
     });
+
+    it.each([true, false])(
+      'should skip redirect with unsupported url scheme (isPopup: %p)',
+      async (isPopup) => {
+        const res = generateSdkResponse({ action: RESPONSE_ACTIONS.redirect });
+        Object.assign(res.data.redirect, {
+          // eslint-disable-next-line no-script-url
+          url: 'javascript:void(0)',
+          isPopup,
+        });
+        startMock.mockReturnValue(res);
+        const popupSpy = jest.spyOn(helpers, 'openCenteredPopup');
+        fixtures.pageContent = '';
+        document.body.innerHTML = `<descope-wc flow-id="otpSignInEmail" project-id="1"></descope-wc>`;
+        const wc = document.querySelector('descope-wc') as HTMLElement & {
+          handleRedirect: (url: string) => void;
+        };
+        const redirectSpy = jest.spyOn(wc, 'handleRedirect');
+        const onClosed = jest.fn();
+        wc.addEventListener('popupclosed', onClosed);
+        await waitFor(() => expect(onClosed).toHaveBeenCalled(), {
+          timeout: WAIT_TIMEOUT,
+        });
+        expect(popupSpy).not.toHaveBeenCalled();
+        expect(redirectSpy).not.toHaveBeenCalled();
+      },
+    );
   });
 });

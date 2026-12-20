@@ -1,5 +1,10 @@
-import createCoreSdk, { SdkResponse } from '@descope/core-js-sdk';
+import createCoreSdk, {
+  LogoutOptions,
+  LogoutResponse,
+  SdkResponse,
+} from '@descope/core-js-sdk';
 import createWebAuthn from './webauthn';
+import createWallet from './wallet';
 import createFedCM from './fedcm';
 import withFlow from './flow';
 import {
@@ -72,10 +77,14 @@ const createSdk = (config: WebSdkConfig) => {
       // OIDC mode is handled above and bypasses this optimization, since OIDC
       // sessions live under a separate `oidc-client-ts` key and `oidc.refreshToken`
       // performs its own no-session short-circuit.
+      // A refresh token the SDK can read (e.g. refreshTokenViaCookie on a shared
+      // domain) is a session sign too, even with no indicator on this origin.
+      // Only the default name is checked, withPersistTokens strips the custom ones.
       if (
         tryRefresh &&
         isInternalStorageAvailable() &&
         !hasLoginIndicator() &&
+        !getRefreshToken() &&
         !getInternalStorage(LOGGED_IN_INDICATOR_DISABLED_KEY)
       ) {
         return Promise.resolve({ ok: true });
@@ -107,7 +116,10 @@ const createSdk = (config: WebSdkConfig) => {
     },
     // Call the logout function according to the oidcConfig
     // And return the response in the same format
-    logout: async (token?: string): Promise<SdkResponse<never>> => {
+    logout: async (
+      token?: string,
+      options?: LogoutOptions,
+    ): Promise<SdkResponse<LogoutResponse>> => {
       if (config.oidcConfig) {
         // logout is made with id_token_hint
         try {
@@ -123,10 +135,11 @@ const createSdk = (config: WebSdkConfig) => {
           });
         }
       }
-      return coreSdk.logout(token);
+      return coreSdk.logout(token, options);
     },
     flow: withFlow(coreSdk),
     webauthn: createWebAuthn(coreSdk),
+    wallet: createWallet(coreSdk),
     fedcm: createFedCM(coreSdk, config.projectId),
     oidc,
   };

@@ -1,6 +1,6 @@
 /* istanbul ignore file */
 
-import type { JWTResponse } from '@descope/web-js-sdk';
+import type { JWTResponse, WalletStartResponse } from '@descope/web-js-sdk';
 import { createSdk } from '@descope/web-js-sdk';
 
 export type SdkConfig = Parameters<typeof createSdk>[0];
@@ -202,6 +202,8 @@ export type FlowState = {
   exchangeError: string;
   webauthnTransactionId: string;
   webauthnOptions: string;
+  walletTransactionId: string;
+  walletRequests: WalletStartResponse['requests'];
   redirectAuthCodeChallenge: string;
   redirectAuthCallbackUrl: string;
   redirectAuthBackupCallbackUri: string;
@@ -209,6 +211,7 @@ export type FlowState = {
   deferredRedirect: boolean;
   deferredPolling: boolean;
   locale: string;
+  locales: string;
   samlIdpResponseUrl: string;
   samlIdpResponseSamlResponse: string;
   samlIdpResponseRelayState: string;
@@ -350,6 +353,11 @@ export type ScriptModule = {
    * Notifies the module that it should stop any profiling or monitoring.
    */
   stop?: () => void;
+  /**
+   * Called when the web component is removed from the page. Optional: a module that
+   * does not need it is left untouched (stop is not called on removal).
+   */
+  onDisconnect?: () => void;
   /**
    * Presents the user with any required interaction to get a refreshed token or state,
    * e.g., a challenge or captcha.
@@ -516,6 +524,9 @@ export interface ProjectConfiguration {
   flows: {
     [key: string]: FlowConfig; // dynamic key names for flows
   };
+  // true when the project shows the claim banner below the flow, outside the
+  // screen content; the SDK decides what to render
+  claimBanner?: boolean;
 }
 
 export type FlowStatus = 'loading' | 'error' | 'success' | 'ready' | 'initial';

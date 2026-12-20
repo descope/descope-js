@@ -42,6 +42,12 @@ const sdk = descopeSdk({
      */
   */
   sessionTokenViaCookie: false,
+
+  /* By default, refresh tokens returned in the response are stored in localStorage.
+  An XSS vulnerability can expose them. For XSS-resistant refresh token storage,
+  configure your Descope project to manage refresh tokens in Secure, HttpOnly cookies.
+  `refreshTokenViaCookie: true` sets a JavaScript-readable cookie (not HttpOnly),
+  so it does not protect against XSS. */
   /* Automatically schedule a call refresh session call after a successful authentication:
   Note: due to browser limitation, the maximum interval for the refresh has an upper bound of 2^32 - 1 milliseconds (approximately 24.8 days).
   */
@@ -108,6 +114,20 @@ if (!res.ok) {
 // Get session token
 // Can be used to pass token to server on header
 const sessionToken = sdk.getSessionToken();
+```
+
+### SSO Single Logout
+
+`logout` and `logoutAll` clear the stored tokens and end the Descope session. When the user signed in through a SAML SSO configuration that has single logout turned on, pass `ssoLogout: true` to also log the user out of the identity provider. If there is a logout to do there, the response has `ssoLogoutUrl`, and the app sends the browser to it. The identity provider then sends the browser back to `redirectUrl`, which must be in the project's approved domains (when empty, the SSO configuration's redirect URL is used).
+
+```js
+const res = await sdk.logout(undefined, {
+  ssoLogout: true,
+  redirectUrl: 'https://app.example.com/signed-out',
+});
+if (res.data?.ssoLogoutUrl) {
+  window.location.href = res.data.ssoLogoutUrl;
+}
 ```
 
 ### Usage with OIDC
@@ -264,7 +284,9 @@ type CustomStorage = {
 
 The SDK maintains a `DSLI` (Descope Session Login Indicator) entry in real `window.localStorage` — always, even when a `customStorage` is provided — that tracks whether this browser has previously had an active authenticated session. On every successful authentication, `DSLI` is written. On logout or an invalid-session response, it is cleared.
 
-When `sdk.refresh()` is called in "try-refresh" mode (i.e. on SDK initialization, to restore a prior session), the SDK skips the network call entirely if neither `DSLI` nor the last-user key (`dls_last_user_login_id`) is present. This eliminates a redundant `/v1/auth/try-refresh` round-trip for anonymous visitors who have never logged in.
+The backend also sets a readable `DSLI` cookie next to the refresh cookie, on the same domain and with the same lifetime, and clears it on logout. Since localStorage is per origin, this cookie is what lets a page on a sibling subdomain (e.g. `www.example.com`) know about a login made on another one (e.g. `app.example.com`) when the refresh cookie is shared across them.
+
+When `sdk.refresh()` is called in "try-refresh" mode (i.e. on SDK initialization, to restore a prior session), the SDK skips the network call entirely if none of these is present: the `DSLI` localStorage entry, the last-user key (`dls_last_user_login_id`), the `DSLI` cookie, or a readable refresh token under its default name (a non-HttpOnly `DSR` cookie or the unprefixed `DSR` localStorage key). A refresh token stored under a custom cookie name or with `storagePrefix` is not checked here. This eliminates a redundant `/v1/auth/try-refresh` round-trip for anonymous visitors who have never logged in.
 
 > **Note:** If you set `storeLastAuthenticatedUser: false`, `dls_last_user_login_id` is never written. In that case, only `DSLI` is available as the indicator. Existing authenticated users will trigger the refresh as expected once they authenticate with the new SDK version.
 

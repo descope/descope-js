@@ -9,6 +9,7 @@ import {
 import { flowSyncThemeMixin } from './flowSyncThemeMixin';
 import { flowPopupSessionMixin } from './flowPopupSessionMixin';
 import { initWidgetRootMixin } from './initMixin/initComponentsMixins/initWidgetRootMixin';
+import { getUrlResumedFlowId } from './helpers';
 
 // per-open flow inputs, e.g. the specific passkey being removed
 export type FlowRunnerInputs = {
@@ -390,6 +391,12 @@ export const flowRunnerMixin = createSingletonMixin(
           stopWaitingForFirstPage = null;
         };
 
+        // A link the flow sent, such as the magic link that verifies a new
+        // email, lands back here with the execution in the url. The preloaded
+        // flow takes it from the url as it loads, so rebuilding that flow
+        // before it is done would drop it.
+        let isResumingFromUrl = false;
+
         // setContent replaces the element, so the success listener is attached
         // to the new one each time rather than accumulating on an old one
         const setContent = (inputs?: FlowRunnerInputs) => {
@@ -410,6 +417,7 @@ export const flowRunnerMixin = createSingletonMixin(
             });
           }
           flow.onSuccess(() => {
+            isResumingFromUrl = false;
             modal.close();
             onSuccess?.();
           });
@@ -418,8 +426,20 @@ export const flowRunnerMixin = createSingletonMixin(
         if (deferOpenUntilFirstPage) {
           modal.afterClose = forgetFirstPage;
         } else if (presetContent) {
-          modal.afterClose = () => setContent();
+          modal.afterClose = () => {
+            isResumingFromUrl = false;
+            setContent();
+          };
           setContent();
+          isResumingFromUrl = getUrlResumedFlowId() === flowId;
+          // a resumed flow that renders a screen, such as an expired link,
+          // needs the user; one that just finishes stays out of sight
+          if (isResumingFromUrl) {
+            const stopWaitingForPage = flow.onPageUpdated(() => {
+              stopWaitingForPage();
+              modal.open();
+            });
+          }
         }
 
         return {
@@ -435,7 +455,12 @@ export const flowRunnerMixin = createSingletonMixin(
           // the user is part way through. Nothing is preloaded when the open
           // is deferred, so there is nothing to refresh either.
           refresh: () => {
-            if (presetContent && !deferOpenUntilFirstPage && modal.isClosed) {
+            if (
+              presetContent &&
+              !deferOpenUntilFirstPage &&
+              !isResumingFromUrl &&
+              modal.isClosed
+            ) {
               setContent();
             }
           },

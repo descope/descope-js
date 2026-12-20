@@ -81,7 +81,7 @@ describe('web-component start options', () => {
           otpSignInEmail: 1,
           'versioned-flow': 1,
         },
-        { origin: 'http://localhost' },
+        { origin: 'http://localhost', passkeyDomain: '' },
       ),
     );
   });
@@ -129,6 +129,7 @@ describe('web-component start options', () => {
           displayName: 'dn',
           fullName: 'dn',
           origin: 'http://localhost',
+          passkeyDomain: '',
         },
       ),
     );
@@ -153,6 +154,52 @@ describe('web-component start options', () => {
         '1.2.3',
         expect.any(Object),
         expect.objectContaining({ origin: 'http://localhost' }),
+      ),
+    );
+  });
+
+  it('should call start with the passkey domain when provided', async () => {
+    startMock.mockReturnValueOnce(generateSdkResponse());
+    fixtures.pageContent = '<span>hey</span>';
+
+    document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc flow-id="sign-in" project-id="1" passkey-domain="app.example.com"></descope-wc>`;
+
+    await waitFor(() => screen.findByShadowText('hey'), {
+      timeout: 20000,
+    });
+
+    await waitFor(() =>
+      expect(startMock).toHaveBeenCalledWith(
+        'sign-in',
+        expect.any(Object),
+        undefined,
+        '',
+        '1.2.3',
+        expect.any(Object),
+        { origin: 'http://localhost', passkeyDomain: 'app.example.com' },
+      ),
+    );
+  });
+
+  it('should call start with an empty passkey domain when the attribute is empty', async () => {
+    startMock.mockReturnValueOnce(generateSdkResponse());
+    fixtures.pageContent = '<span>hey</span>';
+
+    document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc flow-id="sign-in" project-id="1" passkey-domain=""></descope-wc>`;
+
+    await waitFor(() => screen.findByShadowText('hey'), {
+      timeout: 20000,
+    });
+
+    await waitFor(() =>
+      expect(startMock).toHaveBeenCalledWith(
+        'sign-in',
+        expect.any(Object),
+        undefined,
+        '',
+        '1.2.3',
+        expect.any(Object),
+        { origin: 'http://localhost', passkeyDomain: '' },
       ),
     );
   });
@@ -209,7 +256,7 @@ describe('web-component start options', () => {
         {
           'sign-in': 1,
         },
-        { origin: 'http://localhost' },
+        { origin: 'http://localhost', passkeyDomain: '' },
       ),
     );
   });
@@ -237,6 +284,53 @@ describe('web-component start options', () => {
         }),
       ),
     );
+  });
+
+  describe('preview', () => {
+    it('should send preview on the direct start (no start screen)', async () => {
+      startMock.mockReturnValueOnce(generateSdkResponse());
+      fixtures.pageContent = '<span>hey</span>';
+
+      document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc flow-id="sign-in" project-id="1" preview="true"></descope-wc>`;
+
+      await waitFor(() => screen.findByShadowText('hey'), {
+        timeout: WAIT_TIMEOUT,
+      });
+
+      expect(startMock).toHaveBeenCalledTimes(1);
+      expect(startMock.mock.calls[0][1]).toEqual(
+        expect.objectContaining({ preview: true }),
+      );
+    });
+
+    it('should send preview on the deferred start (cached start screen)', async () => {
+      startMock.mockReturnValueOnce(generateSdkResponse());
+      fixtures.configContent = {
+        ...fixtures.configContent,
+        flows: {
+          'sign-in': { startScreenId: 'screen-0' },
+        },
+      };
+      fixtures.pageContent =
+        '<descope-button id="submitterId">click</descope-button><span>hey</span>';
+
+      document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc flow-id="sign-in" project-id="1" preview="true"></descope-wc>`;
+
+      await waitFor(() => screen.findByShadowText('hey'), {
+        timeout: WAIT_TIMEOUT,
+      });
+      // the cached start screen renders without calling start
+      expect(startMock).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByShadowText('click'));
+
+      await waitFor(() => expect(startMock).toHaveBeenCalledTimes(1), {
+        timeout: WAIT_TIMEOUT,
+      });
+      expect(startMock.mock.calls[0][1]).toEqual(
+        expect.objectContaining({ preview: true }),
+      );
+    });
   });
 
   it('should update dynamic attribute values', async () => {
