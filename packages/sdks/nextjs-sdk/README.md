@@ -334,6 +334,8 @@ This setup ensures that you can clearly define which routes in your application 
   	privateRoutes: ['/dashboard', '/profile']
   };
   ```
+- **Nested Paths:** Each private route also covers every path under it, so `/dashboard` (or `/dashboard/*`) protects `/dashboard`, `/dashboard/settings` and `/dashboard/a/b`. A wildcard (`*`) inside a private route can span multiple path segments. The root route `/` is the exception: it only protects `/` itself; use `/*` (or omit `privateRoutes`) to protect every route.
+- **Note:** If you need a nested path to stay public (e.g. `/dashboard/preview` under a private `/dashboard`), use `publicRoutes` instead and list the routes that do not require authentication.
 
 ##### Skipping Refresh Token Validation
 

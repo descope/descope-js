@@ -32,6 +32,8 @@ type MiddlewareOptions = {
 
 	// An array of private routes that require authentication
 	// If privateRoutes is defined, routes not listed in this array will default to public routes
+	// Each route also covers every path under it, e.g. '/dashboard' and '/dashboard/*' both cover '/dashboard/settings'
+	// The root route '/' only covers '/' itself, use '/*' to cover every route
 	privateRoutes?: string[];
 
 	// The log level to use for the middleware
@@ -81,20 +83,36 @@ const getRefreshJwt = (
 	if (options?.skipRefreshTokenValidation) {
 		return undefined;
 	}
-	const refreshJwt = req.cookies?.get(
-		options?.refreshTokenCookieName || 'DSR'
-	)?.value;
+	const refreshJwt = req.cookies?.get(options?.refreshTokenCookieName || 'DSR')
+		?.value;
 	return refreshJwt;
 };
 
-const matchWildcardRoute = (route: string, path: string) => {
-	let regexPattern = route.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
+const toRegexPattern = (route: string, wildcard: string) =>
+	route.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, wildcard);
 
-	// Convert wildcard (*) to match path segments only
-	regexPattern = regexPattern.replace(/\*/g, '[^/]*');
-	const regex = new RegExp(`^${regexPattern}$`);
+// Wildcard (*) matches a single path segment
+const matchWildcardRoute = (route: string, path: string) =>
+	new RegExp(`^${toRegexPattern(route, '[^/]*')}$`).test(path);
 
-	return regex.test(path);
+// A loop instead of /\/+$/, which is quadratic on paths with many slashes
+const trimTrailingSlashes = (path: string) => {
+	let end = path.length;
+	while (end > 1 && path[end - 1] === '/') end -= 1;
+	return path.slice(0, end);
+};
+
+// A private route also covers every path under it, and a wildcard (*) spans
+// segments, so a path missing the exact pattern is never left public
+const matchPrivateRoute = (route: string, path: string) => {
+	// Collapse repeated stars first, so /app/** also covers /app itself
+	const base = trimTrailingSlashes(route.replace(/\*+/g, '*')).replace(
+		/\/\*$/,
+		''
+	);
+	return new RegExp(`^${toRegexPattern(base, '.*')}(/.*)?$`).test(
+		trimTrailingSlashes(path)
+	);
 };
 
 const isPublicRoute = (req: NextRequest, options: MiddlewareOptions) => {
@@ -121,7 +139,7 @@ const isPublicRoute = (req: NextRequest, options: MiddlewareOptions) => {
 	if (privateRoutes.length > 0) {
 		return (
 			isDefaultPublicRoute ||
-			!privateRoutes.some((route) => matchWildcardRoute(route, pathname))
+			!privateRoutes.some((route) => matchPrivateRoute(route, pathname))
 		);
 	}
 
