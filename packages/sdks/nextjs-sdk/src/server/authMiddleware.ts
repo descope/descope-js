@@ -101,7 +101,11 @@ const trimTrailingSlashes = (path: string) => {
 // A private route also covers every path under it, and a wildcard (*) spans
 // segments, so a path missing the exact pattern is never left public
 const matchPrivateRoute = (route: string, path: string) => {
-	const base = trimTrailingSlashes(route).replace(/\/\*$/, '');
+	// Collapse repeated stars first, so /app/** also covers /app itself
+	const base = trimTrailingSlashes(route.replace(/\*+/g, '*')).replace(
+		/\/\*$/,
+		''
+	);
 	return new RegExp(`^${toRegexPattern(base, '.*')}(/.*)?$`).test(
 		trimTrailingSlashes(path)
 	);

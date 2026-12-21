@@ -256,6 +256,17 @@ describe('authMiddleware', () => {
 		expect(NextResponse.next).not.toHaveBeenCalled();
 	});
 
+	it('covers the base path of a private route ending with a double wildcard', async () => {
+		mockValidateJwt.mockRejectedValue(new Error('Invalid JWT'));
+		const middleware = authMiddleware({ privateRoutes: ['/app/**'] });
+
+		await middleware(createMockNextRequest({ pathname: '/app/' }));
+		await middleware(createMockNextRequest({ pathname: '/app/a/b' }));
+
+		expect(NextResponse.redirect).toHaveBeenCalledTimes(2);
+		expect(NextResponse.next).not.toHaveBeenCalled();
+	});
+
 	it('redirects unauthenticated users for nested paths under an exact private route', async () => {
 		mockValidateJwt.mockRejectedValue(new Error('Invalid JWT'));
 		const middleware = authMiddleware({ privateRoutes: ['/dashboard'] });
