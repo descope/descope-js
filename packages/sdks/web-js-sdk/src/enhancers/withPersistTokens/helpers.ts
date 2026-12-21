@@ -60,6 +60,8 @@ const withLock = async <T>(name: string, fn: () => Promise<T>): Promise<T> => {
 // IndexedDB commits are visible to every tab once they complete, so the holder records when it rotated
 // (no token data) and a waiting tab uses it to know its localStorage is stale and wait for the write
 const ROTATION_WAIT_MS = 1000;
+// The marker is only a hint, so an IndexedDB that never settles must not hold up the refresh
+const ROTATION_STORE_TIMEOUT_MS = 500;
 
 const idbRequest = <T>(req: IDBRequest<T>) =>
   new Promise<T>((resolve, reject) => {
@@ -67,11 +69,10 @@ const idbRequest = <T>(req: IDBRequest<T>) =>
     req.onerror = () => reject(req.error);
   });
 
-const withRotationStore = async <T>(
+const accessRotationStore = async <T>(
   mode: IDBTransactionMode,
   fn: (store: IDBObjectStore) => IDBRequest<T>,
 ): Promise<T | undefined> => {
-  if (typeof indexedDB === 'undefined') return undefined;
   try {
     const open = indexedDB.open('descope-refresh', 1);
     open.onupgradeneeded = () => open.result.createObjectStore('rotations');
@@ -79,6 +80,8 @@ const withRotationStore = async <T>(
     try {
       const tx = db.transaction('rotations', mode);
       const result = idbRequest(fn(tx.objectStore('rotations')));
+      // a failed request also fails the transaction, which is the error handled below
+      result.catch(() => {});
       await new Promise<void>((resolve, reject) => {
         tx.oncomplete = () => resolve();
         tx.onerror = tx.onabort = () => reject(tx.error);
@@ -91,6 +94,20 @@ const withRotationStore = async <T>(
     logger.debug('Could not access the refresh rotation marker', error);
     return undefined;
   }
+};
+
+const withRotationStore = <T>(
+  mode: IDBTransactionMode,
+  fn: (store: IDBObjectStore) => IDBRequest<T>,
+): Promise<T | undefined> => {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(undefined);
+  let timer: ReturnType<typeof setTimeout>;
+  const timeout = new Promise<undefined>((resolve) => {
+    timer = setTimeout(() => resolve(undefined), ROTATION_STORE_TIMEOUT_MS);
+  });
+  return Promise.race([accessRotationStore(mode, fn), timeout]).finally(() =>
+    clearTimeout(timer),
+  );
 };
 
 const markRotated = (lockName: string) =>

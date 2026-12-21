@@ -572,6 +572,29 @@ describe('refresh serialization', () => {
     }
   });
 
+  it('refreshes when IndexedDB never settles', async () => {
+    mockLocks();
+    // an open request that never fires
+    (global as any).indexedDB = { open: () => ({}) };
+    try {
+      localStorage.setItem(REFRESH_TOKEN_KEY, 'r1');
+      const mockFetch = jest.fn().mockReturnValue(refreshResponse('r2'));
+      global.fetch = mockFetch;
+      const sdk = createSdk({
+        projectId: 'pid',
+        persistTokens: true,
+        autoRefresh: false,
+      });
+
+      const res = await sdk.refresh('r1');
+
+      expect(res.ok).toBe(true);
+      expect(sentToken(mockFetch.mock.calls[0])).toBe('Bearer pid:r1');
+    } finally {
+      delete (global as any).indexedDB;
+    }
+  });
+
   it('keeps an explicit token that is not the persisted one', async () => {
     mockLocks();
     localStorage.setItem(REFRESH_TOKEN_KEY, 'r1');
