@@ -2,6 +2,13 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [1.58.2](https://github.com/descope/descope-js/compare/web-js-sdk-1.58.1...web-js-sdk-1.58.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* **web-js-sdk:** serialize refreshes across tabs and share in-flight refresh ([#1593](https://github.com/descope/descope-js/issues/1593)) ([356b0ba](https://github.com/descope/descope-js/commit/356b0ba569bf2362d8c0fdab283786966fc632a6))
+
 ## [1.58.1](https://github.com/descope/descope-js/compare/web-js-sdk-1.58.0...web-js-sdk-1.58.1) (2026-12-17)
 
 ### Dependency Updates
