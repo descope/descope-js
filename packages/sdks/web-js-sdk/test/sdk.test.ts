@@ -546,6 +546,8 @@ describe('refresh serialization', () => {
         'descope-refresh-pid',
         () => new Promise<void>((resolve) => (release = resolve)),
       );
+      // let the other tab's lock callback run so it holds the lock
+      await Promise.resolve();
       const refresh = sdk.refresh('r1');
 
       // the other tab rotated the token, but its localStorage write has not reached this tab yet

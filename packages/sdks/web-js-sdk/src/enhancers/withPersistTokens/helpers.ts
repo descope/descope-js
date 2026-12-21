@@ -454,7 +454,9 @@ export const serializeRefresh =
       const promise = withLock(lockName, async () => {
         // If the caller sent the persisted token and another tab rotated it while we waited, send the new one
         if (token && token === persistedToken) {
+          // the marker only matters when tabs take turns on the lock
           if (
+            navigator.locks?.request &&
             getPersistedToken() === persistedToken &&
             ((await getRotatedAt(lockName)) ?? 0) > calledAt
           ) {
@@ -464,7 +466,7 @@ export const serializeRefresh =
           if (latestToken) args[0] = latestToken;
         }
         const res = await fn(...args);
-        if (res?.ok) await markRotated(lockName);
+        if (res?.ok && navigator.locks?.request) await markRotated(lockName);
         return res;
       }).finally(() => {
         if (inFlight?.promise === promise) inFlight = undefined;
