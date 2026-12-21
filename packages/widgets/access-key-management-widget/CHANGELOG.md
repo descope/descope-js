@@ -2,6 +2,11 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [0.11.8](https://github.com/descope/descope-js/compare/access-key-management-widget-0.11.7...access-key-management-widget-0.11.8) (2026-12-21)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.2`
 ## [0.11.7](https://github.com/descope/descope-js/compare/access-key-management-widget-0.11.6...access-key-management-widget-0.11.7) (2026-12-20)
 
 ### Dependency Updates
