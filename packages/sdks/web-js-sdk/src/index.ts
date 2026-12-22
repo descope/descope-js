@@ -39,6 +39,7 @@ export {
 export {
   getSessionToken,
   getRefreshToken,
+  beforeRequest,
 } from './enhancers/withPersistTokens/helpers';
 
 export { hasOidcParamsInUrl } from './sdk/oidc/helpers';

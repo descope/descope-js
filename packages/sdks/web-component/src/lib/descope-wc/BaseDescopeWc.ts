@@ -7,11 +7,7 @@ import { themeMixin } from '@descope/sdk-mixins/theme-mixin';
 import { injectStyleMixin } from '@descope/sdk-mixins/inject-style-mixin';
 // eslint-disable-next-line import/no-duplicates
 import { telemetryMixin } from '@descope/sdk-mixins/telemetry-mixin';
-import {
-  createSdk,
-  getRefreshToken,
-  getSessionToken,
-} from '@descope/web-js-sdk';
+import { beforeRequest, createSdk, getSessionToken } from '@descope/web-js-sdk';
 import type { FlowNextOptions, FlowStartOptions } from '@descope/web-js-sdk';
 import {
   CONFIG_FILENAME,
@@ -416,16 +412,16 @@ class BaseDescopeWc extends BaseClass {
     }
     if (!this.persistTokens) {
       // read-only: keep sending the stored refresh token so the flow knows who
-      // is acting, without persisting anything the flow returns. New hooks
-      // object, so the shared static sdkConfigOverrides is never mutated
-      const { storagePrefix } = this;
+      // is acting, without persisting anything the flow returns. Reuses the
+      // SDK's own hook, so the refresh cookie name and device token headers
+      // still go out. New hooks object, so the shared static
+      // sdkConfigOverrides is never mutated
       config.persistTokens = false;
       config.hooks = {
         ...config.hooks,
-        beforeRequest: [].concat(config.hooks?.beforeRequest || [], (req) =>
-          Object.assign(req, {
-            token: req.token || getRefreshToken(storagePrefix),
-          }),
+        beforeRequest: [].concat(
+          config.hooks?.beforeRequest || [],
+          beforeRequest(this.storagePrefix, undefined, this.refreshCookieName),
         ),
       };
     }
