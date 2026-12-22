@@ -2,6 +2,45 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [0.30.17](https://github.com/descope/descope-js/compare/angular-sdk-0.30.16...angular-sdk-0.30.17) (2026-12-22)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.9`
+* `audit-management-widget` updated to version `0.9.30`
+* `role-management-widget` updated to version `0.10.30`
+* `user-management-widget` updated to version `0.22.13`
+* `user-profile-widget` updated to version `0.22.2`
+* `tenant-profile-widget` updated to version `0.11.38`
+* `applications-portal-widget` updated to version `0.9.30`
+* `web-component` updated to version `4.14.2`
+* `web-js-sdk` updated to version `1.58.3`
+* `core-js-sdk` updated to version `2.83.0`
+## [0.30.16](https://github.com/descope/descope-js/compare/angular-sdk-0.30.15...angular-sdk-0.30.16) (2026-12-21)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.8`
+* `audit-management-widget` updated to version `0.9.29`
+* `role-management-widget` updated to version `0.10.29`
+* `user-management-widget` updated to version `0.22.12`
+* `user-profile-widget` updated to version `0.22.1`
+* `tenant-profile-widget` updated to version `0.11.37`
+* `applications-portal-widget` updated to version `0.9.29`
+* `web-component` updated to version `4.14.1`
+* `web-js-sdk` updated to version `1.58.2`
+## [0.30.15](https://github.com/descope/descope-js/compare/angular-sdk-0.30.14...angular-sdk-0.30.15) (2026-12-20)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.7`
+* `audit-management-widget` updated to version `0.9.28`
+* `role-management-widget` updated to version `0.10.28`
+* `user-management-widget` updated to version `0.22.11`
+* `user-profile-widget` updated to version `0.22.0`
+* `tenant-profile-widget` updated to version `0.11.36`
+* `applications-portal-widget` updated to version `0.9.28`
+* `web-component` updated to version `4.14.0`
 ## [0.30.14](https://github.com/descope/descope-js/compare/angular-sdk-0.30.13...angular-sdk-0.30.14) (2026-12-17)
 
 ### Dependency Updates

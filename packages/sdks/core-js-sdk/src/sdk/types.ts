@@ -114,6 +114,8 @@ export type UserTenant = {
   roleNames?: string[];
   permissions?: string[];
   tenantName: string;
+  /** The user's status in this tenant: "disabled" when the user is disabled in it, empty otherwise */
+  status?: string;
 };
 
 /** A family association mapping */

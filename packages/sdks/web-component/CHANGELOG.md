@@ -2,6 +2,32 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [4.14.2](https://github.com/descope/descope-js/compare/web-component-4.14.1...web-component-4.14.2) (2026-12-22)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.3`
+
+### Bug Fixes
+
+* **web-component:** drop unsafe URL schemes from templated screen attributes RELEASE ([#1626](https://github.com/descope/descope-js/issues/1626)) ([a897615](https://github.com/descope/descope-js/commit/a897615b0253b3886fff5a00fb99f93ee91fa9ab)), closes [descope/etc#22044](https://github.com/descope/etc/issues/22044) [descope/web-components-ui#1186](https://github.com/descope/web-components-ui/issues/1186)
+
+## [4.14.1](https://github.com/descope/descope-js/compare/web-component-4.14.0...web-component-4.14.1) (2026-12-21)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.2`
+## [4.14.0](https://github.com/descope/descope-js/compare/web-component-4.13.0...web-component-4.14.0) (2026-12-20)
+
+### Dependency Updates
+
+* `sdk-helpers` updated to version `0.13.0`
+* `sdk-mixins` updated to version `0.31.0`
+
+### Features
+
+* **user-profile-widget:** add connected apps and agents section ([#1612](https://github.com/descope/descope-js/issues/1612)) ([cc37cb2](https://github.com/descope/descope-js/commit/cc37cb26c48552a9c6530b149e1b6c1b164e0c04)), closes [descope/etc#21412](https://github.com/descope/etc/issues/21412) [descope/backend#4543](https://github.com/descope/backend/issues/4543) [descope/content#2755](https://github.com/descope/content/issues/2755) [descope/web-components-ui#1183](https://github.com/descope/web-components-ui/issues/1183) [descope/console-app#6401](https://github.com/descope/console-app/issues/6401) [descope/integrationtests#15876](https://github.com/descope/integrationtests/issues/15876)
+
 ## [4.13.0](https://github.com/descope/descope-js/compare/web-component-4.12.0...web-component-4.13.0) (2026-12-17)
 
 ### Dependency Updates

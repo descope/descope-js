@@ -2,6 +2,13 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [2.83.0](https://github.com/descope/descope-js/compare/core-js-sdk-2.82.0...core-js-sdk-2.83.0) (2026-12-22)
+
+
+### Features
+
+* **core-js-sdk:** expose user's per-tenant status in user tenant associations ([#1624](https://github.com/descope/descope-js/issues/1624)) ([502d018](https://github.com/descope/descope-js/commit/502d0181f572999507fac412b4a3baadee8d5640))
+
 ## [2.82.0](https://github.com/descope/descope-js/compare/core-js-sdk-2.81.0...core-js-sdk-2.82.0) (2026-12-17)
 
 

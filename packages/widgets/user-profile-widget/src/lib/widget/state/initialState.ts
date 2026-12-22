@@ -16,6 +16,11 @@ export const initialState: State = {
     error: null,
     data: [],
   },
+  consentsList: {
+    loading: false,
+    error: null,
+    data: [],
+  },
   tenant: {
     currentTenantId: null,
     previousTenantId: null,

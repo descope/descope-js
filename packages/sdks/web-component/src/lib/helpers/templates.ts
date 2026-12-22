@@ -5,7 +5,7 @@ import {
   HAS_DYNAMIC_VALUES_ATTR_NAME,
 } from '../constants';
 import { ComponentsConfig, CssVars, ScreenState } from '../types';
-import { shouldHandleMarkdown } from './helpers';
+import { isUnsafeNavigationUrl, shouldHandleMarkdown } from './helpers';
 
 const ALLOWED_INPUT_CONFIG_ATTRS = ['disabled'];
 
@@ -72,6 +72,38 @@ const applyTemplates = (
       : getByPath(screenState, match),
   );
 
+// attributes the browser navigates to or loads from
+const URL_ATTRS = ['href', 'src', 'action', 'formaction', 'xlink:href'];
+
+/**
+ * A URL attribute value, static or built from screen state, can carry any scheme,
+ * so check it the same way as redirects. Images may still use data:
+ */
+const isUnsafeUrlAttr = (name: string, value: string) => {
+  const attrName = name.toLowerCase();
+  if (!URL_ATTRS.includes(attrName)) return false;
+  if (attrName === 'src' && /^\s*data:image\//i.test(value)) return false;
+  return isUnsafeNavigationUrl(value);
+};
+
+/**
+ * Set an attribute to its template applied with screen state.
+ * When a URL attribute resolves to an unsafe scheme (e.g. javascript:), the attribute is removed.
+ */
+const setTemplatedAttr = (
+  ele: Element,
+  name: string,
+  template: string,
+  screenState?: Record<string, any>,
+) => {
+  const value = applyTemplates(template, screenState);
+  if (isUnsafeUrlAttr(name, value)) {
+    ele.removeAttribute(name);
+    return;
+  }
+  ele.setAttribute(name, value);
+};
+
 /**
  * Replace the templates of content of inner text/link elements with screen state data
  */
@@ -92,7 +124,7 @@ const replaceElementTemplates = (
     );
     const href = inEle.getAttribute('href');
     if (href) {
-      inEle.setAttribute('href', applyTemplates(href, screenState));
+      setTemplatedAttr(inEle, 'href', href, screenState);
     }
   });
 };
@@ -104,8 +136,7 @@ const replaceTemplateDynamicAttrValues = (
   const eleList = baseEle.querySelectorAll(`[${HAS_DYNAMIC_VALUES_ATTR_NAME}]`);
   eleList.forEach((ele: HTMLElement) => {
     Array.from(ele.attributes).forEach((attr) => {
-      // eslint-disable-next-line no-param-reassign
-      attr.value = applyTemplates(attr.value, screenState);
+      setTemplatedAttr(ele, attr.name, attr.value, screenState);
     });
   });
 };
@@ -119,7 +150,10 @@ const replaceHrefByDataType = (
     `[${ELEMENT_TYPE_ATTRIBUTE}="${dataType}"]`,
   );
   eleList.forEach((ele: HTMLLinkElement) => {
-    // eslint-disable-next-line no-param-reassign
+    if (provisionUrl && isUnsafeNavigationUrl(provisionUrl)) {
+      ele.removeAttribute('href');
+      return;
+    }
     ele.setAttribute('href', provisionUrl);
   });
 };
@@ -243,6 +277,10 @@ const setElementConfig = (
           }
         }
 
+        if (isUnsafeUrlAttr(attr, value)) {
+          comp.removeAttribute(attr);
+          return;
+        }
         comp.setAttribute(attr, value);
       });
     });

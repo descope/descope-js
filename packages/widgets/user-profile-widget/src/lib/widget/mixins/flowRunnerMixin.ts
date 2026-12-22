@@ -15,6 +15,7 @@ import { getUrlResumedFlowId } from './helpers';
 export type FlowRunnerInputs = {
   form?: Record<string, any>;
   client?: Record<string, any>;
+  thirdPartyAppId?: string;
   /**
    * Run a different flow than the one the runner was created with.
    *
@@ -77,6 +78,7 @@ const ATTR_TO_PARAM: Record<string, string> = {
   'style-id': 'style',
   locale: 'locale',
   tenant: 'tenant',
+  'third-party-app-id': 'third_party_app_id',
 };
 
 // JSON object attributes, expanded as `client.<key>` / `form.<key>`

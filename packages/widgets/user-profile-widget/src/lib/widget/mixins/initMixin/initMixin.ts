@@ -23,38 +23,43 @@ import { initUserPasskeysMixin } from './initComponentsMixins/initUserPasskeysMi
 import { initNotificationsMixin } from './initComponentsMixins/initNotificationsMixin';
 import { initTenantSelectorMixin } from './initComponentsMixins/initTenantSelectorMixin';
 import { initGenericFlowButtonMixin } from './initComponentsMixins/initGenericFlowButtonMixin';
+import { initInboundAppsMixin } from './initComponentsMixins/initInboundAppsMixin';
 
 export const initMixin = createSingletonMixin(
   <T extends CustomElementConstructor>(superclass: T) =>
     /* @ts-ignore */
     class InitMixinClass extends compose(
-      debuggerMixin,
-      themeMixin,
-      flowRedirectUrlMixin, // This mixin must be before all other mixins that loads flows
-      initUserCustomAttributesMixin,
-      initEmailUserAttrMixin,
-      initAvatarMixin,
-      initNameUserAttrMixin,
-      initPhoneUserAttrMixin,
-      initRecoveryEmailUserAttrMixin,
-      initRecoveryPhoneUserAttrMixin,
-      initPasskeyUserAuthMethodMixin,
-      initPasswordUserAuthMethodMixin,
-      initTotpUserAuthMethodMixin,
-      initUserBuiltinAttributesMixin,
-      initLogoutMixin,
-      // IMPORTANT: ORDER MATTERS
-      // nativeBridgeMixin overrides `init()`, `handleLogout()` and `getWidgetConfig()` from the mixins above it
-      nativeBridgeMixin,
       initTrustedDevicesMixin,
       initUserPasskeysMixin,
       initNotificationsMixin,
       initTenantSelectorMixin,
       initGenericFlowButtonMixin,
+      initInboundAppsMixin,
       // Last so its init wraps the widget render: it fires the conditions fetch
       // before render and applies the verdict in onWidgetRootReady.
       componentsConditionsMixin,
-    )(superclass) {
+    )(
+      compose(
+        debuggerMixin,
+        themeMixin,
+        flowRedirectUrlMixin, // This mixin must be before all other mixins that loads flows
+        initUserCustomAttributesMixin,
+        initEmailUserAttrMixin,
+        initAvatarMixin,
+        initNameUserAttrMixin,
+        initPhoneUserAttrMixin,
+        initRecoveryEmailUserAttrMixin,
+        initRecoveryPhoneUserAttrMixin,
+        initPasskeyUserAuthMethodMixin,
+        initPasswordUserAuthMethodMixin,
+        initTotpUserAuthMethodMixin,
+        initUserBuiltinAttributesMixin,
+        initLogoutMixin,
+        // IMPORTANT: ORDER MATTERS
+        // nativeBridgeMixin overrides `init()`, `handleLogout()` and `getWidgetConfig()` from the mixins above it
+        nativeBridgeMixin,
+      )(superclass) as T,
+    ) {
       async init() {
         await super.init?.();
       }
