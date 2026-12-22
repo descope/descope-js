@@ -2215,6 +2215,7 @@ class DescopeWc extends BaseDescopeWc {
         prevState.htmlLocaleFilename === htmlLocaleFilename;
       trackRenderedNodes(clone);
       if (isSameScreen) {
+        this.clearRealtimeActions();
         reconcileScreen(rootElement, clone);
         this.#restoreConditionalUiInputName();
       } else rootElement.replaceChildren(clone);
