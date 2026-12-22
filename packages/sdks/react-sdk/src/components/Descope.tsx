@@ -207,7 +207,6 @@ const Descope = React.forwardRef<HTMLElement, DescopeProps>(
             tenant={tenant}
             externalRequestId={externalRequestId}
             customStorage={customStorage}
-            themeOverride={themeOverride}
             {...{
               // attributes
               'theme.attr': theme,
@@ -216,6 +215,7 @@ const Descope = React.forwardRef<HTMLElement, DescopeProps>(
               'locales.attr': locales,
               'form.attr': form,
               'client.attr': client,
+              'theme-override.attr': themeOverride,
               'debug.attr': debug,
               'outbound-app-id.attr': outboundAppId,
               'outbound-app-scopes.attr': outboundAppScopes,

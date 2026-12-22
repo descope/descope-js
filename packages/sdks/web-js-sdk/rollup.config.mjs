@@ -64,8 +64,11 @@ export default [
   {
     input: './dist/dts/src/index.d.ts',
     output: [{ file: packageJson.types, format: 'esm' }],
+    // oidc-client-ts is a dev dependency (loaded lazily), so apps don't have it:
+    // bundle its types in, keep every other package external
+    external: (id) => external(id) && !id.startsWith('oidc-client-ts'),
     plugins: [
-      dts(),
+      dts({ respectExternal: true }),
       del({ hook: 'buildEnd', targets: ['./dist/dts', './dist/cjs/dts'] }),
       cjsPackage(),
     ],

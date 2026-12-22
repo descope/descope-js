@@ -17,7 +17,7 @@
       :allowedRedirectOrigins.prop="allowedRedirectOrigins"
       :auto-focus="autoFocus"
       :style-id="styleId"
-      :therme-override="themeOverride"
+      :theme-override.attr="themeOverrideStr"
       :validate-on-blur="validateOnBlur"
       :restart-on-error="restartOnError"
       :send-session-token="sendSessionToken"
@@ -157,6 +157,9 @@ const {
 } = useOptions();
 const sdk = useDescope();
 
+const themeOverrideStr = computed(() =>
+  props.themeOverride ? JSON.stringify(props.themeOverride) : ''
+);
 const formStr = computed(() => (props.form ? JSON.stringify(props.form) : ''));
 const clientStr = computed(() =>
   props.client ? JSON.stringify(props.client) : ''

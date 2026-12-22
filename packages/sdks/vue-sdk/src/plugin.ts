@@ -4,7 +4,6 @@ import { App, Ref, computed, readonly, ref, unref, watch } from 'vue';
 import { DESCOPE_INJECTION_KEY, baseHeaders } from './constants';
 import { type JWTResponse, UserData, type Options, type Sdk } from './types';
 import createSdk from './sdk';
-import type * as _2 from 'oidc-client-ts'; // eslint-disable-line
 import { isDescopeBridge } from './utils';
 
 const routeGuardInternal = ref<(() => Promise<boolean>) | null>(null);

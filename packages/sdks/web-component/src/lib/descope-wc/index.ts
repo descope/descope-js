@@ -15,4 +15,5 @@ export type {
   ThemeOptions,
   CustomStorage,
   FlowJWTResponse,
+  OverrideThemes,
 } from '../types';
