@@ -2183,6 +2183,8 @@ class DescopeWc extends BaseDescopeWc {
       // reconciled below does not get them twice (or with an outdated next)
       this.#renderAbortController?.abort();
       this.#renderAbortController = new AbortController();
+      // read now: the timeout below can run after the next render has started
+      const { signal } = this.#renderAbortController;
 
       // the same screen again (e.g. a failed attempt) updates the mounted screen in
       // place, so components keep what the user typed
@@ -2207,7 +2209,7 @@ class DescopeWc extends BaseDescopeWc {
             rootElement,
             (input) =>
               this.trackValidationErrors([input], this.#currentFlowContext),
-            this.#renderAbortController.signal,
+            signal,
           );
         }
 

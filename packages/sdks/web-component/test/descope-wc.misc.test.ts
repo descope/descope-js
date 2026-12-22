@@ -105,6 +105,61 @@ describe('web-component', () => {
     });
   });
 
+  // A same-screen render keeps the inputs, so each render removes the blur
+  // listeners of the one before. Two renders can start before the first one's
+  // post-render timeout runs, and that timeout must still use its own render's
+  // signal, or its listener is never removed
+  it('should report validity once on blur after same-screen renders that overlap', async () => {
+    startMock.mockReturnValue(generateSdkResponse());
+
+    fixtures.pageContent =
+      '<input name="email" id="email" placeholder="email"></input>';
+
+    document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc project-id="1" flow-id="otpSignInEmail" validate-on-blur="true"></descope-wc>`;
+
+    const emailInput = (await waitFor(
+      () => screen.getByShadowPlaceholderText('email'),
+      { timeout: WAIT_TIMEOUT },
+    )) as HTMLInputElement;
+    jest.runOnlyPendingTimers();
+
+    const wc = document.querySelector('descope-wc') as any;
+    const renderSameScreen = (value: string) =>
+      wc.stepState.update((state) => ({
+        ...state,
+        screenState: {
+          ...state.screenState,
+          form: { ...state.screenState?.form, other: value },
+        },
+      }));
+
+    const flushPromises = async () => {
+      for (let i = 0; i < 50; i += 1) {
+        // eslint-disable-next-line no-await-in-loop
+        await Promise.resolve();
+      }
+    };
+    const posts = jest.spyOn(wc, 'initRealtimeConditions');
+
+    // the state notifies in a timeout, so run it to start both renders, then let
+    // both mount before either post-render timeout runs
+    renderSameScreen('1');
+    renderSameScreen('2');
+    jest.runOnlyPendingTimers();
+    await flushPromises();
+    // both mounted, neither post-render timeout has run yet
+    expect(posts).not.toHaveBeenCalled();
+    jest.runOnlyPendingTimers();
+    expect(posts).toHaveBeenCalledTimes(2);
+
+    expect(screen.getByShadowPlaceholderText('email')).toBe(emailInput);
+    emailInput.reportValidity = jest.fn();
+    emailInput.value = 'not empty';
+    fireEvent.blur(emailInput);
+
+    expect(emailInput.reportValidity).toHaveBeenCalledTimes(1);
+  });
+
   // Regression for descope/etc#19151. Hiding a focused field is itself what
   // fires blur, so without a guard the user gets a validation error on a
   // field that is no longer on screen.
