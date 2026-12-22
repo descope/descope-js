@@ -277,6 +277,10 @@ const setElementConfig = (
           }
         }
 
+        if (isUnsafeUrlAttr(attr, value)) {
+          comp.removeAttribute(attr);
+          return;
+        }
         comp.setAttribute(attr, value);
       });
     });

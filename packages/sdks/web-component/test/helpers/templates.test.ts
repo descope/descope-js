@@ -198,6 +198,27 @@ describe('templates', () => {
       expect(ele).toHaveAttribute('src', src);
     });
 
+    it('should drop unsafe URL attributes from components config', () => {
+      const ele = render('<descope-link name="link1">x</descope-link>', {
+        componentsConfig: {
+          link1: { href: 'javascript:alert(1)', title: 'javascript:alert(1)' },
+          componentsDynamicAttrs: {
+            'descope-link': { attributes: { formaction: 'vbscript:1' } },
+          },
+        },
+      });
+      expect(ele).not.toHaveAttribute('href');
+      expect(ele).not.toHaveAttribute('formaction');
+      expect(ele).toHaveAttribute('title', 'javascript:alert(1)');
+    });
+
+    it('should keep safe URL attributes from components config', () => {
+      const ele = render('<descope-link name="link1">x</descope-link>', {
+        componentsConfig: { link1: { href: 'https://example.com/cb' } },
+      });
+      expect(ele).toHaveAttribute('href', 'https://example.com/cb');
+    });
+
     it('should drop an unsafe totp link href', () => {
       const ele = render('<a data-type="totp-link" href="x">x</a>', {
         totp: { provisionUrl: 'javascript:alert(1)' },
