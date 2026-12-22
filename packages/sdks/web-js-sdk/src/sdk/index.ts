@@ -28,6 +28,11 @@ import {
   isOidcRefreshToken,
 } from '../enhancers/helpers';
 
+import {
+  CookieConfig,
+  PersistTokensOptions,
+} from '../enhancers/withPersistTokens/types';
+
 const createSdk = (config: WebSdkConfig) => {
   const coreSdk = createCoreSdk(config);
 
@@ -66,7 +71,13 @@ const createSdk = (config: WebSdkConfig) => {
         }
       }
 
-      if (isOidcRefreshToken(token || getRefreshToken())) {
+      const { storagePrefix, refreshTokenViaCookie } =
+        config as PersistTokensOptions<CookieConfig>;
+      if (
+        isOidcRefreshToken(
+          token || getRefreshToken(storagePrefix, refreshTokenViaCookie),
+        )
+      ) {
         logger.debug(
           'Not refreshing an OIDC refresh token without oidcConfig, it refreshes only at the OIDC token endpoint',
         );

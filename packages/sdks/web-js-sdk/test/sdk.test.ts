@@ -376,6 +376,24 @@ describe('refresh with an OIDC refresh token and no oidcConfig', () => {
     expect(result).toEqual({ ok: true });
   });
 
+  it('does not send an OIDC refresh token stored under a storage prefix to /v1/auth/refresh', async () => {
+    localStorage.setItem(`prefix.${REFRESH_TOKEN_KEY}`, oidcRefreshToken);
+    const mockFetch = jest
+      .fn()
+      .mockReturnValue(createMockReturnValue(flowResponse));
+    global.fetch = mockFetch;
+    const sdk = createSdk({
+      projectId: 'pid',
+      persistTokens: true,
+      storagePrefix: 'prefix.',
+    });
+
+    const result = await sdk.refresh();
+
+    expect(mockFetch).not.toHaveBeenCalled();
+    expect(result).toEqual({ ok: true });
+  });
+
   it('does not send an OIDC refresh token given as argument to /v1/auth/refresh', async () => {
     const mockFetch = jest
       .fn()
