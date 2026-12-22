@@ -75,6 +75,31 @@ describe('Descope.vue', () => {
     ).toEqual(allowedRedirectOrigins);
   });
 
+  it('passes theme override to the web component as JSON', () => {
+    const themeOverride = {
+      dark: {
+        globals: {
+          colors: {
+            primary: {
+              main: '#000',
+              dark: '#000',
+              light: '#fff',
+              highlight: '#111',
+              contrast: '#fff',
+            },
+          },
+        },
+      },
+    };
+    const wrapper = mount(Descope, {
+      props: { flowId: 'test-flow-id', themeOverride },
+    });
+
+    expect(wrapper.find('descope-wc').attributes('theme-override')).toBe(
+      JSON.stringify(themeOverride),
+    );
+  });
+
   it('renders a DescopeWc component with empty props', () => {
     const wrapper = mount(Descope, {
       props: {
