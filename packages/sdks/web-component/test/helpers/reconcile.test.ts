@@ -42,7 +42,7 @@ describe('reconcile', () => {
     expect(extra).toEqual(['c']);
   });
 
-  it('keeps matching elements and what components added at runtime', () => {
+  it('keeps matching elements and what was added after mount', () => {
     const root = document.createElement('div');
     root.replaceChildren(
       render(

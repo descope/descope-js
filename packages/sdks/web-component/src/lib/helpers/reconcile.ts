@@ -1,6 +1,7 @@
 // Nodes the SDK rendered from a screen template, with the attribute names it set on
-// each. Anything else in a mounted screen was added at runtime, by a component (e.g.
-// password manager slots) or by the SDK after mount, and reconcileScreen leaves it alone
+// each. Anything else in a mounted screen was added after mount: attributes a
+// component sets on itself (has-value, invalid, ...), or nodes the SDK adds (e.g. the
+// slots of external inputs for password managers). reconcileScreen leaves it alone
 const rendered = new WeakMap<Node, ReadonlySet<string>>();
 
 const EMPTY_ATTR_NAMES: ReadonlySet<string> = new Set();
