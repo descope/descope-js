@@ -352,6 +352,63 @@ describe('sdk', () => {
   });
 });
 
+describe('refresh with an OIDC refresh token and no oidcConfig', () => {
+  const tokenWithClaims = (claims: object) =>
+    `{}.${window.btoa(JSON.stringify(claims))}.`;
+  const oidcRefreshToken = tokenWithClaims({ token_type: 'refresh_token' });
+  const descopeRefreshToken = tokenWithClaims({ drn: 'DSR' });
+
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('does not send a stored OIDC refresh token to /v1/auth/refresh', async () => {
+    localStorage.setItem(REFRESH_TOKEN_KEY, oidcRefreshToken);
+    const mockFetch = jest
+      .fn()
+      .mockReturnValue(createMockReturnValue(flowResponse));
+    global.fetch = mockFetch;
+    const sdk = createSdk({ projectId: 'pid', persistTokens: true });
+
+    const result = await sdk.refresh();
+
+    expect(mockFetch).not.toHaveBeenCalled();
+    expect(result).toEqual({ ok: true });
+  });
+
+  it('does not send an OIDC refresh token given as argument to /v1/auth/refresh', async () => {
+    const mockFetch = jest
+      .fn()
+      .mockReturnValue(createMockReturnValue(flowResponse));
+    global.fetch = mockFetch;
+    const sdk = createSdk({ projectId: 'pid' });
+
+    const result = await sdk.refresh(oidcRefreshToken);
+
+    expect(mockFetch).not.toHaveBeenCalled();
+    expect(result).toEqual({ ok: true });
+  });
+
+  it('still sends a stored Descope refresh token to /v1/auth/refresh', async () => {
+    localStorage.setItem(REFRESH_TOKEN_KEY, descopeRefreshToken);
+    const mockFetch = jest
+      .fn()
+      .mockReturnValue(createMockReturnValue(flowResponse));
+    global.fetch = mockFetch;
+    const sdk = createSdk({ projectId: 'pid', persistTokens: true });
+
+    await sdk.refresh();
+
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(mockFetch.mock.calls[0][0]).toBe(
+      'https://api.descope.com/v1/auth/refresh?dcs=f&dcr=t',
+    );
+    expect(mockFetch.mock.calls[0][1].headers.get('Authorization')).toBe(
+      `Bearer pid:${descopeRefreshToken}`,
+    );
+  });
+});
+
 describe('refresh serialization', () => {
   // minimal Web Locks mock: requests on the same name run one after the other
   const mockLocks = () => {
