@@ -603,14 +603,19 @@ describe('web-component real-time conditions integration', () => {
       }),
     );
 
+    const initRealtime = jest.spyOn(wc, 'initRealtimeConditions');
     fireEvent.click(screen.getByShadowText('go'));
-    // Wait for the re-render, then let the post-render setTimeout run so
-    // initRealtimeConditions (and its teardown) have both happened.
+    // Wait for the re-render, including the post-render setTimeout, so
+    // initRealtimeConditions (and its teardown) have both happened. The same
+    // screen is updated in place, so the elements are the same ones
     await waitFor(
-      () => expect(wc.shadowRoot.querySelector('[id="_zip"]')).not.toBe(zip),
+      () => {
+        jest.advanceTimersByTime(0);
+        expect(initRealtime).toHaveBeenCalled();
+      },
       { timeout: WAIT_TIMEOUT },
     );
-    jest.advanceTimersByTime(0);
+    expect(wc.shadowRoot.querySelector('[id="_zip"]')).toBe(zip);
 
     const zip2 = wc.shadowRoot.querySelector('[id="_zip"]') as HTMLElement;
     const pin2 = wc.shadowRoot.querySelector('[id="_pin"]') as HTMLElement;

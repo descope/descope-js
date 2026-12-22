@@ -60,6 +60,7 @@ import {
   withMemCache,
 } from '../helpers';
 import { getABTestingKey } from '../helpers/abTestingKey';
+import { trackRenderedNodes, reconcileScreen } from '../helpers/reconcile';
 import { calculateCondition, calculateConditions } from '../helpers/conditions';
 import {
   clearInFlightLastAuth,
@@ -2178,19 +2179,35 @@ class DescopeWc extends BaseDescopeWc {
       // set dynamic css variables that should be set at runtime
       setCssVars(rootElement, clone, screenState.cssVars, this.loggerWrapper);
 
-      rootElement.replaceChildren(clone);
+      // listeners added while rendering the previous screen go, so a screen that is
+      // reconciled below does not get them twice (or with an outdated next)
+      this.#renderAbortController?.abort();
+      this.#renderAbortController = new AbortController();
+
+      // the same screen again (e.g. a failed attempt) updates the mounted screen in
+      // place, so components keep what the user typed
+      const isSameScreen =
+        prevState.htmlFilename === htmlFilename &&
+        prevState.htmlLocaleFilename === htmlLocaleFilename;
+      trackRenderedNodes(clone);
+      if (isSameScreen) reconcileScreen(rootElement, clone);
+      else rootElement.replaceChildren(clone);
 
       // If before html url was empty, we deduce its the first time a screen is shown
       const isFirstScreen = !prevState.htmlFilename;
 
       // we need to wait for all components to render before we can set its value
       setTimeout(() => {
-        this.#updateExternalInputs();
+        // a reconciled screen keeps the external inputs it has
+        if (!isSameScreen) this.#updateExternalInputs();
         this.updateUsernameAnchor();
 
         if (this.validateOnBlur) {
-          handleReportValidityOnBlur(rootElement, (input) =>
-            this.trackValidationErrors([input], this.#currentFlowContext),
+          handleReportValidityOnBlur(
+            rootElement,
+            (input) =>
+              this.trackValidationErrors([input], this.#currentFlowContext),
+            this.#renderAbortController.signal,
           );
         }
 
@@ -2239,6 +2256,8 @@ class DescopeWc extends BaseDescopeWc {
   // have picked the screen, because #currentFlowContext is sync and cannot
   // resolve them itself.
   #startScreenId?: string;
+
+  #renderAbortController?: AbortController;
 
   #startScreenName?: string;
 
@@ -2690,12 +2709,16 @@ class DescopeWc extends BaseDescopeWc {
     this.contentRootElement
       .querySelectorAll(`descope-passcode[data-auto-submit="true"]`)
       .forEach((passcode: HTMLInputElement) => {
-        passcode.addEventListener('input', () => {
-          const isValid = passcode.checkValidity?.();
-          if (isValid) {
-            this.#handleSubmit(passcode, next, screenId);
-          }
-        });
+        passcode.addEventListener(
+          'input',
+          () => {
+            const isValid = passcode.checkValidity?.();
+            if (isValid) {
+              this.#handleSubmit(passcode, next, screenId);
+            }
+          },
+          { signal: this.#renderAbortController?.signal },
+        );
       });
   }
 
@@ -2758,16 +2781,20 @@ class DescopeWc extends BaseDescopeWc {
       this.contentRootElement
         .querySelectorAll(`*[name]:not([${DESCOPE_ATTRIBUTE_EXCLUDE_FIELD}])`)
         .forEach((ele) => {
-          ele.addEventListener('input', () => {
-            this.stepState.update((state) => ({
-              ...state,
-              screenState: {
-                ...state.screenState,
-                errorText: '',
-                errorType: '',
-              },
-            }));
-          });
+          ele.addEventListener(
+            'input',
+            () => {
+              this.stepState.update((state) => ({
+                ...state,
+                screenState: {
+                  ...state.screenState,
+                  errorText: '',
+                  errorType: '',
+                },
+              }));
+            },
+            { signal: this.#renderAbortController?.signal },
+          );
         });
     }
   }
