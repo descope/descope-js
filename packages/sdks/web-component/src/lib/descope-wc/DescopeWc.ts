@@ -2179,7 +2179,7 @@ class DescopeWc extends BaseDescopeWc {
       // set dynamic css variables that should be set at runtime
       setCssVars(rootElement, clone, screenState.cssVars, this.loggerWrapper);
 
-      // listeners added while rendering the previous screen go, so a screen that is
+      // remove the listeners the previous render added, so a screen that is
       // reconciled below does not get them twice (or with an outdated next)
       this.#renderAbortController?.abort();
       this.#renderAbortController = new AbortController();
