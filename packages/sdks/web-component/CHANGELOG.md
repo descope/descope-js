@@ -2,6 +2,16 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [4.14.2](https://github.com/descope/descope-js/compare/web-component-4.14.1...web-component-4.14.2) (2026-12-22)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.3`
+
+### Bug Fixes
+
+* **web-component:** drop unsafe URL schemes from templated screen attributes RELEASE ([#1626](https://github.com/descope/descope-js/issues/1626)) ([a897615](https://github.com/descope/descope-js/commit/a897615b0253b3886fff5a00fb99f93ee91fa9ab)), closes [descope/etc#22044](https://github.com/descope/etc/issues/22044) [descope/web-components-ui#1186](https://github.com/descope/web-components-ui/issues/1186)
+
 ## [4.14.1](https://github.com/descope/descope-js/compare/web-component-4.14.0...web-component-4.14.1) (2026-12-21)
 
 ### Dependency Updates
