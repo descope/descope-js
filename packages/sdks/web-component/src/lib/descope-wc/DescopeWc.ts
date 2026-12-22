@@ -2225,8 +2225,7 @@ class DescopeWc extends BaseDescopeWc {
 
       // we need to wait for all components to render before we can set its value
       setTimeout(() => {
-        // a reconciled screen keeps the external inputs it has
-        if (!isSameScreen) this.#updateExternalInputs();
+        this.#updateExternalInputs(isSameScreen);
         this.updateUsernameAnchor();
 
         if (this.validateOnBlur) {
@@ -2571,10 +2570,23 @@ class DescopeWc extends BaseDescopeWc {
     return resetComponentsState;
   }
 
-  #updateExternalInputs() {
+  #updateExternalInputs(isSameScreen: boolean) {
     // we need to clear external inputs that were created previously, so each screen has only
-    // the slotted inputs it needs
-    clearPreviousExternalInputs();
+    // the slotted inputs it needs. A reconciled screen keeps the inputs of the components it
+    // kept (they have no inputs left to move), and drops those of the components it removed
+    // or replaced, whose slots went with them
+    if (isSameScreen) {
+      const slots = new Set(
+        Array.from(this.contentRootElement.querySelectorAll('slot'), (slot) =>
+          slot.getAttribute('name'),
+        ),
+      );
+      this.querySelectorAll(':scope > [data-hidden-input="true"]').forEach(
+        (input) => {
+          if (!slots.has(input.getAttribute('slot'))) input.remove();
+        },
+      );
+    } else clearPreviousExternalInputs();
 
     const eles = this.contentRootElement.querySelectorAll(
       '[external-input="true"]',
