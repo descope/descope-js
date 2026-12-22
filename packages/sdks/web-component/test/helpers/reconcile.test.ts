@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom';
 import {
   diffAttrs,
-  pairChildren,
+  matchByKey,
   reconcileScreen,
   trackRenderedNodes,
 } from '../../src/lib/helpers/reconcile';
@@ -32,14 +32,13 @@ describe('reconcile', () => {
     ).toEqual({ remove: ['disabled'], set: [['label', 'Email']] });
   });
 
-  it('pairChildren keeps same nodes, replaces others and returns extras', () => {
-    const { pairs, extra } = pairChildren(
-      ['a', 'b', 'c'],
-      ['a', 'x'],
-      (l, n) => l === n,
+  it('matchByKey matches keys wherever they are and returns the unmatched', () => {
+    expect(matchByKey(['a', 'b', 'c', 'c'], ['b', 'x', 'a', 'c', 'c'])).toEqual(
+      {
+        matches: [1, -1, 0, 3, -1],
+        extra: [2],
+      },
     );
-    expect(pairs.map((p) => p.keep)).toEqual([true, false]);
-    expect(extra).toEqual(['c']);
   });
 
   it('keeps matching elements and what was added after mount', () => {
@@ -134,6 +133,49 @@ describe('reconcile', () => {
       },
     },
     {
+      name: 'keeps the siblings after an element inserted in the middle',
+      before:
+        '<descope-text id="a">x</descope-text><descope-password id="p"></descope-password>',
+      after:
+        '<descope-text id="a">x</descope-text><descope-text id="n">new</descope-text><descope-password id="p"></descope-password>',
+      check: (
+        root: HTMLElement,
+        old: Element,
+        mounted: Record<string, Element>,
+      ) => {
+        expect(root.firstElementChild).toBe(old);
+        expect(root.querySelector('#p')).toBe(mounted.p);
+        expect(root.querySelector('#n').nextElementSibling).toBe(mounted.p);
+      },
+    },
+    {
+      // what #applyLastAuthBadge does after mount: the badge wraps the component it marks
+      name: 'keeps the other elements when the last auth badge wrapped a component',
+      before:
+        '<descope-last-auth-badge id="b"></descope-last-auth-badge><descope-button id="g">go</descope-button><descope-password id="p"></descope-password>',
+      after:
+        '<descope-last-auth-badge id="b"></descope-last-auth-badge><descope-button id="g">go</descope-button><descope-password id="p"></descope-password>',
+      mutate: (root: HTMLElement) => {
+        const badge = root.querySelector('#b');
+        const target = root.querySelector('#g');
+        target.replaceWith(badge);
+        badge.appendChild(target);
+      },
+      check: (
+        root: HTMLElement,
+        _old: Element,
+        mounted: Record<string, Element>,
+      ) => {
+        expect(root.querySelector('#p')).toBe(mounted.p);
+        expect(Array.from(root.children).map((ele) => ele.id)).toEqual([
+          'b',
+          'g',
+          'p',
+        ]);
+        expect(root.querySelector('#b').children).toHaveLength(0);
+      },
+    },
+    {
       name: 'reconciles nested children',
       before:
         '<descope-container id="c"><descope-text id="t">x</descope-text></descope-container>',
@@ -161,8 +203,11 @@ describe('reconcile', () => {
   ])('$name', ({ before, after, mutate, check }) => {
     const root = mount(before);
     const old = root.firstElementChild;
+    const mounted = Object.fromEntries(
+      Array.from(root.querySelectorAll('[id]')).map((ele) => [ele.id, ele]),
+    );
     mutate?.(root);
     reconcileScreen(root, render(after));
-    check(root, old);
+    check(root, old, mounted);
   });
 });

@@ -26,32 +26,39 @@ export const diffAttrs = (
 });
 
 /**
- * Pair the next render's children with the live ones by position. A pair is kept
- * (reconciled) when isSame says both are the same node, otherwise the live one is
- * replaced, or the next one appended when there is no live one at that position.
- * Live children past the end of the next ones are extra
+ * Match the next render's children to the live ones by key. Returns, for each next
+ * child, the index of the live child it matches (-1 for none), and the indexes of
+ * the live children nothing matched. A key matches once, so duplicates do not share
+ * a live child
  */
-export const pairChildren = <T>(
-  live: readonly T[],
-  next: readonly T[],
-  isSame: (a: T, b: T) => boolean,
-) => ({
-  pairs: next.map((nextNode, i) => {
-    const liveNode = live[i];
-    return {
-      liveNode,
-      nextNode,
-      keep: !!liveNode && isSame(liveNode, nextNode),
-    };
-  }),
-  extra: live.slice(next.length),
-});
+export const matchByKey = (
+  liveKeys: readonly string[],
+  nextKeys: readonly string[],
+) => {
+  const liveIndex = new Map(liveKeys.map((key, i) => [key, i]));
+  const matches = nextKeys.map((key) => {
+    const i = liveIndex.get(key) ?? -1;
+    liveIndex.delete(key);
+    return i;
+  });
+  const matched = new Set(matches);
+  const extra = liveKeys.map((_, i) => i).filter((i) => !matched.has(i));
+  return { matches, extra };
+};
 
-// template elements carry stable ids, so tag + id identifies the same component
-const isSameNode = (a: Node, b: Node) =>
-  a.nodeType === b.nodeType &&
-  (!(a instanceof Element) ||
-    (a.localName === (b as Element).localName && a.id === (b as Element).id));
+// template elements carry stable ids, so tag + id identifies the same element,
+// wherever it is among its siblings. Nodes without an id (text) are keyed by their
+// type and how many of that type came before them
+const getKeys = (nodes: readonly Node[]) => {
+  const counts = new Map<string, number>();
+  return nodes.map((node) => {
+    if (node instanceof Element && node.id)
+      return `${node.nodeName}#${node.id}`;
+    const count = counts.get(node.nodeName) ?? 0;
+    counts.set(node.nodeName, count + 1);
+    return `${node.nodeName}@${count}`;
+  });
+};
 
 // the SDK moved this component's inputs out to the host (#updateExternalInputs)
 const hasExternalInputs = (ele: Element) =>
@@ -99,20 +106,28 @@ const reconcileNode = (live: Node, next: Node) => {
 
 /**
  * Update a mounted screen to a newly rendered fragment of the same screen, keeping
- * the elements that match (same tag and id at the same position), so components
- * keep their internal state (typed values, focus, timers). Elements that do not
- * match are replaced, as a full render would
+ * the elements that match (same tag and id), so components keep their internal
+ * state (typed values, focus, timers). Elements are matched wherever they are among
+ * their siblings, as the screen can be rearranged after mount (the last auth badge
+ * wraps the component it marks). Elements that do not match are replaced, as a full
+ * render would
  */
 export const reconcileScreen = (live: Node, next: Node) => {
-  const { pairs, extra } = pairChildren(
-    Array.from(live.childNodes).filter((n) => rendered.has(n)),
-    Array.from(next.childNodes),
-    isSameNode,
-  );
-  pairs.forEach(({ liveNode, nextNode, keep }) => {
-    if (keep) reconcileNode(liveNode, nextNode);
-    else if (liveNode) live.replaceChild(nextNode, liveNode);
-    else live.appendChild(nextNode);
+  const liveNodes = Array.from(live.childNodes).filter((n) => rendered.has(n));
+  const nextNodes = Array.from(next.childNodes);
+  const { matches, extra } = matchByKey(getKeys(liveNodes), getKeys(nextNodes));
+  extra.forEach((i) => live.removeChild(liveNodes[i]));
+
+  // put each child in the next render's order, moving a kept one only when it is
+  // out of order (a move reconnects the component). Nodes added after mount stay
+  // where they are
+  let ref = live.firstChild;
+  nextNodes.forEach((nextNode, i) => {
+    const kept = liveNodes[matches[i]];
+    const node = kept || nextNode;
+    while (ref && ref !== node && !rendered.has(ref)) ref = ref.nextSibling;
+    if (ref === node) ref = node.nextSibling;
+    else live.insertBefore(node, ref);
+    if (kept) reconcileNode(kept, nextNode);
   });
-  extra.forEach((n) => live.removeChild(n));
 };
