@@ -109,6 +109,10 @@ type WebauthnCeremonyOutcome = {
   failureMessage?: string;
 };
 
+// conditional UI does not open on every input name, so the input gets this prefix
+// until the user types in it
+const CONDITIONAL_UI_NAME_PREFIX = 'user-';
+
 // this class is responsible for WC flow execution
 class DescopeWc extends BaseDescopeWc {
   errorTransformer:
@@ -2027,13 +2031,31 @@ class DescopeWc extends BaseDescopeWc {
    * but we want to remove it once the user starts typing because we want this field to be sent to the server with the correct name
    */
 
+  // A reconciled screen keeps the conditional UI input with what the user typed,
+  // but the new render gave it the prefixed name again, so put back the name its
+  // input listener sets when it has a value (#handleConditionalUiInput)
+  #restoreConditionalUiInputName() {
+    this.contentRootElement
+      .querySelectorAll(
+        `[autocomplete="webauthn"][name^="${CONDITIONAL_UI_NAME_PREFIX}"]`,
+      )
+      .forEach((ele: HTMLInputElement) => {
+        if (ele.value) {
+          ele.setAttribute(
+            'name',
+            ele.getAttribute('name').slice(CONDITIONAL_UI_NAME_PREFIX.length),
+          );
+        }
+      });
+  }
+
   // eslint-disable-next-line class-methods-use-this
   #handleConditionalUiInput(inputEle: HTMLInputElement) {
     const ignoreList = ['email'];
     const origName = inputEle.getAttribute('name');
 
     if (!ignoreList.includes(origName)) {
-      const conditionalUiSupportName = `user-${origName}`;
+      const conditionalUiSupportName = `${CONDITIONAL_UI_NAME_PREFIX}${origName}`;
 
       // eslint-disable-next-line no-param-reassign
       inputEle.setAttribute('name', conditionalUiSupportName);
@@ -2192,8 +2214,10 @@ class DescopeWc extends BaseDescopeWc {
         prevState.htmlFilename === htmlFilename &&
         prevState.htmlLocaleFilename === htmlLocaleFilename;
       trackRenderedNodes(clone);
-      if (isSameScreen) reconcileScreen(rootElement, clone);
-      else rootElement.replaceChildren(clone);
+      if (isSameScreen) {
+        reconcileScreen(rootElement, clone);
+        this.#restoreConditionalUiInputName();
+      } else rootElement.replaceChildren(clone);
 
       // If before html url was empty, we deduce its the first time a screen is shown
       const isFirstScreen = !prevState.htmlFilename;
