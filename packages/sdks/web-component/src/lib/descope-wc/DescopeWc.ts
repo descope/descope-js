@@ -191,7 +191,10 @@ class DescopeWc extends BaseDescopeWc {
   #syncStateWithVisibility() {
     if (!document.hidden) {
       // a mobile browser may open the url in another app and keep this page
-      if (this.#isLeavingPage && this.#isMobileOrTablet()) {
+      // iPadOS sends a Mac user agent, only the touch points tell it apart
+      const isIpad =
+        /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+      if (this.#isLeavingPage && (this.#isMobileOrTablet() || isIpad)) {
         this.#isLeavingPage = false;
         this.#dispatch('popupclosed', {});
       }
@@ -1630,10 +1633,15 @@ class DescopeWc extends BaseDescopeWc {
   // it can be overridden by the user to handle redirects in a custom way
   handleRedirect = (redirectTo: string) => {
     if (!this.#isRedirectAllowed(redirectTo)) return;
-    // native webviews and custom app schemes keep the current page
+    // native webviews, custom app schemes and #fragment changes keep the current page
+    const target = new URL(redirectTo, window.location.href);
+    const isSameDocument =
+      target.href.includes('#') &&
+      target.href.split('#')[0] === window.location.href.split('#')[0];
     this.#isLeavingPage =
       !(window as any).descopeBridge &&
-      /^https?:$/.test(new URL(redirectTo, window.location.href).protocol);
+      /^https?:$/.test(target.protocol) &&
+      !isSameDocument;
     window.location.assign(redirectTo);
   };
 
@@ -2421,13 +2429,14 @@ class DescopeWc extends BaseDescopeWc {
     const screenClientScripts =
       this.flowState.current?.screenState?.clientScripts || [];
 
+    // left over when the user came back from a previous redirect
+    this.#isLeavingPage = false;
+
     // Set in the click task - from the nextRequestStatus subscriber below they
     // land a task late and a second submit slips through. #handleSubmit reads
     // them back as its guard: the components only refuse a repeat via click(),
     // and these live on the screen, so they also cover the gap after next()
     // resolves, while the old screen is still mounted.
-    // left over when the user came back from a previous redirect
-    this.#isLeavingPage = false;
     submitter.setAttribute('loading', 'true');
     enabledElements.forEach((ele) => ele.setAttribute('disabled', 'true'));
 

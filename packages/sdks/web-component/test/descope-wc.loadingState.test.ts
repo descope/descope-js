@@ -603,12 +603,6 @@ describe('web-component loading state on a full-page redirect', () => {
     return button;
   };
 
-  const showPageFromCache = () => {
-    const event = new Event('pageshow');
-    Object.defineProperty(event, 'persisted', { value: true });
-    window.dispatchEvent(event);
-  };
-
   it('should stay locked so a second click does not redirect again', async () => {
     const button = await clickSso();
 
@@ -620,10 +614,19 @@ describe('web-component loading state on a full-page redirect', () => {
     expect(window.location.assign).toHaveBeenCalledTimes(1);
   });
 
+  it.each([`${IDP_URL}#section`, window.location.href])(
+    'should stay locked when redirecting to %s, which loads a page',
+    async (url) => {
+      const button = await clickSso(url);
+
+      expect(button).toHaveAttribute('loading', 'true');
+    },
+  );
+
   it('should unlock on browser Back and allow the same redirect again', async () => {
     const button = await clickSso();
 
-    showPageFromCache();
+    fireEvent.pageShow(window, { persisted: true });
     await waitFor(() => expect(button).not.toHaveAttribute('loading'));
     fireEvent.click(button);
 
@@ -635,7 +638,7 @@ describe('web-component loading state on a full-page redirect', () => {
   it('should not unlock a request in flight after browser Back', async () => {
     jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue('iPhone');
     const button = await clickSso();
-    showPageFromCache();
+    fireEvent.pageShow(window, { persisted: true });
     await settle();
 
     nextMock.mockReturnValue(new Promise(() => {}));
@@ -657,6 +660,29 @@ describe('web-component loading state on a full-page redirect', () => {
 
   it('should unlock when redirecting to an app scheme', async () => {
     const button = await clickSso('myapp://callback');
+
+    expect(button).not.toHaveAttribute('loading');
+  });
+
+  it('should unlock when the redirect only changes the #fragment', async () => {
+    const button = await clickSso(
+      `${window.location.href.split('#')[0]}#/done`,
+    );
+
+    expect(button).not.toHaveAttribute('loading');
+  });
+
+  it('should unlock when returning to the page on iPad', async () => {
+    jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Macintosh');
+    Object.defineProperty(navigator, 'maxTouchPoints', {
+      value: 5,
+      configurable: true,
+    });
+    const button = await clickSso();
+
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+    await settle();
+    delete (navigator as any).maxTouchPoints;
 
     expect(button).not.toHaveAttribute('loading');
   });
