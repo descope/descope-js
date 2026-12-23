@@ -562,3 +562,113 @@ describe('web-component loading state', () => {
     );
   });
 });
+
+describe('web-component loading state on a full-page redirect', () => {
+  const IDP_URL = 'https://idp.example/authorize';
+  // longer than the leadingDebounce window on submit, and than the deferred visibility sync
+  const settle = () => jest.advanceTimersByTimeAsync(400);
+
+  beforeEach(() => {
+    setupWebComponentTestEnv();
+    (window.location.assign as jest.Mock).mockClear();
+  });
+
+  afterEach(() => {
+    delete (window as any).descopeBridge;
+    jest.restoreAllMocks();
+    teardownWebComponentTestEnv();
+  });
+
+  const clickSso = async (
+    redirectUrl = IDP_URL,
+    beforeClick: (wc: Element) => void = () => {},
+  ) => {
+    startMock.mockReturnValue(generateSdkResponse());
+    nextMock.mockReturnValue(
+      generateSdkResponse({ action: 'redirect', redirectUrl }),
+    );
+    fixtures.pageContent = `<span>Test Page</span><descope-button id="sso">SSO</descope-button>`;
+    document.body.innerHTML = `<descope-wc flow-id="test-flow" project-id="1"></descope-wc>`;
+
+    await waitFor(() => screen.getByShadowText('Test Page'), {
+      timeout: WAIT_TIMEOUT,
+    });
+    beforeClick(document.querySelector('descope-wc'));
+    const button = screen.getByShadowText('SSO');
+    fireEvent.click(button);
+    await waitFor(() => expect(nextMock).toHaveBeenCalled(), {
+      timeout: WAIT_TIMEOUT,
+    });
+    await settle();
+    return button;
+  };
+
+  const showPageFromCache = () => {
+    const event = new Event('pageshow');
+    Object.defineProperty(event, 'persisted', { value: true });
+    window.dispatchEvent(event);
+  };
+
+  it('should stay locked so a second click does not redirect again', async () => {
+    const button = await clickSso();
+
+    fireEvent.click(button);
+    await settle();
+
+    expect(button).toHaveAttribute('loading', 'true');
+    expect(nextMock).toHaveBeenCalledTimes(1);
+    expect(window.location.assign).toHaveBeenCalledTimes(1);
+  });
+
+  it('should unlock on browser Back and allow the same redirect again', async () => {
+    const button = await clickSso();
+
+    showPageFromCache();
+    await waitFor(() => expect(button).not.toHaveAttribute('loading'));
+    fireEvent.click(button);
+
+    await waitFor(() =>
+      expect(window.location.assign).toHaveBeenCalledTimes(2),
+    );
+  });
+
+  it('should unlock in a native webview', async () => {
+    const button = await clickSso(IDP_URL, () => {
+      (window as any).descopeBridge = {};
+    });
+
+    expect(button).not.toHaveAttribute('loading');
+  });
+
+  it('should unlock when redirecting to an app scheme', async () => {
+    const button = await clickSso('myapp://callback');
+
+    expect(button).not.toHaveAttribute('loading');
+  });
+
+  it('should unlock when handleRedirect is overridden', async () => {
+    const handleRedirect = jest.fn();
+    const button = await clickSso(IDP_URL, (wc) => {
+      Object.assign(wc, { handleRedirect });
+    });
+
+    expect(handleRedirect).toHaveBeenCalledWith(IDP_URL);
+    expect(button).not.toHaveAttribute('loading');
+  });
+
+  it.each([
+    ['iPhone', false],
+    ['Macintosh', true],
+  ])(
+    'should handle returning to a page that did not unload on %s',
+    async (userAgent, isLocked) => {
+      jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
+      const button = await clickSso();
+
+      document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+      await settle();
+
+      expect(button.matches('[loading="true"]')).toBe(isLocked);
+    },
+  );
+});
