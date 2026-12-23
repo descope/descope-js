@@ -197,6 +197,17 @@ export type LogoutOptions = {
   redirectUrl?: string;
 };
 
+/** Options for selectTenant */
+export type SelectTenantOptions = {
+  /**
+   * The ID of the application the tenant selection is for. When the project restores
+   * the last selected tenant, the selection is remembered for this application and
+   * selected again at the user's next sign-in to it. Defaults to the application the
+   * session signed in to. Apps that share one session should pass it.
+   */
+  ssoAppId?: string;
+};
+
 /** Result of logout and logoutAll */
 export type LogoutResponse = {
   /**

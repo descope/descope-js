@@ -22,6 +22,7 @@ import withPassword from './password';
 import {
   JWTResponse,
   LogoutOptions,
+  SelectTenantOptions,
   LogoutResponse,
   TenantsResponse,
   UserHistoryResponse,
@@ -106,16 +107,21 @@ export default (httpClient: HttpClient) => ({
    * Selects a tenant for the current session
    * @param tenantId The tenant to select
    * @param token A valid refresh token
+   * @param options Set `ssoAppId` to the application the selection is for, used when the project restores the last selected tenant
    * @returns The updated authentication info (JWTs). The session token will be updated with the selected tenant under the "dct" claim
    */
   selectTenant: withValidations(
     [isString('tenantId')],
     [isStringOrUndefined('"token" must be string or undefined')],
-  )((tenantId: string, token?: string) =>
-    transformResponse<JWTResponse>(
-      httpClient.post(apiPaths.selectTenant, { tenant: tenantId }, { token }),
-    ),
-  ),
+  )((tenantId: string, token?: string, options?: SelectTenantOptions) => {
+    const body = { tenant: tenantId };
+    if (options?.ssoAppId) {
+      body['ssoAppId'] = options.ssoAppId;
+    }
+    return transformResponse<JWTResponse>(
+      httpClient.post(apiPaths.selectTenant, body, { token }),
+    );
+  }),
   /**
    * Logs out the current session
    * @param token A valid refresh token
