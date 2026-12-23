@@ -148,6 +148,18 @@ describe('otp', () => {
       );
     });
 
+    it('should send ssoAppId inside loginOptions', () => {
+      sdk.otp.signIn.email('loginId', { ssoAppId: 'app1' });
+      expect(mockHttpClient.post).toHaveBeenCalledWith(
+        apiPaths.otp.signIn + '/email',
+        {
+          loginId: 'loginId',
+          loginOptions: { ssoAppId: 'app1' },
+        },
+        { token: undefined },
+      );
+    });
+
     it('should return the correct response', async () => {
       const httpRespJson = { key: 'val', maskedEmail: 'a' };
       const httpResponse = {
