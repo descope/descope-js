@@ -27,6 +27,17 @@ function resp(nonce: string | null) {
   };
 }
 
+function failedResp(nonce: string | null) {
+  const body = { errorCode: 'E000000' };
+  return {
+    ...resp(nonce),
+    status: 400,
+    ok: false,
+    json: () => Promise.resolve(body),
+    text: () => Promise.resolve(JSON.stringify(body)),
+  };
+}
+
 function record(): { value: string; seq?: number } | null {
   const i = localStorage.getItem(KEY);
   return i ? { value: JSON.parse(i).value, seq: JSON.parse(i).seq } : null;
@@ -197,5 +208,41 @@ describe('flowNonce sequence write ordering', () => {
     const sdk = createSdk({ projectId: 'pid' });
     await sdk.flow.next(FULL, 'step', 'submit');
     expect(record()).toEqual({ value: N(1), seq: 1 });
+  });
+
+  describe('failed flow.next response without executionId', () => {
+    it('stores the new nonce and sends it on the next request', async () => {
+      seed(N(4), 4);
+      const fetch = jest
+        .fn()
+        .mockResolvedValueOnce(failedResp(N(5)))
+        .mockResolvedValueOnce(resp(N(6)));
+      global.fetch = fetch;
+      const sdk = createSdk({ projectId: 'pid' });
+      await sdk.flow.next(FULL, 'step', 'submit');
+      expect(record()).toEqual({ value: N(5), seq: 5 });
+
+      await sdk.flow.next(FULL, 'step', 'submit');
+      const sent = fetch.mock.calls[1][1].headers;
+      expect(sent[FLOW_NONCE_HEADER] ?? sent.get?.(FLOW_NONCE_HEADER)).toBe(
+        N(5),
+      );
+    });
+
+    it('skips a lower sequence', async () => {
+      seed(N(6), 6);
+      global.fetch = jest.fn().mockResolvedValue(failedResp(N(3)));
+      const sdk = createSdk({ projectId: 'pid' });
+      await sdk.flow.next(FULL, 'step', 'submit');
+      expect(record()).toEqual({ value: N(6), seq: 6 });
+    });
+
+    it('keeps the stored nonce when the response has none', async () => {
+      seed(N(4), 4);
+      global.fetch = jest.fn().mockResolvedValue(failedResp(null));
+      const sdk = createSdk({ projectId: 'pid' });
+      await sdk.flow.next(FULL, 'step', 'submit');
+      expect(record()).toEqual({ value: N(4), seq: 4 });
+    });
   });
 });

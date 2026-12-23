@@ -135,7 +135,7 @@ const extractFlowNonce = async (
     let executionId = await response
       .clone()
       .json()
-      .then((data) => data?.executionId || null)
+      .then((data) => extractExecId(data?.executionId))
       .catch(() => null);
 
     if (!executionId) {
@@ -146,7 +146,7 @@ const extractFlowNonce = async (
     return {
       nonce,
       seq,
-      executionId: extractExecId(executionId),
+      executionId,
     };
   } catch (e) {
     return { nonce: null, seq: undefined, executionId: null };
