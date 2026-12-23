@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import descopeSdk from '@descope/node-sdk';
-import { DEFAULT_PUBLIC_ROUTES, DESCOPE_SESSION_HEADER } from './constants';
 import {
+	DEFAULT_PUBLIC_ROUTES,
+	DESCOPE_SESSION_HEADER,
 	MAX_REDIRECTED_FROM_LENGTH,
 	REDIRECTED_FROM_COOKIE
-} from '../shared/constants';
+} from './constants';
 import { getGlobalSdk } from './sdk';
 import { mergeSearchParams } from './utils';
 import { LogLevel } from '../types';
