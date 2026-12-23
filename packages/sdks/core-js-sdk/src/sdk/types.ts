@@ -163,6 +163,11 @@ export type SignUpOptions = {
   templateId?: string;
   templateOptions?: TemplateOptions;
   tenantId?: string;
+  /**
+   * The ID of the federated application the user signs in to. When the project restores
+   * the last selected tenant, the session gets the tenant the user last selected in that application.
+   */
+  ssoAppId?: string;
 };
 
 export type Claims = Record<string, any>;

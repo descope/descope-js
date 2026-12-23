@@ -205,6 +205,18 @@ describe('otp', () => {
       );
     });
 
+    it('should send ssoAppId inside loginOptions', () => {
+      sdk.otp.signUpOrIn.email('loginId', { ssoAppId: 'app1' });
+      expect(mockHttpClient.post).toHaveBeenCalledWith(
+        apiPaths.otp.signUpOrIn + '/email',
+        {
+          loginId: 'loginId',
+          loginOptions: { ssoAppId: 'app1' },
+          providerId: undefined,
+        },
+      );
+    });
+
     it('should send the correct request with sign up options', () => {
       sdk.otp.signUpOrIn.email('loginId', {
         templateId: 'foo',
