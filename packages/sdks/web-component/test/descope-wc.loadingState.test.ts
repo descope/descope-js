@@ -632,6 +632,21 @@ describe('web-component loading state on a full-page redirect', () => {
     );
   });
 
+  it('should not unlock a request in flight after browser Back', async () => {
+    jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue('iPhone');
+    const button = await clickSso();
+    showPageFromCache();
+    await settle();
+
+    nextMock.mockReturnValue(new Promise(() => {}));
+    fireEvent.click(button);
+    await settle();
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+    await settle();
+
+    expect(button).toHaveAttribute('loading', 'true');
+  });
+
   it('should unlock in a native webview', async () => {
     const button = await clickSso(IDP_URL, () => {
       (window as any).descopeBridge = {};

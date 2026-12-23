@@ -2426,6 +2426,8 @@ class DescopeWc extends BaseDescopeWc {
     // them back as its guard: the components only refuse a repeat via click(),
     // and these live on the screen, so they also cover the gap after next()
     // resolves, while the old screen is still mounted.
+    // left over when the user came back from a previous redirect
+    this.#isLeavingPage = false;
     submitter.setAttribute('loading', 'true');
     enabledElements.forEach((ele) => ele.setAttribute('disabled', 'true'));
 
