@@ -42,56 +42,58 @@ const commonPlugins = (outputDir) => [
 	autoExternal()
 	// terser()
 ];
-// Configurations for server, client and main entry
-const configurations = ['server', 'client', ''].flatMap((entry) => {
-	const inputPath = entry ? `src/${entry}/index.ts` : 'src/index.ts';
-	const esmOutputDir = entry ? `dist/esm/${entry}` : 'dist/esm';
-	const cjsOutputDir = entry ? `dist/cjs/${entry}` : 'dist/cjs';
-
-	const baseConf = {
-		input: inputPath,
-		external: [
-			'react',
-			'react/jsx-runtime',
-			'@descope/react-sdk',
-			'@descope/web-component',
-			...nextSubPackages.map((alias) => `${alias}.js`)
-		],
-		onwarn(warning, warn) {
-			if (
-				warning.code === 'MODULE_LEVEL_DIRECTIVE' &&
-				/use client/.test(warning.message)
-			) {
-				return; // silence Next.js client directive noise
-			}
-			warn(warning);
+// One build for the main, server and client entries. preserveModulesRoot keeps
+// each file at its src path (dist/esm/server/index.js), even when an entry
+// imports from a sibling folder such as src/shared.
+const baseConf = {
+	input: {
+		index: 'src/index.ts',
+		'server/index': 'src/server/index.ts',
+		'client/index': 'src/client/index.ts'
+	},
+	external: [
+		'react',
+		'react/jsx-runtime',
+		'@descope/react-sdk',
+		'@descope/web-component',
+		...nextSubPackages.map((alias) => `${alias}.js`)
+	],
+	onwarn(warning, warn) {
+		if (
+			warning.code === 'MODULE_LEVEL_DIRECTIVE' &&
+			/use client/.test(warning.message)
+		) {
+			return; // silence Next.js client directive noise
 		}
-	};
+		warn(warning);
+	}
+};
 
-	return [
-		{
-			...baseConf,
-			output: {
-				dir: cjsOutputDir,
-				sourcemap: true,
-				format: 'cjs',
-				preserveModules: true,
-				exports: 'auto'
-			},
-			plugins: commonPlugins(cjsOutputDir)
+const configurations = [
+	{
+		...baseConf,
+		output: {
+			dir: 'dist/cjs',
+			sourcemap: true,
+			format: 'cjs',
+			preserveModules: true,
+			preserveModulesRoot: 'src',
+			exports: 'auto'
 		},
-		{
-			...baseConf,
-			output: {
-				dir: esmOutputDir,
-				sourcemap: true,
-				format: 'esm',
-				preserveModules: true
-			},
-			plugins: commonPlugins(esmOutputDir)
-		}
-	];
-});
+		plugins: commonPlugins('dist/cjs')
+	},
+	{
+		...baseConf,
+		output: {
+			dir: 'dist/esm',
+			sourcemap: true,
+			format: 'esm',
+			preserveModules: true,
+			preserveModulesRoot: 'src'
+		},
+		plugins: commonPlugins('dist/esm')
+	}
+];
 
 export default [
 	...configurations,
