@@ -514,6 +514,87 @@ describe('web-component real-time conditions integration', () => {
   //
   // Covers all three actions, because they share one applier and the bug hit
   // all of them equally.
+  // The same screen comes back updated in place, so its elements keep what the
+  // rules applied at runtime. A verdict that changed with the new render must
+  // not leave the old action behind
+  it('clears an action applied while typing when the same screen returns with a value that no longer matches', async () => {
+    const conditions = [
+      {
+        id: 'cc-zip',
+        componentIds: ['_zip'],
+        action: 'hide',
+        rules: [
+          {
+            atomicConditions: [
+              {
+                operator: 'equal',
+                target: { kind: 'form', form: 'form.customerClass' },
+                predicate: { kind: 'value', value: 'Residential' },
+              },
+            ],
+          },
+        ],
+      },
+    ];
+    fixtures.pageContent = `
+      <input name="customerClass" />
+      <span id="_zip">ZIP</span>
+      <descope-button id="next-btn">go</descope-button>
+    `;
+    startMock.mockReturnValue(
+      generateSdkResponse({
+        screenId: '0',
+        screenState: {
+          form: { customerClass: 'Business' },
+          componentsState: {},
+          realtimeComponentsConditions: conditions,
+        },
+      }),
+    );
+
+    document.body.innerHTML = `<descope-wc project-id="1" flow-id="otpSignInEmail"></descope-wc>`;
+
+    const zip = await waitFor(() => screen.getByShadowText('ZIP'), {
+      timeout: WAIT_TIMEOUT,
+    });
+    jest.advanceTimersByTime(0);
+    const wc = document.querySelector('descope-wc') as any;
+    const input = wc.shadowRoot.querySelector('[name="customerClass"]');
+
+    // the user's value matches the rule, so the rule hides _zip
+    input.value = 'Residential';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    jest.advanceTimersByTime(REALTIME_CONDITION_DEBOUNCE_MS + 5);
+    expect(zip).toHaveClass('hidden');
+
+    // the server echoes another value, so the rule no longer matches, and one
+    // more field, so the screen renders again
+    nextMock.mockReturnValueOnce(
+      generateSdkResponse({
+        screenId: '0',
+        screenState: {
+          errorText: 'Something went wrong',
+          form: { customerClass: 'Business', email: 'a@example.com' },
+          componentsState: {},
+          realtimeComponentsConditions: conditions,
+        },
+      }),
+    );
+    const rendered = jest.spyOn(wc, 'initRealtimeConditions');
+    fireEvent.click(screen.getByShadowText('go'));
+    await waitFor(
+      () => {
+        jest.advanceTimersByTime(0);
+        expect(rendered).toHaveBeenCalled();
+      },
+      { timeout: WAIT_TIMEOUT },
+    );
+
+    expect(wc.shadowRoot.querySelector('[id="_zip"]')).toBe(zip);
+    expect(input).toHaveValue('Business');
+    expect(zip).not.toHaveClass('hidden');
+  });
+
   it('keeps hide / disable / read-only when an error returns to the same screen', async () => {
     const page = `
       <input name="customerClass" value="Residential" />
@@ -603,14 +684,19 @@ describe('web-component real-time conditions integration', () => {
       }),
     );
 
+    const initRealtime = jest.spyOn(wc, 'initRealtimeConditions');
     fireEvent.click(screen.getByShadowText('go'));
-    // Wait for the re-render, then let the post-render setTimeout run so
-    // initRealtimeConditions (and its teardown) have both happened.
+    // Wait for the re-render, including the post-render setTimeout, so
+    // initRealtimeConditions (and its teardown) have both happened. The same
+    // screen is updated in place, so the elements are the same ones
     await waitFor(
-      () => expect(wc.shadowRoot.querySelector('[id="_zip"]')).not.toBe(zip),
+      () => {
+        jest.advanceTimersByTime(0);
+        expect(initRealtime).toHaveBeenCalled();
+      },
       { timeout: WAIT_TIMEOUT },
     );
-    jest.advanceTimersByTime(0);
+    expect(wc.shadowRoot.querySelector('[id="_zip"]')).toBe(zip);
 
     const zip2 = wc.shadowRoot.querySelector('[id="_zip"]') as HTMLElement;
     const pin2 = wc.shadowRoot.querySelector('[id="_pin"]') as HTMLElement;

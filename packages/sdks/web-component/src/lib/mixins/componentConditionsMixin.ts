@@ -175,6 +175,19 @@ export const componentConditionsMixin = createSingletonMixin(
       }
 
       /**
+       * Undo the actions the real-time rules applied. For a screen that is
+       * updated in place, whose elements stay: the next
+       * initRealtimeConditions starts from the server's componentsState, so an
+       * action left from typing that the new render no longer calls for would
+       * stay. Call before the new render is applied to the screen, so what the
+       * server paints on it wins.
+       */
+      clearRealtimeActions(): void {
+        const { root, applied } = this.#rtRuntime;
+        if (root) apply(root, applied, {});
+      }
+
+      /**
        * Set up real-time conditions for the current screen. Safe to call
        * twice — a second call rebuilds from screenState.
        *
@@ -390,7 +403,9 @@ export const componentConditionsMixin = createSingletonMixin(
           // has already swapped in the next screen, so looking our component
           // ids up in `r.root` finds the NEW screen's elements and would strip
           // the state the server just painted on them. Nothing needs undoing
-          // anyway, because the elements we touched went with the old screen.
+          // anyway: the elements we touched went with the old screen, or, when
+          // the same screen was updated in place, clearRealtimeActions already
+          // undid it before the update.
           REALTIME_CONDITION_EVENTS.forEach((ev) => {
             r.root!.removeEventListener(ev, r.inputHandler, true);
           });

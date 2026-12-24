@@ -6,6 +6,7 @@ import {
   setupWebComponentTestEnv,
   teardownWebComponentTestEnv,
   startMock,
+  nextMock,
   fixtures,
   fetchMock,
   generateSdkResponse,
@@ -13,7 +14,7 @@ import {
 } from './descope-wc.test-harness';
 
 import '@testing-library/jest-dom';
-import { waitFor } from '@testing-library/dom';
+import { fireEvent, waitFor } from '@testing-library/dom';
 import { screen } from 'shadow-dom-testing-library';
 
 import DescopeWc from '../src/lib/descope-wc';
@@ -25,6 +26,62 @@ describe('web-component errors', () => {
 
   afterEach(() => {
     teardownWebComponentTestEnv();
+  });
+
+  it('keeps typed values the server does not echo when an error returns the same screen with a changed form', async () => {
+    fixtures.pageContent = `
+      <input id="email" name="email" />
+      <input id="password" name="password" />
+      <descope-button id="next-btn">go</descope-button>
+    `;
+
+    startMock.mockReturnValue(
+      generateSdkResponse({ screenId: '0', screenState: { form: {} } }),
+    );
+
+    document.body.innerHTML = `<descope-wc project-id="1" flow-id="otpSignInEmail"></descope-wc>`;
+
+    await waitFor(() => screen.getByShadowText('go'), {
+      timeout: WAIT_TIMEOUT,
+    });
+    jest.advanceTimersByTime(0);
+
+    const wc = document.querySelector('descope-wc') as any;
+    const email = wc.shadowRoot.querySelector('[name="email"]');
+    const password = wc.shadowRoot.querySelector('[name="password"]');
+    email.value = 'a@example.com';
+    password.value = 'wrong';
+
+    // the server never echoes the password, and the email it echoes differs
+    // from what the previous response had, so the screen renders again
+    nextMock.mockReturnValueOnce(
+      generateSdkResponse({
+        screenId: '0',
+        screenState: {
+          errorText: 'Wrong password',
+          form: { email: 'a@example.com' },
+        },
+      }),
+    );
+
+    // runs at the end of every render, after the screen is mounted
+    const rendered = jest.spyOn(wc, 'initRealtimeConditions');
+    fireEvent.click(screen.getByShadowText('go'));
+
+    await waitFor(
+      () => {
+        jest.advanceTimersByTime(0);
+        expect(rendered).toHaveBeenCalled();
+      },
+      { timeout: WAIT_TIMEOUT },
+    );
+
+    const passwordAfter = wc.shadowRoot.querySelector('[name="password"]');
+    expect(passwordAfter.value).toBe('wrong');
+    expect(passwordAfter).toBe(password);
+    expect(wc.shadowRoot.querySelector('[name="email"]').value).toBe(
+      'a@example.com',
+    );
   });
 
   it('should call the error cb when API call returns error', async () => {

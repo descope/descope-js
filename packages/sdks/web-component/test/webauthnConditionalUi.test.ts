@@ -187,6 +187,56 @@ describe('webauthnConditionalUi', () => {
     await waitFor(() => expect(input).toHaveAttribute('name', 'user-test'));
   });
 
+  it('should keep the webauthn input name when a failed attempt returns the same screen', async () => {
+    startMock.mockReturnValue(generateSdkResponse());
+    isConditionalLoginSupportedMock.mockReturnValue(true);
+    isWebauthnSupportedMock.mockReturnValue(true);
+    webauthnSignInStartMock.mockResolvedValue({
+      ok: true,
+      data: { options: 'options', transactionId: 'transactionId' },
+    });
+    // no passkey is picked, so the autofill session stays open
+    webauthnConditionalMock.mockReset();
+    webauthnConditionalMock.mockReturnValue(new Promise(() => {}));
+    pageContent =
+      '<input name=test autocomplete="webauthn" placeholder="test"></input><descope-button>go</descope-button>';
+
+    document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc flow-id="otpSignInEmail" project-id="1"></descope-wc>`;
+
+    const input = await waitFor(
+      () => screen.getByShadowPlaceholderText('test'),
+      { timeout: 10000 },
+    );
+    await waitFor(() => expect(input).toHaveAttribute('name', 'user-test'));
+    fireEvent.input(input, { target: { value: '1' } });
+    await waitFor(() => expect(input).toHaveAttribute('name', 'test'));
+
+    nextMock.mockReturnValueOnce(
+      generateSdkResponse({
+        screenState: { errorText: 'Wrong', form: { other: 'changed' } },
+      }),
+    );
+    const wc = document.querySelector('descope-wc') as any;
+    // let the first render finish, so the spy only sees the next one
+    jest.runOnlyPendingTimers();
+    const rendered = jest.spyOn(wc, 'initRealtimeConditions');
+    fireEvent.click(screen.getByShadowText('go'));
+
+    await waitFor(
+      () => {
+        jest.advanceTimersByTime(0);
+        expect(nextMock).toHaveBeenCalled();
+        expect(rendered).toHaveBeenCalled();
+      },
+      { timeout: 10000 },
+    );
+
+    // the same input, with what was typed, still sent under its own name
+    expect(screen.getByShadowPlaceholderText('test')).toBe(input);
+    expect(input).toHaveValue('1');
+    expect(input).toHaveAttribute('name', 'test');
+  });
+
   it('should abort conditional ui session when clicking a biometrics button', async () => {
     startMock.mockReturnValueOnce(generateSdkResponse());
     nextMock.mockReturnValueOnce(
