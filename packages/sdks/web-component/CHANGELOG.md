@@ -2,6 +2,16 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [4.14.3](https://github.com/descope/descope-js/compare/web-component-4.14.2...web-component-4.14.3) (2026-12-24)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.4`
+
+### Bug Fixes
+
+* SDK types compile without skipLibCheck or bundler resolution RELEASE ([#1627](https://github.com/descope/descope-js/issues/1627)) ([23b0639](https://github.com/descope/descope-js/commit/23b0639cf4ae7fbd1653568ee7b6fa82fca9b596)), closes [#1625](https://github.com/descope/descope-js/issues/1625) [#1068](https://github.com/descope/descope-js/issues/1068) [#1072](https://github.com/descope/descope-js/issues/1072) [#1077](https://github.com/descope/descope-js/issues/1077)
+
 ## [4.14.2](https://github.com/descope/descope-js/compare/web-component-4.14.1...web-component-4.14.2) (2026-12-22)
 
 ### Dependency Updates
