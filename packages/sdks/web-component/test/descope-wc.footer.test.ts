@@ -16,7 +16,10 @@ import { waitFor, fireEvent } from '@testing-library/dom';
 import { screen } from 'shadow-dom-testing-library';
 
 import '../src/lib/descope-wc';
-import { getFooterComponentNames } from '../src/lib/helpers/footer';
+import {
+  getClaimBannerDocsUrl,
+  getFooterComponentNames,
+} from '../src/lib/helpers/footer';
 
 // the one footer component today, turned on by config.claimBanner
 const NOTICE = 'descope-claim-banner';
@@ -120,6 +123,57 @@ describe('web-component footer', () => {
     // the SDK decides what to render: no attributes from config
     expect(notice.attributes.length).toBe(0);
   });
+
+  it('passes a valid https claimBannerDocsUrl to the banner as docs-url', async () => {
+    startMock.mockReturnValueOnce(generateSdkResponse());
+    fixtures.pageContent = '<span>It works!</span>';
+    globalThis.DescopeUI = { [NOTICE]: jest.fn() };
+    fixtures.configContent = {
+      ...fixtures.configContent,
+      claimBanner: true,
+      claimBannerDocsUrl: 'https://docs.descope.com/claim',
+    };
+
+    renderWc();
+
+    await waitFor(() => expect(getFooter().childElementCount).toBe(1), {
+      timeout: WAIT_TIMEOUT,
+    });
+    const notice = getFooter().firstElementChild;
+    expect(notice).toHaveAttribute(
+      'docs-url',
+      'https://docs.descope.com/claim',
+    );
+    expect(notice.attributes.length).toBe(1);
+  });
+
+  it.each([
+    ['http', 'http://docs.descope.com/'],
+    // eslint-disable-next-line no-script-url
+    ['javascript', 'javascript:alert(1)'],
+    ['with credentials', 'https://user:pw@docs.descope.com/'],
+    ['not a url', 'not a url'],
+    ['not a string', { href: 'https://docs.descope.com/' }],
+  ])(
+    'sets no docs-url when claimBannerDocsUrl is %s',
+    async (_, claimBannerDocsUrl) => {
+      startMock.mockReturnValueOnce(generateSdkResponse());
+      fixtures.pageContent = '<span>It works!</span>';
+      globalThis.DescopeUI = { [NOTICE]: jest.fn() };
+      fixtures.configContent = {
+        ...fixtures.configContent,
+        claimBanner: true,
+        claimBannerDocsUrl,
+      };
+
+      renderWc();
+
+      await waitFor(() => expect(getFooter().childElementCount).toBe(1), {
+        timeout: WAIT_TIMEOUT,
+      });
+      expect(getFooter().firstElementChild.attributes.length).toBe(0);
+    },
+  );
 
   it.each([
     ['false', false],
@@ -346,6 +400,22 @@ describe('web-component footer', () => {
       timeout: WAIT_TIMEOUT,
     });
     expect(getFooter()).not.toHaveAttribute('hidden');
+  });
+});
+
+describe('getClaimBannerDocsUrl', () => {
+  const url = 'https://docs.descope.com/claim';
+
+  it('returns the url only for a shown banner and a valid https url', () => {
+    expect(
+      getClaimBannerDocsUrl({ claimBanner: true, claimBannerDocsUrl: url }),
+    ).toBe(url);
+    expect(getClaimBannerDocsUrl({ claimBannerDocsUrl: url })).toBeUndefined();
+    expect(
+      getClaimBannerDocsUrl({ claimBanner: false, claimBannerDocsUrl: url }),
+    ).toBeUndefined();
+    expect(getClaimBannerDocsUrl({ claimBanner: true })).toBeUndefined();
+    expect(getClaimBannerDocsUrl(undefined)).toBeUndefined();
   });
 });
 
