@@ -83,11 +83,19 @@ export const flowPopupSessionMixin = createSingletonMixin(
 
         // refresh first, then re-read: getMe on a stale token either fails or
         // returns claims we already have
-        const meResult = await this.actions.getMe();
-        if (
-          (meResult as { error?: { code?: string } })?.error?.code === '401'
-        ) {
+        const meError = (
+          (await this.actions.getMe()) as { error?: { code?: string } }
+        )?.error;
+        if (meError?.code === '401') {
           this.dispatchEvent(new CustomEvent('logout'));
+          return;
+        }
+        if (meError) {
+          this.dispatchEvent(
+            new CustomEvent('error', {
+              detail: { message: 'session-refresh-failed' },
+            }),
+          );
         }
       }
     },
