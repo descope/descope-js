@@ -2,6 +2,15 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [3.7.6](https://github.com/descope/descope-js/compare/react-sdk-3.7.5...react-sdk-3.7.6) (2026-12-24)
+
+### Dependency Updates
+
+* `outbound-applications-widget` updated to version `0.7.47`
+* `tenant-profile-widget` updated to version `0.11.41`
+* `user-management-widget` updated to version `0.22.16`
+* `user-profile-widget` updated to version `0.22.5`
+* `web-component` updated to version `4.14.5`
 ## [3.7.5](https://github.com/descope/descope-js/compare/react-sdk-3.7.4...react-sdk-3.7.5) (2026-12-24)
 
 ### Dependency Updates
