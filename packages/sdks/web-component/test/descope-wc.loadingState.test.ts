@@ -16,6 +16,7 @@ import { waitFor, fireEvent } from '@testing-library/dom';
 import { screen } from 'shadow-dom-testing-library';
 
 import '../src/lib/descope-wc';
+import { RESPONSE_ACTIONS } from '../src/lib/constants';
 
 describe('web-component loading state', () => {
   beforeEach(() => {
@@ -560,5 +561,96 @@ describe('web-component loading state', () => {
       },
       { timeout: WAIT_TIMEOUT },
     );
+  });
+
+  describe('after a full-page redirect', () => {
+    const REDIRECT_UNLOCK_TIMEOUT_MS = 10 * 1000;
+
+    const submitWithRedirect = async (isNative = false) => {
+      startMock.mockReturnValue(generateSdkResponse());
+      nextMock.mockReturnValue(
+        generateSdkResponse({
+          action: RESPONSE_ACTIONS.redirect,
+          redirectUrl: 'https://idp.example.com/auth',
+        }),
+      );
+      fixtures.pageContent = TWO_BUTTONS;
+      document.body.innerHTML = `<descope-wc flow-id="test-flow" project-id="1"></descope-wc>`;
+      await waitFor(() => screen.getByShadowText('Test Page'), {
+        timeout: WAIT_TIMEOUT,
+      });
+
+      const wc = document.querySelector('descope-wc') as any;
+      const handleRedirect = jest.fn();
+      wc.handleRedirect = handleRedirect;
+      if (isNative) wc.nativeOptions = { platform: 'ios', bridgeVersion: 3 };
+
+      fireEvent.click(screen.getByShadowText('Authorize'));
+      await waitFor(() => expect(handleRedirect).toHaveBeenCalledTimes(1), {
+        timeout: WAIT_TIMEOUT,
+      });
+      return { wc, handleRedirect };
+    };
+
+    const expectLocked = () => {
+      expect(screen.getByShadowText('Authorize')).toHaveAttribute(
+        'loading',
+        'true',
+      );
+      expect(screen.getByShadowText('Cancel')).toHaveAttribute(
+        'disabled',
+        'true',
+      );
+    };
+    const expectUnlocked = () => {
+      expect(screen.getByShadowText('Authorize')).not.toHaveAttribute(
+        'loading',
+      );
+      expect(screen.getByShadowText('Cancel')).not.toHaveAttribute('disabled');
+    };
+
+    it('should stay locked on web and ignore a second click', async () => {
+      await submitWithRedirect();
+      await jest.advanceTimersByTimeAsync(REDIRECT_UNLOCK_TIMEOUT_MS / 2);
+      expectLocked();
+
+      fireEvent.click(screen.getByShadowText('Authorize'));
+      await jest.advanceTimersByTimeAsync(500);
+      expect(nextMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('should unlock on web after the timeout and handle the same redirect again', async () => {
+      const { handleRedirect } = await submitWithRedirect();
+      await jest.advanceTimersByTimeAsync(REDIRECT_UNLOCK_TIMEOUT_MS);
+      expectUnlocked();
+
+      fireEvent.click(screen.getByShadowText('Authorize'));
+      await waitFor(() => expect(handleRedirect).toHaveBeenCalledTimes(2), {
+        timeout: WAIT_TIMEOUT,
+      });
+    });
+
+    it('should unlock immediately in a native flow', async () => {
+      await submitWithRedirect(true);
+      await jest.advanceTimersByTimeAsync(0);
+      expectUnlocked();
+    });
+
+    it('should not unlock a later submit with an earlier redirect timer', async () => {
+      const { wc } = await submitWithRedirect();
+      await jest.advanceTimersByTimeAsync(REDIRECT_UNLOCK_TIMEOUT_MS / 2);
+      // something else unlocks the screen, then the user submits again
+      wc.dispatchEvent(new CustomEvent('popupclosed'));
+      await jest.advanceTimersByTimeAsync(0);
+      expectUnlocked();
+
+      nextMock.mockReturnValue(new Promise(() => {}));
+      fireEvent.click(screen.getByShadowText('Authorize'));
+      await waitFor(() => expect(nextMock).toHaveBeenCalledTimes(2), {
+        timeout: WAIT_TIMEOUT,
+      });
+      await jest.advanceTimersByTimeAsync(REDIRECT_UNLOCK_TIMEOUT_MS);
+      expectLocked();
+    });
   });
 });

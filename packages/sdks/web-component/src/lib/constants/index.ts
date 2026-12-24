@@ -56,6 +56,10 @@ export const ELEMENT_TYPE_ATTRIBUTE = 'data-type';
 
 export const SDK_SCRIPT_RESULTS_KEY = 'sdkScriptsResults';
 
+// How long to keep the submitter locked after a full-page redirect on web, in
+// case the page never leaves (a download, a custom scheme, an overridden handler)
+export const REDIRECT_UNLOCK_TIMEOUT_MS = 10 * 1000;
+
 export const RESPONSE_ACTIONS = {
   redirect: 'redirect',
   poll: 'poll',
