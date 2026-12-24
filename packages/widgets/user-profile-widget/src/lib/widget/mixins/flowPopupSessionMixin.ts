@@ -93,7 +93,7 @@ export const flowPopupSessionMixin = createSingletonMixin(
         if (meError) {
           this.dispatchEvent(
             new CustomEvent('error', {
-              detail: { message: 'session-refresh-failed' },
+              detail: { message: 'user-reload-failed' },
             }),
           );
         }

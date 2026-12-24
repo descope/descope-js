@@ -66,7 +66,7 @@ describe('flowPopupSessionMixin', () => {
     expect(onLogout).not.toHaveBeenCalled();
     expect(onError).toHaveBeenCalledTimes(1);
     expect(onError.mock.calls[0][0].detail).toEqual({
-      message: 'session-refresh-failed',
+      message: 'user-reload-failed',
     });
   });
 
