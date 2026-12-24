@@ -147,11 +147,11 @@ export const validationTrackingMixin = createSingletonMixin(
       // dropped. That is the known abandonment gap.
       #bufferExecutionId?: string;
 
-      #flushTimer?: ReturnType<typeof setTimeout>;
+      #flushTimer?: number;
 
       // Pending retry timers. A failed flush leaves a chain in flight, and two
       // flushes can fail at once, so this holds more than one.
-      #retryTimers = new Set<ReturnType<typeof setTimeout>>();
+      #retryTimers = new Set<number>();
 
       #listenersAttached = false;
 
@@ -262,7 +262,7 @@ export const validationTrackingMixin = createSingletonMixin(
 
       #scheduleFlush() {
         clearTimeout(this.#flushTimer);
-        this.#flushTimer = setTimeout(
+        this.#flushTimer = window.setTimeout(
           () => this.#flush(false),
           FLUSH_DEBOUNCE_MS,
         );
@@ -348,7 +348,7 @@ export const validationTrackingMixin = createSingletonMixin(
         // the component went away - would otherwise keep retrying past it.
         if (generation !== this.#generation) return;
         const attempt = MAX_SEND_RETRIES - retriesLeft + 1;
-        const timer = setTimeout(() => {
+        const timer = window.setTimeout(() => {
           this.#retryTimers.delete(timer);
           if (generation !== this.#generation) return;
           this.#sendWithRetry(batch, retriesLeft - 1, generation);

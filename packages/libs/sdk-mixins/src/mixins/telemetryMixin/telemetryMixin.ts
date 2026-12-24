@@ -45,7 +45,7 @@ export const telemetryMixin = createSingletonMixin(
     return class TelemetryMixinClass extends BaseClass {
       #telemetryManager: any = null;
       #telemetryInitialized = false;
-      #expirationTimeoutId: NodeJS.Timeout | null = null;
+      #expirationTimeoutId: number | null = null;
 
       async #initializeTelemetry(
         config: TelemetryConfig,
@@ -163,7 +163,7 @@ export const telemetryMixin = createSingletonMixin(
           ).toISOString()} (in ${formatDelay(delay)})`,
         );
 
-        this.#expirationTimeoutId = setTimeout(() => {
+        this.#expirationTimeoutId = window.setTimeout(() => {
           this.logger.info('Telemetry expiration time reached, shutting down');
           this.#shutdownTelemetry();
         }, delay);
