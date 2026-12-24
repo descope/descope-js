@@ -2,6 +2,12 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [0.22.15](https://github.com/descope/descope-js/compare/user-management-widget-0.22.14...user-management-widget-0.22.15) (2026-12-24)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.5`
+* `web-component` updated to version `4.14.4`
 ## [0.22.14](https://github.com/descope/descope-js/compare/user-management-widget-0.22.13...user-management-widget-0.22.14) (2026-12-24)
 
 ### Dependency Updates
