@@ -32,11 +32,36 @@ describe('flowPopupSessionMixin', () => {
     });
     const ele = createEle(refresh);
     ele.actions.getMe.mockImplementation(() => order.push('getMe'));
+    const onLogout = jest.fn();
+    ele.addEventListener('logout', onLogout);
 
     await ele.onFlowPopupClosed();
 
     // getMe on a stale token either fails or returns claims we already have
     expect(order).toEqual(['refresh', 'getMe']);
+    expect(onLogout).not.toHaveBeenCalled();
+  });
+
+  it('signs out when the refreshed session is rejected by getMe', async () => {
+    const ele = createEle(jest.fn(async () => ok));
+    ele.actions.getMe.mockResolvedValue({ error: { code: '401' } });
+    const onLogout = jest.fn();
+    ele.addEventListener('logout', onLogout);
+
+    await ele.onFlowPopupClosed();
+
+    expect(onLogout).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not sign out when getMe fails for another reason', async () => {
+    const ele = createEle(jest.fn(async () => ok));
+    ele.actions.getMe.mockResolvedValue({ error: { code: '500' } });
+    const onLogout = jest.fn();
+    ele.addEventListener('logout', onLogout);
+
+    await ele.onFlowPopupClosed();
+
+    expect(onLogout).not.toHaveBeenCalled();
   });
 
   it('treats a 401 as the session genuinely ending, not as a failure', async () => {
