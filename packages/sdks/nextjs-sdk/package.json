@@ -60,7 +60,7 @@
 		"node": "^20.19.0 || >=22.12.0"
 	},
 	"scripts": {
-		"build": "rollup -c",
+		"build": "rollup -c && node ../../../tools/scripts/verifyPublishable.mjs --exports",
 		"format": "prettier . -w --ignore-path .gitignore",
 		"format-check": "prettier . --check --ignore-path .gitignore",
 		"lint": "npm run lint-check -- --fix",
