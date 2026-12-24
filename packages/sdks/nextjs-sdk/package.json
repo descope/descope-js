@@ -75,7 +75,7 @@
 		]
 	},
 	"dependencies": {
-		"@descope/node-sdk": "3.1.0",
+		"@descope/node-sdk": "3.2.0",
 		"@descope/react-sdk": "workspace:*",
 		"@descope/core-js-sdk": "workspace:*",
 		"@descope/web-component": "workspace:*"
