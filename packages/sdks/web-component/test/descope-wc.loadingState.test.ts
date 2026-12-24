@@ -644,6 +644,68 @@ describe('web-component loading state on a full-page redirect', () => {
     await waitFor(() => expect(button).not.toHaveAttribute('loading'));
   });
 
+  it('should unlock after 10 seconds when the page never leaves', async () => {
+    const button = await clickSso();
+
+    await jest.advanceTimersByTimeAsync(9000);
+    expect(button).toHaveAttribute('loading', 'true');
+    await jest.advanceTimersByTimeAsync(1000);
+    expect(button).not.toHaveAttribute('loading');
+  });
+
+  it('should not let an earlier redirect unlock a later submit', async () => {
+    const button = await clickSso();
+    // something else unlocks the screen before the fallback fires
+    document
+      .querySelector('descope-wc')
+      .dispatchEvent(new CustomEvent('popupclosed'));
+    await settle();
+
+    nextMock.mockReturnValue(new Promise(() => {}));
+    fireEvent.click(button);
+    await jest.advanceTimersByTimeAsync(10000);
+
+    expect(nextMock).toHaveBeenCalledTimes(2);
+    expect(button).toHaveAttribute('loading', 'true');
+  });
+
+  it('should cancel the fallback on browser Back', async () => {
+    await clickSso();
+    fireEvent.pageShow(window, { persisted: true });
+    const onUnlock = jest.fn();
+    document
+      .querySelector('descope-wc')
+      .addEventListener('popupclosed', onUnlock);
+
+    await jest.advanceTimersByTimeAsync(10000);
+
+    expect(onUnlock).not.toHaveBeenCalled();
+  });
+
+  it('should cancel the fallback on returning to the page on mobile', async () => {
+    jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue('iPhone');
+    await clickSso();
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+    await settle();
+    const onUnlock = jest.fn();
+    document
+      .querySelector('descope-wc')
+      .addEventListener('popupclosed', onUnlock);
+
+    await jest.advanceTimersByTimeAsync(10000);
+
+    expect(onUnlock).not.toHaveBeenCalled();
+  });
+
+  it('should cancel the fallback when the component is removed', async () => {
+    const button = await clickSso();
+    document.querySelector('descope-wc').remove();
+
+    await jest.advanceTimersByTimeAsync(10000);
+
+    expect(button).toHaveAttribute('loading', 'true');
+  });
+
   it('should not unlock a request in flight after browser Back', async () => {
     jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue('iPhone');
     const button = await clickSso();

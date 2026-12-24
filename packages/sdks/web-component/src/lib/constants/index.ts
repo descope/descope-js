@@ -56,6 +56,9 @@ export const ELEMENT_TYPE_ATTRIBUTE = 'data-type';
 
 export const SDK_SCRIPT_RESULTS_KEY = 'sdkScriptsResults';
 
+// unlocks the submitter when a full-page redirect never leaves the page
+export const REDIRECT_UNLOCK_TIMEOUT_MS = 10 * 1000;
+
 export const RESPONSE_ACTIONS = {
   redirect: 'redirect',
   poll: 'poll',

@@ -21,6 +21,7 @@ import {
   FLOW_TIMED_OUT_ERROR_CODE,
   NONCE_VALIDATION_ERROR_CODE,
   POLLING_STATUS_NOT_FOUND_ERROR_CODE,
+  REDIRECT_UNLOCK_TIMEOUT_MS,
   RESPONSE_ACTIONS,
   SDK_SCRIPTS_LOAD_TIMEOUT,
   URL_CODE_PARAM_NAME,
@@ -173,6 +174,8 @@ class DescopeWc extends BaseDescopeWc {
   // true while a redirect is unloading the page, components stay locked until then
   #isLeavingPage = false;
 
+  #redirectUnlockTimeout: ReturnType<typeof setTimeout>;
+
   #eventsCbRefs = {
     visibilitychange: this.#syncStateWithVisibility.bind(this),
     dataSource: (e: CustomEvent) => this.#dataSources.handleEvent(e),
@@ -196,6 +199,7 @@ class DescopeWc extends BaseDescopeWc {
         /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
       if (this.#isLeavingPage && (this.#isMobileOrTablet() || isIpad)) {
         this.#isLeavingPage = false;
+        clearTimeout(this.#redirectUnlockTimeout);
         this.#dispatch('popupclosed', {});
       }
 
@@ -657,6 +661,7 @@ class DescopeWc extends BaseDescopeWc {
     this.flowState.unsubscribeAll();
     this.stepState.unsubscribeAll();
     this.#resetPollingTimeout();
+    clearTimeout(this.#redirectUnlockTimeout);
     this.#conditionalUiAbortController?.abort();
     this.#conditionalUiAbortController = null;
     this.clearEmailVerification();
@@ -1305,6 +1310,7 @@ class DescopeWc extends BaseDescopeWc {
         // context goes now, but only once the redirect passed validation. A magic
         // link page keeps its adopted context out of flow state, so it is passed in separately.
         this.#isLeavingPage = false;
+        clearTimeout(this.#redirectUnlockTimeout);
         if (this.#isRedirectAllowed(redirectTo)) {
           clearSsoContextOnAppRedirect(
             redirectTo,
@@ -1321,7 +1327,14 @@ class DescopeWc extends BaseDescopeWc {
         // otherwise a second response with the same url changes nothing and is not handled
         this.flowState.update({ redirectTo: 'no-op' });
         // unlock only if the page stays, e.g. a mobile webview opening the url in a browser tab
-        if (!this.#isLeavingPage) this.#dispatch('popupclosed', {});
+        if (this.#isLeavingPage) {
+          this.#redirectUnlockTimeout = setTimeout(() => {
+            this.#isLeavingPage = false;
+            this.#dispatch('popupclosed', {});
+          }, REDIRECT_UNLOCK_TIMEOUT_MS);
+        } else {
+          this.#dispatch('popupclosed', {});
+        }
       }
       return;
     }
@@ -2427,6 +2440,7 @@ class DescopeWc extends BaseDescopeWc {
       this.flowState.current?.screenState?.clientScripts || [];
 
     // left over when the user came back from a previous redirect
+    clearTimeout(this.#redirectUnlockTimeout);
     this.#isLeavingPage = false;
 
     // Set in the click task - from the nextRequestStatus subscriber below they
@@ -2493,6 +2507,7 @@ class DescopeWc extends BaseDescopeWc {
       this.#prevPageShowListener = (e) => {
         if (e.persisted) {
           window.removeEventListener('pageshow', this.#prevPageShowListener);
+          clearTimeout(this.#redirectUnlockTimeout);
           this.logger.debug(
             'Page was loaded from cache, restoring components state',
           );
