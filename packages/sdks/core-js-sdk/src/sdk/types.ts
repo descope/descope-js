@@ -212,8 +212,8 @@ export type SelectTenantOptions = {
   /**
    * The ID of the application the tenant selection is for. When the project restores
    * the last selected tenant, the selection is remembered for this application and
-   * selected again at the user's next sign-in to it. Defaults to the application the
-   * session signed in to. Apps that share one session should pass it.
+   * selected again at the user's next sign-in to it. Without it, the selection is not
+   * remembered.
    */
   ssoAppId?: string;
 };
