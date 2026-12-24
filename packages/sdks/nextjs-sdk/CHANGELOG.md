@@ -2,6 +2,8 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [1.1.5](https://github.com/descope/descope-js/compare/nextjs-sdk-1.1.4...nextjs-sdk-1.1.5) (2026-12-24)
+
 ## [1.1.4](https://github.com/descope/descope-js/compare/nextjs-sdk-1.1.3...nextjs-sdk-1.1.4) (2026-12-24)
 
 
