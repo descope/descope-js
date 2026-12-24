@@ -2492,6 +2492,7 @@ class DescopeWc extends BaseDescopeWc {
 
       this.#prevPageShowListener = (e) => {
         if (e.persisted) {
+          window.removeEventListener('pageshow', this.#prevPageShowListener);
           this.logger.debug(
             'Page was loaded from cache, restoring components state',
           );
@@ -2499,9 +2500,7 @@ class DescopeWc extends BaseDescopeWc {
         }
       };
       // we want to restore the components state when the page is shown from cache
-      window.addEventListener('pageshow', this.#prevPageShowListener, {
-        once: true,
-      });
+      window.addEventListener('pageshow', this.#prevPageShowListener);
 
       // we want to restore the components state when the screenId is updated
       const unsubscribeScreenIdUpdates = this.stepState?.subscribe(

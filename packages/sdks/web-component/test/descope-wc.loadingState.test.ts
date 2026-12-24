@@ -635,6 +635,15 @@ describe('web-component loading state on a full-page redirect', () => {
     );
   });
 
+  it('should unlock on browser Back when the page finished loading late', async () => {
+    const button = await clickSso();
+
+    fireEvent.pageShow(window, { persisted: false });
+    fireEvent.pageShow(window, { persisted: true });
+
+    await waitFor(() => expect(button).not.toHaveAttribute('loading'));
+  });
+
   it('should not unlock a request in flight after browser Back', async () => {
     jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue('iPhone');
     const button = await clickSso();
