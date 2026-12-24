@@ -4,7 +4,6 @@
 import type * as _1 from '@descope/core-js-sdk';
 import { Injectable } from '@angular/core';
 import type { UserResponse } from '@descope/web-js-sdk';
-import type * as _2 from 'oidc-client-ts'; // eslint-disable-line
 import createSdk from '@descope/web-js-sdk';
 import { BehaviorSubject, finalize, Observable, tap } from 'rxjs';
 import { observabilify, Observablefied } from '../utils/helpers';
