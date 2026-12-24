@@ -2,6 +2,14 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [1.58.5](https://github.com/descope/descope-js/compare/web-js-sdk-1.58.4...web-js-sdk-1.58.5) (2026-12-24)
+
+
+### Bug Fixes
+
+* **web-js-sdk:** keep the latest flow state after a failed next response RELEASE ([#1632](https://github.com/descope/descope-js/issues/1632)) ([5792de8](https://github.com/descope/descope-js/commit/5792de808692769736a49ff7275d35eca2d540c6))
+* **web-js-sdk:** refresh an OIDC session only at the OIDC token endpoint ([#1628](https://github.com/descope/descope-js/issues/1628)) ([794c64d](https://github.com/descope/descope-js/commit/794c64d8e58e80e211a947a9b682d375843256c7))
+
 ## [1.58.4](https://github.com/descope/descope-js/compare/web-js-sdk-1.58.3...web-js-sdk-1.58.4) (2026-12-24)
 
 
