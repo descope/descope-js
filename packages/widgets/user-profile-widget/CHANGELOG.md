@@ -2,6 +2,17 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [0.22.4](https://github.com/descope/descope-js/compare/user-profile-widget-0.22.3...user-profile-widget-0.22.4) (2026-12-24)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.5`
+* `web-component` updated to version `4.14.4`
+
+### Bug Fixes
+
+* **web-js-sdk:** refresh an OIDC session only at the OIDC token endpoint ([#1628](https://github.com/descope/descope-js/issues/1628)) ([794c64d](https://github.com/descope/descope-js/commit/794c64d8e58e80e211a947a9b682d375843256c7))
+
 ## [0.22.3](https://github.com/descope/descope-js/compare/user-profile-widget-0.22.2...user-profile-widget-0.22.3) (2026-12-24)
 
 ### Dependency Updates
