@@ -2,6 +2,13 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [4.14.5](https://github.com/descope/descope-js/compare/web-component-4.14.4...web-component-4.14.5) (2026-12-24)
+
+
+### Bug Fixes
+
+* **web-component:** keep the SSO button locked until the page leaves RELEASE ([#1634](https://github.com/descope/descope-js/issues/1634)) ([96f7783](https://github.com/descope/descope-js/commit/96f778318c7b69229f4a93361c21597be4e7e697))
+
 ## [4.14.4](https://github.com/descope/descope-js/compare/web-component-4.14.3...web-component-4.14.4) (2026-12-24)
 
 ### Dependency Updates
