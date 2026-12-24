@@ -2,6 +2,13 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [3.4.8](https://github.com/descope/descope-js/compare/vue-sdk-3.4.7...vue-sdk-3.4.8) (2026-12-24)
+
+### Dependency Updates
+
+* `user-management-widget` updated to version `0.22.16`
+* `user-profile-widget` updated to version `0.22.5`
+* `web-component` updated to version `4.14.5`
 ## [3.4.7](https://github.com/descope/descope-js/compare/vue-sdk-3.4.6...vue-sdk-3.4.7) (2026-12-24)
 
 ### Dependency Updates
