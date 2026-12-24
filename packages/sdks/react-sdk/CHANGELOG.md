@@ -2,6 +2,25 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [3.7.4](https://github.com/descope/descope-js/compare/react-sdk-3.7.3...react-sdk-3.7.4) (2026-12-24)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.10`
+* `applications-portal-widget` updated to version `0.9.31`
+* `audit-management-widget` updated to version `0.9.31`
+* `outbound-applications-widget` updated to version `0.7.45`
+* `role-management-widget` updated to version `0.10.31`
+* `tenant-profile-widget` updated to version `0.11.39`
+* `user-management-widget` updated to version `0.22.14`
+* `user-profile-widget` updated to version `0.22.3`
+* `web-component` updated to version `4.14.3`
+* `web-js-sdk` updated to version `1.58.4`
+
+### Bug Fixes
+
+* SDK types compile without skipLibCheck or bundler resolution RELEASE ([#1627](https://github.com/descope/descope-js/issues/1627)) ([23b0639](https://github.com/descope/descope-js/commit/23b0639cf4ae7fbd1653568ee7b6fa82fca9b596)), closes [#1625](https://github.com/descope/descope-js/issues/1625) [#1068](https://github.com/descope/descope-js/issues/1068) [#1072](https://github.com/descope/descope-js/issues/1072) [#1077](https://github.com/descope/descope-js/issues/1077)
+
 ## [3.7.3](https://github.com/descope/descope-js/compare/react-sdk-3.7.2...react-sdk-3.7.3) (2026-12-22)
 
 ### Dependency Updates
