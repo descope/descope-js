@@ -2,6 +2,11 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [1.58.6](https://github.com/descope/descope-js/compare/web-js-sdk-1.58.5...web-js-sdk-1.58.6) (2026-12-25)
+
+### Dependency Updates
+
+* `core-js-sdk` updated to version `2.84.0`
 ## [1.58.5](https://github.com/descope/descope-js/compare/web-js-sdk-1.58.4...web-js-sdk-1.58.5) (2026-12-24)
 
 
