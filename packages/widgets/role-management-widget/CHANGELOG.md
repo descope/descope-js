@@ -2,6 +2,11 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [0.10.33](https://github.com/descope/descope-js/compare/role-management-widget-0.10.32...role-management-widget-0.10.33) (2026-12-25)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.6`
 ## [0.10.32](https://github.com/descope/descope-js/compare/role-management-widget-0.10.31...role-management-widget-0.10.32) (2026-12-24)
 
 ### Dependency Updates
