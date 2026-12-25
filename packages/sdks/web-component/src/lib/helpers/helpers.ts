@@ -1206,3 +1206,15 @@ export const openCenteredPopup = (
 
   return popup;
 };
+
+// SHA-256 of the text as lowercase hex, the form the backend writes config.json's
+// customDomainHashes in. Rejects outside a secure context, where crypto.subtle is missing.
+export const sha256Hex = async (text: string) => {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(text),
+  );
+  return Array.from(new Uint8Array(digest), (b) =>
+    b.toString(16).padStart(2, '0'),
+  ).join('');
+};

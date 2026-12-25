@@ -360,6 +360,26 @@ describe('Descope', () => {
     );
   });
 
+  it('should render web-component with hosted-page when hostedPage is set', async () => {
+    renderWithProvider(<Descope flowId="flow-1" hostedPage />);
+    await waitFor(() => {
+      expect(document.querySelector('descope-wc')).toHaveAttribute(
+        'hosted-page',
+        'true',
+      );
+    });
+  });
+
+  it('should render web-component without hosted-page by default', async () => {
+    renderWithProvider(<Descope flowId="flow-1" />);
+    await waitFor(() => {
+      expect(document.querySelector('descope-wc')).toBeInTheDocument();
+    });
+    expect(document.querySelector('descope-wc')).not.toHaveAttribute(
+      'hosted-page',
+    );
+  });
+
   it('should render web-component with store-last-authenticated-user', async () => {
     render(
       <AuthProvider projectId="project-1" storeLastAuthenticatedUser>

@@ -20,6 +20,7 @@ import { screen } from 'shadow-dom-testing-library';
 import '../src/lib/descope-wc';
 
 import { ASSETS_FOLDER } from '../src/lib/constants';
+import { sha256Hex } from '../src/lib/helpers';
 
 describe('web-component config', () => {
   beforeEach(() => {
@@ -254,6 +255,246 @@ describe('web-component config', () => {
       const event = lastEvent();
       expect(event.screenId).toBe('screen-9');
       expect(event.screenName).toBe('Step Nine');
+    });
+  });
+
+  describe('hosted page host check', () => {
+    const originalHostname = window.location.hostname;
+    const BLOCKED_CODE = 'J151002';
+
+    const mount = (attrs: string, hostname: string, config: object) => {
+      startMock.mockReturnValue(generateSdkResponse());
+      fixtures.configContent = { ...fixtures.configContent, ...config };
+      fixtures.pageContent = '<span>It works!</span>';
+      window.location.hostname = hostname;
+      document.body.innerHTML = `<descope-wc flow-id="sign-in" project-id="1" ${attrs}></descope-wc>`;
+      return document.querySelector('descope-wc');
+    };
+
+    // SHA-256 of auth.acme.com, as the backend writes it
+    const acmeHash =
+      'd87161d2da236a3fb9493db60c6ebcde585088843e45f3bbf32cbf83f74921d4';
+    const domains = {
+      customDomainHashes: [acmeHash],
+      descopeDomains: ['descope.com', 'api.use1.descope.com'],
+    };
+
+    afterEach(() => {
+      window.location.hostname = originalHostname;
+    });
+
+    // jsdom has no crypto.subtle or TextEncoder. Node's webcrypto settles on the
+    // thread pool, which the harness's fake timers never wait for, so digest is
+    // backed by createHash, which settles at once
+    beforeAll(() => {
+      // eslint-disable-next-line @typescript-eslint/no-var-requires, global-require
+      const { createHash } = require('crypto');
+      // eslint-disable-next-line @typescript-eslint/no-var-requires, global-require
+      const { TextEncoder } = require('util');
+      Object.defineProperty(globalThis, 'TextEncoder', {
+        value: TextEncoder,
+        configurable: true,
+      });
+      Object.defineProperty(globalThis.crypto, 'subtle', {
+        value: {
+          digest: async (_alg: string, data: Uint8Array) =>
+            Uint8Array.from(createHash('sha256').update(data).digest()).buffer,
+        },
+        configurable: true,
+      });
+    });
+
+    // the backend's TestHashHostnames checks the same vector
+    it('hashes a hostname the way the backend does', async () => {
+      await expect(sha256Hex('auth.owner.example.com')).resolves.toBe(
+        'bf75219282db5f402ef6a699b62c670d3ddc1ad9822fd57abdbb921126c0994f',
+      );
+    });
+
+    it.each([
+      ['no attribute', '', 'evil.example'],
+      ['hosted-page="false"', 'hosted-page="false"', 'evil.example'],
+      ['listed custom domain', 'hosted-page="true"', 'auth.acme.com'],
+      [
+        'custom domain with trailing dot and caps',
+        'hosted-page="true"',
+        'Auth.Acme.com.',
+      ],
+      ['a Descope domain', 'hosted-page="true"', 'descope.com'],
+      ['under a Descope domain', 'hosted-page="true"', 'auth.use1.descope.com'],
+      ['the API host', 'hosted-page="true"', 'api.use1.descope.com'],
+      ['localhost', 'hosted-page="true"', 'localhost'],
+      ['a localhost subdomain', 'hosted-page="true"', 'app.localhost'],
+      ['an IPv4 loopback', 'hosted-page="true"', '127.0.0.5'],
+    ])('starts the flow: %s', async (_name, attrs, host) => {
+      mount(attrs, host, domains);
+      await waitFor(() => screen.getByShadowText('It works!'), {
+        timeout: WAIT_TIMEOUT,
+      });
+      expect(startMock).toHaveBeenCalled();
+    });
+
+    it('starts the flow when descopeDomains is absent', async () => {
+      mount('hosted-page="true"', 'evil.example', {
+        customDomainHashes: [acmeHash],
+        descopeDomains: undefined,
+      });
+      await waitFor(() => screen.getByShadowText('It works!'), {
+        timeout: WAIT_TIMEOUT,
+      });
+      expect(startMock).toHaveBeenCalled();
+    });
+
+    it.each([null, undefined, acmeHash])(
+      'does not throw when customDomainHashes is %p',
+      async (customDomainHashes) => {
+        mount('hosted-page="true"', 'auth.use1.descope.com', {
+          ...domains,
+          customDomainHashes,
+        });
+        await waitFor(() => screen.getByShadowText('It works!'), {
+          timeout: WAIT_TIMEOUT,
+        });
+        expect(startMock).toHaveBeenCalled();
+      },
+    );
+
+    it.each([null, undefined])(
+      'blocks a foreign host when customDomainHashes is %p',
+      async (customDomainHashes) => {
+        const el = mount('hosted-page="true"', 'evil.example', {
+          ...domains,
+          customDomainHashes,
+        });
+        const onError = jest.fn();
+        el.addEventListener('error', onError);
+        await waitFor(() => expect(onError).toHaveBeenCalled(), {
+          timeout: WAIT_TIMEOUT,
+        });
+        expect(startMock).not.toHaveBeenCalled();
+      },
+    );
+
+    // config.json names no hostname, so a plain hostname in the list matches nothing
+    it('blocks a custom domain listed by name instead of hash', async () => {
+      const el = mount('hosted-page="true"', 'auth.acme.com', {
+        ...domains,
+        customDomainHashes: ['auth.acme.com'],
+      });
+      const onError = jest.fn();
+      el.addEventListener('error', onError);
+      await waitFor(() => expect(onError).toHaveBeenCalled(), {
+        timeout: WAIT_TIMEOUT,
+      });
+      expect(startMock).not.toHaveBeenCalled();
+    });
+
+    it('checks the host again when project-id changes after init', async () => {
+      const el = mount('hosted-page="true"', 'auth.acme.com', domains);
+      await waitFor(() => screen.getByShadowText('It works!'), {
+        timeout: WAIT_TIMEOUT,
+      });
+      const onError = jest.fn();
+      el.addEventListener('error', onError);
+      startMock.mockClear();
+
+      // the other project does not list this host
+      fixtures.configContent = {
+        ...fixtures.configContent,
+        customDomainHashes: [],
+      };
+      el.setAttribute('project-id', '2');
+
+      await waitFor(() => expect(onError).toHaveBeenCalled(), {
+        timeout: WAIT_TIMEOUT,
+      });
+      expect(onError.mock.calls[0][0].detail.errorCode).toBe(BLOCKED_CODE);
+      expect(startMock).not.toHaveBeenCalled();
+    });
+
+    it('fetches config.json once on a normal load', async () => {
+      fetchMock.mockClear();
+      mount('hosted-page="true"', 'auth.acme.com', domains);
+      await waitFor(() => screen.getByShadowText('It works!'), {
+        timeout: WAIT_TIMEOUT,
+      });
+      expect(
+        fetchMock.mock.calls.filter((call) => call[0].endsWith('config.json')),
+      ).toHaveLength(1);
+    });
+
+    it('starts the flow when the project goes A, B, A before the check of B ends', async () => {
+      const el = mount('hosted-page="true"', 'auth.acme.com', domains);
+      await waitFor(() => screen.getByShadowText('It works!'), {
+        timeout: WAIT_TIMEOUT,
+      });
+      startMock.mockClear();
+      startMock.mockReturnValue(generateSdkResponse());
+
+      el.setAttribute('project-id', '2');
+      el.setAttribute('project-id', '1');
+
+      await waitFor(() => expect(startMock).toHaveBeenCalled(), {
+        timeout: WAIT_TIMEOUT,
+      });
+    });
+
+    it('keeps a blocked project blocked when another attribute changes', async () => {
+      const el = mount('hosted-page="true"', 'auth.acme.com', domains);
+      await waitFor(() => screen.getByShadowText('It works!'), {
+        timeout: WAIT_TIMEOUT,
+      });
+      const onError = jest.fn();
+      el.addEventListener('error', onError);
+      startMock.mockClear();
+
+      fixtures.configContent = {
+        ...fixtures.configContent,
+        customDomainHashes: [],
+      };
+      el.setAttribute('project-id', '2');
+      // changed in the same tick, while the host check is pending
+      el.setAttribute('flow-id', 'sign-up');
+      await waitFor(() => expect(onError).toHaveBeenCalled(), {
+        timeout: WAIT_TIMEOUT,
+      });
+      // a later change must not start the flow either
+      el.setAttribute('flow-id', 'sign-in');
+      // let the state callbacks and the pending checks run
+      for (let i = 0; i < 10; i += 1) {
+        jest.advanceTimersByTime(10);
+        // eslint-disable-next-line no-await-in-loop
+        await Promise.resolve();
+      }
+      expect(startMock).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      'evil.example',
+      'notdescope.com',
+      'descope.com.evil.example',
+      'auth.acme.com.evil.example',
+    ])('blocks an unlisted host (%s)', async (host) => {
+      const el = document.createElement('descope-wc');
+      const onError = jest.fn();
+      el.addEventListener('error', onError);
+      startMock.mockReturnValue(generateSdkResponse());
+      fixtures.configContent = { ...fixtures.configContent, ...domains };
+      fixtures.pageContent = '<span>It works!</span>';
+      window.location.hostname = host;
+      el.setAttribute('flow-id', 'sign-in');
+      el.setAttribute('project-id', '1');
+      el.setAttribute('hosted-page', 'true');
+      document.body.appendChild(el);
+
+      await waitFor(() => expect(onError).toHaveBeenCalledTimes(1), {
+        timeout: WAIT_TIMEOUT,
+      });
+      expect(onError.mock.calls[0][0].detail).toEqual(
+        expect.objectContaining({ errorCode: BLOCKED_CODE }),
+      );
+      expect(startMock).not.toHaveBeenCalled();
+      expect(screen.queryByShadowText('It works!')).not.toBeInTheDocument();
     });
   });
 });

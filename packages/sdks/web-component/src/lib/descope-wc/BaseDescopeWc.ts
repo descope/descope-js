@@ -13,6 +13,7 @@ import {
   CONFIG_FILENAME,
   ELEMENTS_TO_IGNORE_ENTER_KEY_ON,
   FETCH_EXCEPTION_ERROR_CODE,
+  HOSTED_PAGE_HOST_NOT_ALLOWED_ERROR_CODE,
   PREV_VER_ASSETS_FOLDER,
 } from '../constants';
 import {
@@ -22,6 +23,7 @@ import {
   getContentUrl,
   getRunIdsFromUrl,
   handleUrlParams,
+  sha256Hex,
   State,
   withRetry,
 } from '../helpers';
@@ -472,6 +474,42 @@ class BaseDescopeWc extends BaseClass {
     return { ...(options ?? {}), sessionJwt: sessionToken } as T;
   }
 
+  #hostCheck: Promise<void> | null = null;
+
+  #hostBlocked = false;
+
+  #hostCheckSeq = 0;
+
+  // the project and base url whose host was last checked, init() sets the first
+  #hostChecked: { projectId?: string; baseUrl?: string } = {};
+
+  // the project and base url of the newest check that started, so a quick
+  // A -> B -> A change rechecks A instead of waiting on B's result
+  #hostCheckTarget: { projectId?: string; baseUrl?: string } = {};
+
+  async #recheckHostedPageHost(projectId: string, baseUrl: string) {
+    this.#hostCheckSeq += 1;
+    const seq = this.#hostCheckSeq;
+    await this.reset('config');
+    const config = await this.getConfig();
+    const isMissingConfig =
+      'isMissingConfig' in config && config.isMissingConfig;
+    const blocked =
+      isMissingConfig || (await this.#isHostedPageHostBlocked(config));
+    // only the newest check decides and reports
+    if (seq !== this.#hostCheckSeq) return;
+    this.#hostBlocked = blocked;
+    this.#hostChecked = { projectId, baseUrl };
+    if (isMissingConfig) {
+      this.loggerWrapper.error(
+        'Cannot get config file',
+        'Make sure that your projectId & flowId are correct',
+      );
+    } else if (blocked) {
+      this.#reportBlockedHost();
+    }
+  }
+
   async #onFlowChange(
     currentState: FlowState,
     _prevState: FlowState,
@@ -486,6 +524,42 @@ class BaseDescopeWc extends BaseClass {
       if (!projectId) return;
       // Initialize the sdk when got a new project id
       this.#createSdk(projectId, baseUrl);
+
+      // init() checks the first project. A later project-id or base-url change
+      // (e.g. a React prop) needs the new project's config, so the host is
+      // checked again, on a config that is fetched fresh.
+      if (
+        this.#init &&
+        this.getAttribute('hosted-page') === 'true' &&
+        (projectId !== this.#hostCheckTarget.projectId ||
+          baseUrl !== this.#hostCheckTarget.baseUrl)
+      ) {
+        this.#hostCheckTarget = { projectId, baseUrl };
+        this.#hostCheck = this.#recheckHostedPageHost(projectId, baseUrl);
+      }
+    }
+
+    // Every update waits for a pending check, so the flow never runs on a
+    // project that was not checked, and a blocked page stays blocked.
+    if (this.#hostCheck) {
+      let check: Promise<void>;
+      do {
+        check = this.#hostCheck;
+        // eslint-disable-next-line no-await-in-loop
+        await check;
+      } while (check !== this.#hostCheck);
+      if (this.#hostBlocked) return;
+      // the state may have moved on while waiting, so apply the latest one,
+      // but only for the project that was checked. A newer project-id has its
+      // own check, which forwards the state when it passes
+      const latest = this.#flowState.current;
+      if (
+        latest.projectId !== this.#hostChecked.projectId ||
+        latest.baseUrl !== this.#hostChecked.baseUrl
+      )
+        return;
+      this.#updateExecState(latest);
+      return;
     }
 
     // update runtime state
@@ -599,6 +673,62 @@ class BaseDescopeWc extends BaseClass {
     } else {
       this.#disableDebugger();
     }
+  }
+
+  // The hosted page sets the `hosted-page` attribute to tell the component it
+  // is the hosted page, so the component runs only on the project's own hosts.
+  // Without the attribute, or without `descopeDomains` in the config, no check.
+  async #isHostedPageHostBlocked(config: unknown) {
+    if (this.getAttribute('hosted-page') !== 'true') return false;
+    const { customDomainHashes, descopeDomains } =
+      (config as { projectConfig?: ProjectConfiguration })?.projectConfig || {};
+    if (!Array.isArray(descopeDomains)) return false;
+
+    const host = window.location.hostname.toLowerCase().replace(/\.$/, '');
+    const isLoopback =
+      host === 'localhost' ||
+      host.endsWith('.localhost') ||
+      /^127(\.\d{1,3}){3}$/.test(host) ||
+      ['0.0.0.0', '[::1]', '::1', '[::]', '::'].includes(host);
+    if (isLoopback) return false;
+
+    if (descopeDomains.some((d) => host === d || host.endsWith(`.${d}`))) {
+      return false;
+    }
+    if (!Array.isArray(customDomainHashes)) return true;
+    try {
+      return !customDomainHashes.includes(await sha256Hex(host));
+    } catch {
+      // no crypto.subtle (not a secure context): the host cannot be matched
+      return true;
+    }
+  }
+
+  // Logs and dispatches the error when the hosted page runs on a host the
+  // project does not list. The attribute is read first, so a page without it
+  // does not wait on the check.
+  async #blockHostedPageHost(config: unknown) {
+    if (this.getAttribute('hosted-page') !== 'true') return false;
+    if (!(await this.#isHostedPageHostBlocked(config))) return false;
+    this.#reportBlockedHost();
+
+    return true;
+  }
+
+  #reportBlockedHost() {
+    const errorMessage = 'This host is not allowed to run this flow';
+    const errorDescription =
+      'The hosted page can run only on the project hosts';
+    this.loggerWrapper.error(errorMessage, errorDescription);
+    this.dispatchEvent(
+      new CustomEvent('error', {
+        detail: {
+          errorCode: HOSTED_PAGE_HOST_NOT_ALLOWED_ERROR_CODE,
+          errorDescription,
+          errorMessage,
+        },
+      }),
+    );
   }
 
   #updateDebuggerMessages(title: string, description: string) {
@@ -743,6 +873,10 @@ class BaseDescopeWc extends BaseClass {
 
       return;
     }
+
+    if (await this.#blockHostedPageHost(config)) return;
+    this.#hostChecked = { projectId: this.projectId, baseUrl: this.baseUrl };
+    this.#hostCheckTarget = this.#hostChecked;
 
     const {
       executionId,

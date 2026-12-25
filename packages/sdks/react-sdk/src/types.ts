@@ -158,6 +158,8 @@ export type DescopeProps = {
   // when true, flow start/next requests include the current session JWT, exposing its validated claims to the flow via the sessionJwtClaims context key
   sendSessionToken?: boolean;
   debug?: boolean;
+  // Set by the hosted page: the component runs only on the project's own hosts
+  hostedPage?: boolean;
   telemetryKey?: string;
   redirectUrl?: string;
   allowedRedirectOrigins?: string[];
