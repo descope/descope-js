@@ -2,6 +2,11 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [4.14.6](https://github.com/descope/descope-js/compare/web-component-4.14.5...web-component-4.14.6) (2026-12-25)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.6`
 ## [4.14.5](https://github.com/descope/descope-js/compare/web-component-4.14.4...web-component-4.14.5) (2026-12-24)
 
 
