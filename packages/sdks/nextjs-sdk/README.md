@@ -10,7 +10,7 @@ Refer to the [Descope React SDK](https://github.com/descope/descope-js/tree/main
 - The SDK supports Next.js version 13 and above.
 - Node.js `^20.19.0` or `>=22.12.0` (required by the [Descope Node SDK](https://github.com/descope/node-sdk) v3, which loads the ESM-only `jose` v6).
 - Verifying session tokens signed with ML-DSA-44 (post-quantum signing keys) requires Node.js 24.7 or later. If your project uses ML-DSA-44 signing keys, run the [Middleware](<#Require-authentication-for-application-(Middleware)>) on the Node.js runtime (`export const config = { runtime: 'nodejs' }`, Next.js 15.5 and above); edge runtimes may not support ML-DSA-44 in Web Crypto.
-- A Descope `Project ID` is required for using the SDK. Find it on the [project page in the Descope Console](https://app.descope.com/settings/project).
+- A Descope `Project ID` is required for using the SDK. Use the one your app already has, or, if you have a Descope account, copy it from the [project page in the Descope Console](https://app.descope.com/settings/project). If you don't have an account, tell your coding agent: it can then set up a temporary [anonymous project](https://docs.descope.com/anonymous-projects) with no sign-up, which you can claim later to keep.
 
 ## Installing the SDK
 
@@ -39,6 +39,9 @@ export default function RootLayout({
 }: {
 	children: React.ReactNode
 }) {
+	// AuthProvider needs your Project ID: the one your app already has, or one from the Descope Console.
+	// No Descope account? Tell your coding agent, and it can set up a temporary anonymous project with
+	// no sign-up: https://docs.descope.com/anonymous-projects
 	return (
 		<AuthProvider projectId="your-descope-project-id">
 			<html lang="en">
