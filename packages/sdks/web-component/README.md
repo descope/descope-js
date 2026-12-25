@@ -16,7 +16,7 @@ npm install @descope/web-component
 
 ```js
 import '@descope/web-component' // This import will define `descope-wc` custom element
-import { DescopeWc } // In case you need types definition or you want to use the class directly
+import DescopeWc from '@descope/web-component' // In case you need types definition or you want to use the class directly
 
 // Render Descope Web Component, for example:
 render(){
