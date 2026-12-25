@@ -137,6 +137,29 @@ describe('flowNonce', () => {
       expect(url).toContain('flow/start');
       expect(hasHeader(options, FLOW_NONCE_HEADER)).toBe(false);
     });
+
+    it('adds nonces to live conditions requests and never stores one from their response', async () => {
+      const executionId = 'test-execution-id';
+      const nonce = 'test-nonce-value';
+
+      const key = setupNonce(executionId, nonce, 3600 * 1000);
+      const mockFetch = jest
+        .fn()
+        .mockResolvedValue(
+          createResponse(`flow|#|${executionId}`, 'other-nonce'),
+        );
+      global.fetch = mockFetch;
+
+      const sdk = createSdk({ projectId: 'pid' });
+      await sdk.flow.evaluateLiveConditions(`flow|#|${executionId}`, 'stepId', {
+        email: 'a@b.com',
+      });
+
+      const [url, options] = mockFetch.mock.calls[0];
+      expect(url).toContain('flow/component/conditions/live');
+      expect(hasHeader(options, FLOW_NONCE_HEADER, nonce)).toBe(true);
+      expect(JSON.parse(localStorage.getItem(key)).value).toBe(nonce);
+    });
   });
 
   describe('Data Sources', () => {

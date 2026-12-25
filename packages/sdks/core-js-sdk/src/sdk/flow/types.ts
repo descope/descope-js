@@ -18,6 +18,11 @@ export type FlowValidationEvent = {
   ts: number;
 };
 
+/** Answer of a live conditions call: `liveConditions.<n>` -> fires or not */
+export type LiveConditionsResponse = {
+  values: Record<string, boolean>;
+};
+
 /** Options for a flow next call */
 export type NextOptions = {
   // current session JWT, exposing its validated claims to the flow via the sessionJwtClaims context key
