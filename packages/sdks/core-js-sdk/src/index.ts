@@ -46,6 +46,7 @@ export type {
   PhoneEnchantedLinkResponse,
   ResponseData,
   SdkResponse,
+  SelectTenantOptions,
   TOTPResponse,
   URLResponse,
   UserFamily,
