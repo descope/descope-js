@@ -1,10 +1,9 @@
 /** @jest-environment node */
 import { NextRequest } from 'next/server';
 import authMiddleware from '../../src/server/authMiddleware';
-import {
-	MAX_REDIRECTED_FROM_LENGTH,
-	REDIRECTED_FROM_COOKIE
-} from '../../src/shared/constants';
+import { MAX_REDIRECTED_FROM_LENGTH } from '../../src/server/constants';
+// from shared on purpose: fails if the client and server cookie names drift apart
+import { REDIRECTED_FROM_COOKIE } from '../../src/shared/constants';
 
 const mockValidateJwt = jest.fn();
 jest.mock('@descope/node-sdk', () => {

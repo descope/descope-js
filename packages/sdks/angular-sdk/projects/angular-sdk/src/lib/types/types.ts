@@ -1,5 +1,36 @@
-import { CookieConfig, OidcConfig } from '@descope/web-js-sdk';
-import type { CustomStorage, ILogger } from '@descope/web-component';
+import { CookieConfig, CustomStorage, OidcConfig } from '@descope/web-js-sdk';
+
+// these types mirror @descope/web-component on purpose: importing them from there
+// makes this package's types load web-component's, which don't resolve under
+// moduleResolution "node"
+export type ILogger = Partial<{
+  error(...data: any[]): void;
+  warn(...data: any[]): void;
+  info(...data: any[]): void;
+  debug(...data: any[]): void;
+}>;
+
+type ThemeColor = {
+  main: string;
+  dark: string;
+  light: string;
+  highlight: string;
+  contrast: string;
+};
+
+type OverrideTheme = {
+  globals?: {
+    colors?: {
+      primary?: ThemeColor;
+      secondary?: ThemeColor;
+    };
+  };
+};
+
+export type OverrideThemes = {
+  dark?: OverrideTheme;
+  light?: OverrideTheme;
+};
 export class DescopeAuthConfig {
   projectId = '';
   baseUrl?: string;
@@ -19,5 +50,3 @@ export class DescopeAuthConfig {
   // Custom storage configuration for tokens and user data
   customStorage?: CustomStorage;
 }
-
-export type { ILogger };
