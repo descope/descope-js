@@ -97,9 +97,11 @@ export default [
     input: './dist/dts/descope-wc/index.d.ts',
     output: [{ file: 'dist/index.d.ts', format: 'esm' }],
     plugins: [
-      dts(),
+      // bundle the sdk-mixins types in: they are imported from exports-only
+      // subpaths, which moduleResolution "node" cannot resolve
+      dts({ respectExternal: true, tsconfig: './tsconfig.json' }),
       del({ hook: 'buildEnd', targets: ['./dist/dts', './dist/esm/dts'] }),
     ],
-    external,
+    external: (id) => external(id) && !id.startsWith('@descope/sdk-mixins'),
   },
 ];
