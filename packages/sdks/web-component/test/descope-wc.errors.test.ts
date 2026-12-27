@@ -28,7 +28,10 @@ describe('web-component errors', () => {
     teardownWebComponentTestEnv();
   });
 
-  it('keeps typed values the server does not echo when an error returns the same screen with a changed form', async () => {
+  // types an email and a password, submits, and returns the same screen with the
+  // given state, whose echoed email differs from the previous response's, so the
+  // screen renders again
+  const submitAndReturnSameScreen = async (screenState: object) => {
     fixtures.pageContent = `
       <input id="email" name="email" />
       <input id="password" name="password" />
@@ -52,15 +55,10 @@ describe('web-component errors', () => {
     email.value = 'a@example.com';
     password.value = 'wrong';
 
-    // the server never echoes the password, and the email it echoes differs
-    // from what the previous response had, so the screen renders again
     nextMock.mockReturnValueOnce(
       generateSdkResponse({
         screenId: '0',
-        screenState: {
-          errorText: 'Wrong password',
-          form: { email: 'a@example.com' },
-        },
+        screenState: { form: { email: 'a@example.com' }, ...screenState },
       }),
     );
 
@@ -76,12 +74,41 @@ describe('web-component errors', () => {
       { timeout: WAIT_TIMEOUT },
     );
 
-    const passwordAfter = wc.shadowRoot.querySelector('[name="password"]');
+    return {
+      password,
+      passwordAfter: wc.shadowRoot.querySelector('[name="password"]'),
+      emailAfter: wc.shadowRoot.querySelector('[name="email"]'),
+    };
+  };
+
+  it('keeps typed values the server does not echo when an error returns the same screen with a changed form', async () => {
+    // the server never echoes the password
+    const { password, passwordAfter, emailAfter } =
+      await submitAndReturnSameScreen({ errorText: 'Wrong password' });
+
     expect(passwordAfter.value).toBe('wrong');
     expect(passwordAfter).toBe(password);
-    expect(wc.shadowRoot.querySelector('[name="email"]').value).toBe(
-      'a@example.com',
-    );
+    expect(emailAfter.value).toBe('a@example.com');
+  });
+
+  it('replaces the screen when the same screen returns without an error', async () => {
+    const { password, passwordAfter, emailAfter } =
+      await submitAndReturnSameScreen({});
+
+    expect(passwordAfter).not.toBe(password);
+    expect(passwordAfter.value).toBe('');
+    expect(emailAfter.value).toBe('a@example.com');
+  });
+
+  it('replaces the screen on an error when the flow config turns the same-screen update off', async () => {
+    fixtures.configContent.flows.otpSignInEmail.sameScreenUpdateDisabled = true;
+
+    const { password, passwordAfter } = await submitAndReturnSameScreen({
+      errorText: 'Wrong password',
+    });
+
+    expect(passwordAfter).not.toBe(password);
+    expect(passwordAfter.value).toBe('');
   });
 
   it('should call the error cb when API call returns error', async () => {

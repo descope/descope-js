@@ -87,6 +87,7 @@ import {
   FlowState,
   NextFn,
   NextFnReturnPromiseValue,
+  ScreenState,
   ScriptElement,
   ScriptModule,
   SdkConfig,
@@ -937,6 +938,7 @@ class DescopeWc extends BaseDescopeWc {
     }
     const flowConfig = await this.getFlowConfig();
     this.#syncValidationTracking(flowConfig, executionId, isChanged);
+    this.#isSameScreenUpdateDisabled = !!flowConfig.sameScreenUpdateDisabled;
     const projectConfig = await this.getProjectConfig();
     // resolve the locales preference list, otherwise the provided locale or the browser locale, against the flow target locales
     const resolvedLocale = resolveUserLocale(
@@ -2140,8 +2142,12 @@ class DescopeWc extends BaseDescopeWc {
   async onStepChange(currentState: StepState, prevState: StepState) {
     const { htmlFilename, htmlLocaleFilename, next, screenState, screenId } =
       currentState;
-    // left out of the subscription selector, so read it from the full state
-    const { direction } = this.stepState.current;
+    // left out of the subscription selector, so read them from the full state.
+    // Read the error now: the user can dismiss it while the page loads below
+    const {
+      direction,
+      screenState: { errorText, errorType } = {} as ScreenState,
+    } = this.stepState.current;
 
     this.loggerWrapper.debug('Rendering a flow screen');
 
@@ -2216,13 +2222,16 @@ class DescopeWc extends BaseDescopeWc {
       // read now: the timeout below can run after the next render has started
       const { signal } = this.#renderAbortController;
 
-      // the same screen again (e.g. a failed attempt) updates the mounted screen in
-      // place, so components keep what the user typed
-      const isSameScreen =
+      // a failed attempt that returns the same screen updates the mounted screen in
+      // place, so components keep what the user typed. Any other render, and a flow
+      // whose config turns this off, replaces the screen
+      const isSameScreenUpdate =
         prevState.htmlFilename === htmlFilename &&
-        prevState.htmlLocaleFilename === htmlLocaleFilename;
+        prevState.htmlLocaleFilename === htmlLocaleFilename &&
+        !!(errorText || errorType) &&
+        !this.#isSameScreenUpdateDisabled;
       trackRenderedNodes(clone);
-      if (isSameScreen) {
+      if (isSameScreenUpdate) {
         this.clearRealtimeActions();
         reconcileScreen(rootElement, clone);
         // clearRealtimeActions may have undone what the server's state also asks
@@ -2236,7 +2245,7 @@ class DescopeWc extends BaseDescopeWc {
 
       // we need to wait for all components to render before we can set its value
       setTimeout(() => {
-        this.#updateExternalInputs(isSameScreen);
+        this.#updateExternalInputs(isSameScreenUpdate);
         this.updateUsernameAnchor();
 
         if (this.validateOnBlur) {
@@ -2295,6 +2304,9 @@ class DescopeWc extends BaseDescopeWc {
   #startScreenId?: string;
 
   #renderAbortController?: AbortController;
+
+  // from the flow config (sameScreenUpdateDisabled)
+  #isSameScreenUpdateDisabled = false;
 
   // listen until the next render: a reconciled screen keeps its elements, so a
   // listener of an earlier render would run again, with that render's next
@@ -2589,12 +2601,12 @@ class DescopeWc extends BaseDescopeWc {
     return resetComponentsState;
   }
 
-  #updateExternalInputs(isSameScreen: boolean) {
+  #updateExternalInputs(isSameScreenUpdate: boolean) {
     // we need to clear external inputs that were created previously, so each screen has only
     // the slotted inputs it needs. A reconciled screen keeps the inputs of the components it
     // kept (they have no inputs left to move), and drops those of the components it removed
     // or replaced, whose slots went with them
-    if (isSameScreen) {
+    if (isSameScreenUpdate) {
       const slots = new Set(
         Array.from(this.contentRootElement.querySelectorAll('slot'), (slot) =>
           slot.getAttribute('name'),

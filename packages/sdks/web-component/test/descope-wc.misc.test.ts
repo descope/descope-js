@@ -129,6 +129,7 @@ describe('web-component', () => {
         ...state,
         screenState: {
           ...state.screenState,
+          errorText: 'Wrong',
           form: { ...state.screenState?.form, other: value },
         },
       }));
