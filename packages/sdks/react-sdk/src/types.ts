@@ -12,8 +12,8 @@ import type {
   FlowJWTResponse,
   ILogger,
   ThemeOptions,
+  OverrideThemes,
 } from '@descope/web-component';
-import type OverrideThemes from '@descope/web-component';
 import DescopeWc from '@descope/web-component';
 import type { CookieConfig, UserResponse } from '@descope/web-js-sdk';
 import React, { DOMAttributes } from 'react';

@@ -2,6 +2,30 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [0.11.42](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.41...tenant-profile-widget-0.11.42) (2026-12-25)
+
+### Dependency Updates
+
+* `core-js-sdk` updated to version `2.84.0`
+* `web-js-sdk` updated to version `1.58.6`
+* `web-component` updated to version `4.14.6`
+## [0.11.41](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.40...tenant-profile-widget-0.11.41) (2026-12-24)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.14.5`
+## [0.11.40](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.39...tenant-profile-widget-0.11.40) (2026-12-24)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.5`
+* `web-component` updated to version `4.14.4`
+## [0.11.39](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.38...tenant-profile-widget-0.11.39) (2026-12-24)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.4`
+* `web-component` updated to version `4.14.3`
 ## [0.11.38](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.37...tenant-profile-widget-0.11.38) (2026-12-22)
 
 ### Dependency Updates

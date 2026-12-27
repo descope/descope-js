@@ -6,7 +6,10 @@ export const withErrorHandler = async (res: Response) => {
     const descopeErrorMsg = `${json.errorDescription}${
       json.errorMessage ? `: ${json.errorMessage}` : ''
     }`;
-    throw Error(descopeErrorMsg || `${res.status} ${res.statusText}`);
+    throw Object.assign(
+      Error(descopeErrorMsg || `${res.status} ${res.statusText}`),
+      { code: String(res.status) },
+    );
   }
 
   res.json = () => Promise.resolve(json);

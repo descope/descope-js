@@ -2,6 +2,40 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [1.1.8](https://github.com/descope/descope-js/compare/nextjs-sdk-1.1.7...nextjs-sdk-1.1.8) (2026-12-25)
+
+### Dependency Updates
+
+* `react-sdk` updated to version `3.7.7`
+* `core-js-sdk` updated to version `2.84.0`
+* `web-component` updated to version `4.14.6`
+## [1.1.7](https://github.com/descope/descope-js/compare/nextjs-sdk-1.1.6...nextjs-sdk-1.1.7) (2026-12-24)
+
+### Dependency Updates
+
+* `react-sdk` updated to version `3.7.6`
+* `web-component` updated to version `4.14.5`
+## [1.1.6](https://github.com/descope/descope-js/compare/nextjs-sdk-1.1.5...nextjs-sdk-1.1.6) (2026-12-24)
+
+### Dependency Updates
+
+* `react-sdk` updated to version `3.7.5`
+* `web-component` updated to version `4.14.4`
+## [1.1.5](https://github.com/descope/descope-js/compare/nextjs-sdk-1.1.4...nextjs-sdk-1.1.5) (2026-12-24)
+
+## [1.1.4](https://github.com/descope/descope-js/compare/nextjs-sdk-1.1.3...nextjs-sdk-1.1.4) (2026-12-24)
+
+
+### Bug Fixes
+
+* **nextjs-sdk:** restore the server entry and verify exports on build RELEASE ([#1633](https://github.com/descope/descope-js/issues/1633)) ([26df9ce](https://github.com/descope/descope-js/commit/26df9ce8174cb01ecb58b74658679e5c04c304c1))
+
+## [1.1.3](https://github.com/descope/descope-js/compare/nextjs-sdk-1.1.2...nextjs-sdk-1.1.3) (2026-12-24)
+
+### Dependency Updates
+
+* `react-sdk` updated to version `3.7.4`
+* `web-component` updated to version `4.14.3`
 ## [1.1.2](https://github.com/descope/descope-js/compare/nextjs-sdk-1.1.1...nextjs-sdk-1.1.2) (2026-12-22)
 
 ### Dependency Updates
