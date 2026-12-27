@@ -595,6 +595,82 @@ describe('web-component real-time conditions integration', () => {
     expect(zip).not.toHaveClass('hidden');
   });
 
+  it('applies the server state again when typing undid it and the same screen returns with it', async () => {
+    const conditions = [
+      {
+        id: 'cc-zip',
+        componentIds: ['_zip'],
+        action: 'disable',
+        rules: [
+          {
+            atomicConditions: [
+              {
+                operator: 'equal',
+                target: { kind: 'form', form: 'form.customerClass' },
+                predicate: { kind: 'value', value: 'Residential' },
+              },
+            ],
+          },
+        ],
+      },
+    ];
+    fixtures.pageContent = `
+      <input name="customerClass" />
+      <span id="_zip">ZIP</span>
+      <descope-button id="next-btn">go</descope-button>
+    `;
+    const response = (form: Record<string, string>, errorText?: string) =>
+      generateSdkResponse({
+        screenId: '0',
+        screenState: {
+          errorText,
+          form,
+          componentsState: { _zip: 'disable' },
+          realtimeComponentsConditions: conditions,
+        },
+      });
+    startMock.mockReturnValue(response({ customerClass: 'Residential' }));
+
+    document.body.innerHTML = `<descope-wc project-id="1" flow-id="otpSignInEmail"></descope-wc>`;
+
+    const zip = await waitFor(() => screen.getByShadowText('ZIP'), {
+      timeout: WAIT_TIMEOUT,
+    });
+    jest.advanceTimersByTime(0);
+    const wc = document.querySelector('descope-wc') as any;
+    const input = wc.shadowRoot.querySelector('[name="customerClass"]');
+    expect(zip).toHaveAttribute('disabled', 'true');
+
+    // the user's value no longer matches, so typing enables _zip
+    input.value = 'Business';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    jest.advanceTimersByTime(REALTIME_CONDITION_DEBOUNCE_MS + 5);
+    // a span is not a form control, so toBeEnabled ignores disabled
+    // eslint-disable-next-line jest-dom/prefer-enabled-disabled
+    expect(zip).not.toHaveAttribute('disabled');
+
+    // the server echoes the matching value back, and disables _zip again
+    nextMock.mockReturnValueOnce(
+      response(
+        { customerClass: 'Residential', email: 'a@example.com' },
+        'Something went wrong',
+      ),
+    );
+    const rendered = jest.spyOn(wc, 'initRealtimeConditions');
+    fireEvent.click(screen.getByShadowText('go'));
+    await waitFor(
+      () => {
+        jest.advanceTimersByTime(0);
+        expect(rendered).toHaveBeenCalled();
+      },
+      { timeout: WAIT_TIMEOUT },
+    );
+
+    expect(wc.shadowRoot.querySelector('[id="_zip"]')).toBe(zip);
+    expect(input).toHaveValue('Residential');
+    expect(zip).toHaveAttribute('disabled', 'true');
+  });
+
   it('keeps hide / disable / read-only when an error returns to the same screen', async () => {
     const page = `
       <input name="customerClass" value="Residential" />

@@ -15,21 +15,36 @@ const render = (html: string) => {
 };
 
 describe('reconcile', () => {
-  it('diffAttrs removes only owned attributes and sets changed ones', () => {
+  it('diffAttrs removes only owned attributes and sets what the next render changed', () => {
     expect(
       diffAttrs(
-        new Set(['id', 'disabled']),
         new Map([
           ['id', 'a'],
           ['disabled', 'true'],
+          ['checked', 'true'],
+          ['mode', 'primary'],
+        ]),
+        // the user unchecked it, so the component removed `checked`
+        new Map([
+          ['id', 'a'],
+          ['disabled', 'true'],
+          ['mode', 'primary'],
           ['has-value', ''],
         ]),
         new Map([
           ['id', 'a'],
+          ['checked', 'true'],
+          ['mode', 'secondary'],
           ['label', 'Email'],
         ]),
       ),
-    ).toEqual({ remove: ['disabled'], set: [['label', 'Email']] });
+    ).toEqual({
+      remove: ['disabled'],
+      set: [
+        ['mode', 'secondary'],
+        ['label', 'Email'],
+      ],
+    });
   });
 
   it('matchByKey matches keys wherever they are and returns the unmatched', () => {
@@ -107,6 +122,20 @@ describe('reconcile', () => {
       check: (root: HTMLElement, old: Element) => {
         expect(root.firstElementChild).toBe(old);
         expect(old).toHaveAttribute('mode', 'secondary');
+      },
+    },
+    {
+      name: 'keeps an attribute the user changed when the next render sets the same value',
+      before: '<descope-checkbox id="a" checked="true"></descope-checkbox>',
+      after: '<descope-checkbox id="a" checked="true"></descope-checkbox>',
+      // the checkbox reflects being unchecked by removing `checked`
+      mutate: (root: HTMLElement) =>
+        root.firstElementChild.removeAttribute('checked'),
+      check: (root: HTMLElement, old: Element) => {
+        expect(root.firstElementChild).toBe(old);
+        // a custom element, not a checkbox input
+        // eslint-disable-next-line jest-dom/prefer-checked
+        expect(old).not.toHaveAttribute('checked');
       },
     },
     {

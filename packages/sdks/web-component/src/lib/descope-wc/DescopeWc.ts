@@ -2217,6 +2217,9 @@ class DescopeWc extends BaseDescopeWc {
       if (isSameScreen) {
         this.clearRealtimeActions();
         reconcileScreen(rootElement, clone);
+        // clearRealtimeActions may have undone what the server's state also asks
+        // for, and reconcile writes only what changed since the previous render
+        this.applyComponentsState(rootElement, screenState?.componentsState);
         this.#restoreConditionalUiInputName();
       } else rootElement.replaceChildren(clone);
 

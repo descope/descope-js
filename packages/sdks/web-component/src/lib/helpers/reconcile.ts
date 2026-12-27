@@ -1,10 +1,10 @@
-// Nodes the SDK rendered from a screen template, with the attribute names it set on
-// each. Anything else in a mounted screen was added after mount: attributes a
-// component sets on itself (has-value, invalid, ...), or nodes the SDK adds (e.g. the
+// Nodes the SDK rendered from a screen template, with the attributes it set on each
+// (name -> value). Anything else in a mounted screen was added after mount: attributes
+// a component sets on itself (has-value, invalid, ...), or nodes the SDK adds (e.g. the
 // slots of external inputs for password managers). reconcileScreen leaves it alone
-const rendered = new WeakMap<Node, ReadonlySet<string>>();
+const rendered = new WeakMap<Node, ReadonlyMap<string, string>>();
 
-const EMPTY_ATTR_NAMES: ReadonlySet<string> = new Set();
+const EMPTY_ATTRS: ReadonlyMap<string, string> = new Map();
 
 const getAttrs = (ele: Element) =>
   new Map(
@@ -12,17 +12,21 @@ const getAttrs = (ele: Element) =>
   );
 
 /**
- * The attribute changes that bring a live element to the next render. Only
- * attributes the previous render set (owned) are removed, so the ones a component
- * sets on itself (has-value, invalid, ...) stay
+ * The attribute changes that bring a live element to the next render: what the next
+ * render changed from the previous one. Only attributes the previous render set are
+ * removed, so the ones a component sets on itself (has-value, invalid, ...) stay. An
+ * attribute both renders set the same is not written again, so what the user changed
+ * through it stays (e.g. a checkbox reflects being unchecked by removing `checked`)
  */
 export const diffAttrs = (
-  owned: ReadonlySet<string>,
+  prev: ReadonlyMap<string, string>,
   live: ReadonlyMap<string, string>,
   next: ReadonlyMap<string, string>,
 ) => ({
-  remove: [...owned].filter((name) => !next.has(name)),
-  set: [...next].filter(([name, value]) => live.get(name) !== value),
+  remove: [...prev.keys()].filter((name) => !next.has(name) && live.has(name)),
+  set: [...next].filter(
+    ([name, value]) => prev.get(name) !== value && live.get(name) !== value,
+  ),
 });
 
 /**
@@ -79,25 +83,20 @@ export const trackRenderedNodes = (fragment: DocumentFragment) => {
     NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
   );
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    rendered.set(
-      node,
-      node instanceof Element
-        ? new Set(node.getAttributeNames())
-        : EMPTY_ATTR_NAMES,
-    );
+    rendered.set(node, node instanceof Element ? getAttrs(node) : EMPTY_ATTRS);
   }
 };
 
 const reconcileAttrs = (live: Element, next: Element) => {
   const nextAttrs = getAttrs(next);
   const { remove, set } = diffAttrs(
-    rendered.get(live) || EMPTY_ATTR_NAMES,
+    rendered.get(live) || EMPTY_ATTRS,
     getAttrs(live),
     nextAttrs,
   );
   remove.forEach((name) => live.removeAttribute(name));
   set.forEach(([name, value]) => live.setAttribute(name, value));
-  rendered.set(live, new Set(nextAttrs.keys()));
+  rendered.set(live, nextAttrs);
 };
 
 const reconcileNode = (live: Node, next: Node) => {
