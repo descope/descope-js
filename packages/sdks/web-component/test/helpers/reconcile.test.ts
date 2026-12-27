@@ -264,6 +264,24 @@ describe('reconcile', () => {
       },
     },
     {
+      name: 'leaves a component alone that replaced children the last render inserted',
+      before: '<descope-combo-box id="c" data="[]"></descope-combo-box>',
+      after:
+        '<descope-combo-box id="c" data="[]"><span data-name="a">A</span></descope-combo-box>',
+      // a second render with the same template, after the component replaced the
+      // children the first reconcile inserted
+      check: (root: HTMLElement, old: Element) => {
+        old.replaceChildren();
+        const again = document.createElement('template');
+        again.innerHTML =
+          '<descope-combo-box id="c" data="[]"><span data-name="a">A</span></descope-combo-box>';
+        trackRenderedNodes(again.content);
+        reconcileScreen(root, again.content);
+        expect(root.firstElementChild).toBe(old);
+        expect(old.childNodes).toHaveLength(0);
+      },
+    },
+    {
       name: 'gives an element rendered empty the children of the next render',
       before: '<descope-container id="c"></descope-container>',
       after:

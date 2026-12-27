@@ -111,10 +111,12 @@ const reconcileNode = (live: Node, next: Node) => {
     return;
   }
   reconcileAttrs(live, next as Element);
+  // read first: reconcileScreen moves the new children out of next
+  const hasRenderedChildren = next.hasChildNodes();
   if (!hasExternalInputs(live) && !hasOwnChildren(live))
     // eslint-disable-next-line @typescript-eslint/no-use-before-define
     reconcileScreen(live, next);
-  if (next.hasChildNodes()) renderedParents.add(live);
+  if (hasRenderedChildren) renderedParents.add(live);
   else renderedParents.delete(live);
 };
 
