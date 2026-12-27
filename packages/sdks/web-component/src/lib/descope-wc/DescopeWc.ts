@@ -2288,6 +2288,14 @@ class DescopeWc extends BaseDescopeWc {
 
   #renderAbortController?: AbortController;
 
+  // listen until the next render: a reconciled screen keeps its elements, so a
+  // listener of an earlier render would run again, with that render's next
+  #addRenderListener(ele: Element, type: string, listener: EventListener) {
+    ele.addEventListener(type, listener, {
+      signal: this.#renderAbortController?.signal,
+    });
+  }
+
   #startScreenName?: string;
 
   // Everything the validation-tracking mixin needs from a flow change, in one
@@ -2751,16 +2759,12 @@ class DescopeWc extends BaseDescopeWc {
     this.contentRootElement
       .querySelectorAll(`descope-passcode[data-auto-submit="true"]`)
       .forEach((passcode: HTMLInputElement) => {
-        passcode.addEventListener(
-          'input',
-          () => {
-            const isValid = passcode.checkValidity?.();
-            if (isValid) {
-              this.#handleSubmit(passcode, next, screenId);
-            }
-          },
-          { signal: this.#renderAbortController?.signal },
-        );
+        this.#addRenderListener(passcode, 'input', () => {
+          const isValid = passcode.checkValidity?.();
+          if (isValid) {
+            this.#handleSubmit(passcode, next, screenId);
+          }
+        });
       });
   }
 
@@ -2823,20 +2827,16 @@ class DescopeWc extends BaseDescopeWc {
       this.contentRootElement
         .querySelectorAll(`*[name]:not([${DESCOPE_ATTRIBUTE_EXCLUDE_FIELD}])`)
         .forEach((ele) => {
-          ele.addEventListener(
-            'input',
-            () => {
-              this.stepState.update((state) => ({
-                ...state,
-                screenState: {
-                  ...state.screenState,
-                  errorText: '',
-                  errorType: '',
-                },
-              }));
-            },
-            { signal: this.#renderAbortController?.signal },
-          );
+          this.#addRenderListener(ele, 'input', () => {
+            this.stepState.update((state) => ({
+              ...state,
+              screenState: {
+                ...state.screenState,
+                errorText: '',
+                errorType: '',
+              },
+            }));
+          });
         });
     }
   }
