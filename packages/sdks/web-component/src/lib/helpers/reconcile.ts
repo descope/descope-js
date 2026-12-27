@@ -64,6 +64,13 @@ const getKeys = (nodes: readonly Node[]) => {
 const hasExternalInputs = (ele: Element) =>
   ele.getAttribute('external-input') === 'true';
 
+// the component replaced the children the SDK rendered with its own (e.g. a combo
+// box with `data` renders its items in place of the template's), so the template's
+// children no longer apply to it
+const hasOwnChildren = (ele: Element) =>
+  ele.hasChildNodes() &&
+  !Array.from(ele.childNodes).some((node) => rendered.has(node));
+
 // call on every screen fragment before it is mounted
 export const trackRenderedNodes = (fragment: DocumentFragment) => {
   const walker = document.createTreeWalker(
@@ -100,8 +107,9 @@ const reconcileNode = (live: Node, next: Node) => {
     return;
   }
   reconcileAttrs(live, next as Element);
-  // eslint-disable-next-line @typescript-eslint/no-use-before-define
-  if (!hasExternalInputs(live)) reconcileScreen(live, next);
+  if (!hasExternalInputs(live) && !hasOwnChildren(live))
+    // eslint-disable-next-line @typescript-eslint/no-use-before-define
+    reconcileScreen(live, next);
 };
 
 /**

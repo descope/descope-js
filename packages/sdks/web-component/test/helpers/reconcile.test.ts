@@ -200,6 +200,25 @@ describe('reconcile', () => {
         expect(old.querySelector('input')).toBeNull();
       },
     },
+    {
+      name: 'leaves the children of a component that replaced them alone',
+      before:
+        '<descope-combo-box id="c" data="[]"><span data-name="a">A</span></descope-combo-box>',
+      after:
+        '<descope-combo-box id="c" data="[]"><span data-name="a">A</span></descope-combo-box>',
+      // a combo box with `data` renders its items in place of the template's
+      mutate: (root: HTMLElement) => {
+        const span = document.createElement('span');
+        span.setAttribute('data-name', 'x');
+        root.querySelector('#c').replaceChildren(span);
+      },
+      check: (root: HTMLElement, old: Element) => {
+        expect(root.firstElementChild).toBe(old);
+        expect(
+          Array.from(old.children).map((ele) => ele.getAttribute('data-name')),
+        ).toEqual(['x']);
+      },
+    },
   ])('$name', ({ before, after, mutate, check }) => {
     const root = mount(before);
     const old = root.firstElementChild;
