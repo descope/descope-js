@@ -497,4 +497,90 @@ describe('webauthnConditionalUi', () => {
       expect(document.querySelectorAll('form').length).toBe(1),
     );
   });
+
+  it('should keep the name of a field that starts with the prefix when conditional UI did not start', async () => {
+    startMock.mockReturnValue(generateSdkResponse());
+    isConditionalLoginSupportedMock.mockReturnValue(false);
+    pageContent =
+      '<input name=user-test autocomplete="webauthn" placeholder="test"></input><descope-button>go</descope-button>';
+
+    document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc flow-id="otpSignInEmail" project-id="1"></descope-wc>`;
+
+    const input = await waitFor(
+      () => screen.getByShadowPlaceholderText('test'),
+      { timeout: 10000 },
+    );
+    fireEvent.input(input, { target: { value: '1' } });
+
+    nextMock.mockReturnValueOnce(
+      generateSdkResponse({
+        screenState: { errorText: 'Wrong', form: { other: 'changed' } },
+      }),
+    );
+    const wc = document.querySelector('descope-wc') as any;
+    // let the first render finish, so the spy only sees the next one
+    jest.runOnlyPendingTimers();
+    const rendered = jest.spyOn(wc, 'initRealtimeConditions');
+    fireEvent.click(screen.getByShadowText('go'));
+
+    await waitFor(
+      () => {
+        jest.advanceTimersByTime(0);
+        expect(nextMock).toHaveBeenCalled();
+        expect(rendered).toHaveBeenCalled();
+      },
+      { timeout: 10000 },
+    );
+
+    expect(screen.getByShadowPlaceholderText('test')).toBe(input);
+    expect(input).toHaveAttribute('name', 'user-test');
+  });
+
+  it('should listen to the webauthn input when conditional UI starts only on a same-screen render', async () => {
+    startMock.mockReturnValue(generateSdkResponse());
+    // not started on the first render, started on the second
+    isConditionalLoginSupportedMock
+      .mockReturnValueOnce(false)
+      .mockReturnValue(true);
+    isWebauthnSupportedMock.mockReturnValue(true);
+    webauthnSignInStartMock.mockResolvedValue({
+      ok: true,
+      data: { options: 'options', transactionId: 'transactionId' },
+    });
+    webauthnConditionalMock.mockReset();
+    webauthnConditionalMock.mockReturnValue(new Promise(() => {}));
+    pageContent =
+      '<input name=test autocomplete="webauthn" placeholder="test"></input><descope-button>go</descope-button>';
+
+    document.body.innerHTML = `<h1>Custom element test</h1> <descope-wc flow-id="otpSignInEmail" project-id="1"></descope-wc>`;
+
+    const input = await waitFor(
+      () => screen.getByShadowPlaceholderText('test'),
+      { timeout: 10000 },
+    );
+    expect(input).toHaveAttribute('name', 'test');
+
+    nextMock.mockReturnValueOnce(
+      generateSdkResponse({
+        screenState: { errorText: 'Wrong', form: { other: 'changed' } },
+      }),
+    );
+    const wc = document.querySelector('descope-wc') as any;
+    jest.runOnlyPendingTimers();
+    const rendered = jest.spyOn(wc, 'initRealtimeConditions');
+    fireEvent.click(screen.getByShadowText('go'));
+
+    await waitFor(
+      () => {
+        jest.advanceTimersByTime(0);
+        expect(rendered).toHaveBeenCalled();
+      },
+      { timeout: 10000 },
+    );
+
+    expect(screen.getByShadowPlaceholderText('test')).toBe(input);
+    expect(input).toHaveAttribute('name', 'user-test');
+    fireEvent.input(input, { target: { value: '1' } });
+    expect(input).toHaveAttribute('name', 'test');
+  });
 });

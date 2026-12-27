@@ -2031,31 +2031,39 @@ class DescopeWc extends BaseDescopeWc {
    * but we want to remove it once the user starts typing because we want this field to be sent to the server with the correct name
    */
 
-  // A reconciled screen keeps the conditional UI input with what the user typed,
-  // but the new render gave it the prefixed name again, so put back the name its
-  // input listener sets when it has a value (#handleConditionalUiInput)
-  #restoreConditionalUiInputName() {
+  // the names #handleConditionalUiInput gave the conditional UI input
+  #conditionalUiName?: { orig: string; prefixed: string };
+
+  // A reconciled screen keeps the live conditional UI input, so what this render
+  // did on its clone (#handleConditionalUiInput) is done on the live input too: it
+  // got the prefixed name from the clone, so give back the real name when it already
+  // has a value, and listen for typing (conditional UI may have started only on this
+  // render, so the live input may have no listener yet). Only the name we set is
+  // touched: a field whose own name starts with the prefix stays
+  #syncConditionalUiInput() {
+    const { orig, prefixed } = this.#conditionalUiName || {};
+    if (!prefixed) return;
     this.contentRootElement
-      .querySelectorAll(
-        `[autocomplete="webauthn"][name^="${CONDITIONAL_UI_NAME_PREFIX}"]`,
-      )
+      .querySelectorAll('[autocomplete="webauthn"]')
       .forEach((ele: HTMLInputElement) => {
-        if (ele.value) {
-          ele.setAttribute(
-            'name',
-            ele.getAttribute('name').slice(CONDITIONAL_UI_NAME_PREFIX.length),
-          );
-        }
+        if (ele.getAttribute('name') !== prefixed) return;
+        if (ele.value) ele.setAttribute('name', orig);
+        this.#addRenderListener(ele, 'input', () =>
+          ele.setAttribute('name', ele.value ? orig : prefixed),
+        );
       });
   }
 
-  // eslint-disable-next-line class-methods-use-this
   #handleConditionalUiInput(inputEle: HTMLInputElement) {
     const ignoreList = ['email'];
     const origName = inputEle.getAttribute('name');
 
     if (!ignoreList.includes(origName)) {
       const conditionalUiSupportName = `${CONDITIONAL_UI_NAME_PREFIX}${origName}`;
+      this.#conditionalUiName = {
+        orig: origName,
+        prefixed: conditionalUiSupportName,
+      };
 
       // eslint-disable-next-line no-param-reassign
       inputEle.setAttribute('name', conditionalUiSupportName);
@@ -2220,7 +2228,7 @@ class DescopeWc extends BaseDescopeWc {
         // clearRealtimeActions may have undone what the server's state also asks
         // for, and reconcile writes only what changed since the previous render
         this.applyComponentsState(rootElement, screenState?.componentsState);
-        this.#restoreConditionalUiInputName();
+        this.#syncConditionalUiInput();
       } else rootElement.replaceChildren(clone);
 
       // If before html url was empty, we deduce its the first time a screen is shown
