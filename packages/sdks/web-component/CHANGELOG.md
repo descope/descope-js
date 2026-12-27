@@ -2,6 +2,16 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [4.14.7](https://github.com/descope/descope-js/compare/web-component-4.14.6...web-component-4.14.7) (2026-12-27)
+
+### Dependency Updates
+
+* `sdk-mixins` updated to version `0.31.1`
+
+### Bug Fixes
+
+* **web-component:** published types compile without skipLibCheck under node resolution RELEASE ([#1635](https://github.com/descope/descope-js/issues/1635)) ([e88a164](https://github.com/descope/descope-js/commit/e88a164717836baeab79b1bbc918e84111644596)), closes [#1625](https://github.com/descope/descope-js/issues/1625)
+
 ## [4.14.6](https://github.com/descope/descope-js/compare/web-component-4.14.5...web-component-4.14.6) (2026-12-25)
 
 ### Dependency Updates
