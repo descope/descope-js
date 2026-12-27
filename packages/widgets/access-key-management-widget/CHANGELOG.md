@@ -2,6 +2,11 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [0.11.13](https://github.com/descope/descope-js/compare/access-key-management-widget-0.11.12...access-key-management-widget-0.11.13) (2026-12-27)
+
+### Dependency Updates
+
+* `sdk-mixins` updated to version `0.31.1`
 ## [0.11.12](https://github.com/descope/descope-js/compare/access-key-management-widget-0.11.11...access-key-management-widget-0.11.12) (2026-12-25)
 
 ### Dependency Updates

@@ -40,7 +40,7 @@ export enum Direction {
 }
 
 export type LastAuthState = NonNullable<
-  NextFnReturnPromiseValue['data']['lastAuth']
+  NonNullable<NextFnReturnPromiseValue['data']>['lastAuth']
 > & {
   loginId?: string;
   name?: string;

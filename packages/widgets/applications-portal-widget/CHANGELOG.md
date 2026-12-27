@@ -2,6 +2,11 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [0.9.34](https://github.com/descope/descope-js/compare/applications-portal-widget-0.9.33...applications-portal-widget-0.9.34) (2026-12-27)
+
+### Dependency Updates
+
+* `sdk-mixins` updated to version `0.31.1`
 ## [0.9.33](https://github.com/descope/descope-js/compare/applications-portal-widget-0.9.32...applications-portal-widget-0.9.33) (2026-12-25)
 
 ### Dependency Updates
