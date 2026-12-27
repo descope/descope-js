@@ -248,6 +248,31 @@ describe('reconcile', () => {
         ).toEqual(['x']);
       },
     },
+    {
+      name: 'leaves a component that cleared its children empty',
+      before:
+        '<descope-combo-box id="c" data="[]"><span data-name="a">A</span></descope-combo-box>',
+      after:
+        '<descope-combo-box id="c" data="[]"><span data-name="a">A</span></descope-combo-box>',
+      // a combo box with an empty `data` renders no items
+      mutate: (root: HTMLElement) => {
+        root.querySelector('#c').replaceChildren();
+      },
+      check: (root: HTMLElement, old: Element) => {
+        expect(root.firstElementChild).toBe(old);
+        expect(old.childNodes).toHaveLength(0);
+      },
+    },
+    {
+      name: 'gives an element rendered empty the children of the next render',
+      before: '<descope-container id="c"></descope-container>',
+      after:
+        '<descope-container id="c"><span id="s">S</span></descope-container>',
+      check: (root: HTMLElement, old: Element) => {
+        expect(root.firstElementChild).toBe(old);
+        expect(old.querySelector('#s')).not.toBeNull();
+      },
+    },
   ])('$name', ({ before, after, mutate, check }) => {
     const root = mount(before);
     const old = root.firstElementChild;

@@ -68,11 +68,15 @@ const getKeys = (nodes: readonly Node[]) => {
 const hasExternalInputs = (ele: Element) =>
   ele.getAttribute('external-input') === 'true';
 
-// the component replaced the children the SDK rendered with its own (e.g. a combo
-// box with `data` renders its items in place of the template's), so the template's
-// children no longer apply to it
+// Elements the last render gave children
+const renderedParents = new WeakSet<Node>();
+
+// the component replaced the children the SDK rendered with its own, or cleared them
+// (e.g. a combo box with `data` renders its items, maybe none, in place of the
+// template's), so the template's children no longer apply to it. An element rendered
+// empty still gets the children a new render gives it
 const hasOwnChildren = (ele: Element) =>
-  ele.hasChildNodes() &&
+  renderedParents.has(ele) &&
   !Array.from(ele.childNodes).some((node) => rendered.has(node));
 
 // call on every screen fragment before it is mounted
@@ -84,6 +88,7 @@ export const trackRenderedNodes = (fragment: DocumentFragment) => {
   );
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     rendered.set(node, node instanceof Element ? getAttrs(node) : EMPTY_ATTRS);
+    if (node.hasChildNodes()) renderedParents.add(node);
   }
 };
 
@@ -109,6 +114,8 @@ const reconcileNode = (live: Node, next: Node) => {
   if (!hasExternalInputs(live) && !hasOwnChildren(live))
     // eslint-disable-next-line @typescript-eslint/no-use-before-define
     reconcileScreen(live, next);
+  if (next.hasChildNodes()) renderedParents.add(live);
+  else renderedParents.delete(live);
 };
 
 /**
