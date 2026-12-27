@@ -595,6 +595,90 @@ describe('web-component real-time conditions integration', () => {
     expect(zip).not.toHaveClass('hidden');
   });
 
+  it('evaluates the rules on a kept value the server does not echo when the same screen returns', async () => {
+    // the login button is disabled while the password is empty
+    const conditions = [
+      {
+        id: 'cc-login',
+        componentIds: ['_login'],
+        action: 'disable',
+        rules: [
+          {
+            atomicConditions: [
+              {
+                operator: 'empty',
+                target: { kind: 'form', form: 'form.password' },
+                predicate: { kind: 'value', value: '' },
+              },
+            ],
+          },
+        ],
+      },
+    ];
+    fixtures.pageContent = `
+      <input name="password" />
+      <span id="_login">LOGIN</span>
+      <descope-button id="next-btn">go</descope-button>
+    `;
+    startMock.mockReturnValue(
+      generateSdkResponse({
+        screenId: '0',
+        screenState: {
+          form: {},
+          componentsState: { _login: 'disable' },
+          realtimeComponentsConditions: conditions,
+        },
+      }),
+    );
+
+    document.body.innerHTML = `<descope-wc project-id="1" flow-id="otpSignInEmail"></descope-wc>`;
+
+    const login = await waitFor(() => screen.getByShadowText('LOGIN'), {
+      timeout: WAIT_TIMEOUT,
+    });
+    jest.advanceTimersByTime(0);
+    const wc = document.querySelector('descope-wc') as any;
+    const password = wc.shadowRoot.querySelector('[name="password"]');
+    expect(login).toHaveAttribute('disabled', 'true');
+
+    password.value = 'wrong';
+    password.dispatchEvent(new Event('input', { bubbles: true }));
+    jest.advanceTimersByTime(REALTIME_CONDITION_DEBOUNCE_MS + 5);
+    // a span is not a form control, so toBeEnabled ignores disabled
+    // eslint-disable-next-line jest-dom/prefer-enabled-disabled
+    expect(login).not.toHaveAttribute('disabled');
+
+    // the server never echoes the password, and still says disabled
+    nextMock.mockReturnValueOnce(
+      generateSdkResponse({
+        screenId: '0',
+        screenState: {
+          errorText: 'Wrong password',
+          form: { email: 'a@example.com' },
+          componentsState: { _login: 'disable' },
+          realtimeComponentsConditions: conditions,
+        },
+      }),
+    );
+    const rendered = jest.spyOn(wc, 'initRealtimeConditions');
+    fireEvent.click(screen.getByShadowText('go'));
+    await waitFor(
+      () => {
+        jest.advanceTimersByTime(0);
+        expect(rendered).toHaveBeenCalled();
+      },
+      { timeout: WAIT_TIMEOUT },
+    );
+
+    // the password is kept, so the rule sees it and the button stays enabled
+    expect(wc.shadowRoot.querySelector('[name="password"]')).toBe(password);
+    expect(password).toHaveValue('wrong');
+    expect(wc.shadowRoot.querySelector('[id="_login"]')).toBe(login);
+    // a span is not a form control, so toBeEnabled ignores disabled
+    // eslint-disable-next-line jest-dom/prefer-enabled-disabled
+    expect(login).not.toHaveAttribute('disabled');
+  });
+
   it('applies the server state again when typing undid it and the same screen returns with it', async () => {
     const conditions = [
       {
@@ -669,6 +753,61 @@ describe('web-component real-time conditions integration', () => {
     expect(wc.shadowRoot.querySelector('[id="_zip"]')).toBe(zip);
     expect(input).toHaveValue('Residential');
     expect(zip).toHaveAttribute('disabled', 'true');
+  });
+
+  // the submit disables every enabled element until the response, and undoes it
+  // when the response arrives. On a reconciled screen the elements stay, so that
+  // undo must run before the new render, or it removes what the server now asks for
+  it('keeps a component the same-screen response disables disabled after the submit loading state', async () => {
+    fixtures.pageContent = `
+      <input name="email" />
+      <span id="_zip">ZIP</span>
+      <descope-button id="next-btn">go</descope-button>
+    `;
+    startMock.mockReturnValue(
+      generateSdkResponse({
+        screenId: '0',
+        screenState: { form: {}, componentsState: {} },
+      }),
+    );
+
+    document.body.innerHTML = `<descope-wc project-id="1" flow-id="otpSignInEmail"></descope-wc>`;
+
+    const zip = await waitFor(() => screen.getByShadowText('ZIP'), {
+      timeout: WAIT_TIMEOUT,
+    });
+    jest.advanceTimersByTime(0);
+    const wc = document.querySelector('descope-wc') as any;
+    // a span is not a form control, so toBeEnabled ignores disabled
+    // eslint-disable-next-line jest-dom/prefer-enabled-disabled
+    expect(zip).not.toHaveAttribute('disabled');
+
+    nextMock.mockReturnValueOnce(
+      generateSdkResponse({
+        screenId: '0',
+        screenState: {
+          errorText: 'Wrong',
+          form: { email: 'a@example.com' },
+          componentsState: { _zip: 'disable' },
+        },
+      }),
+    );
+    const rendered = jest.spyOn(wc, 'initRealtimeConditions');
+    fireEvent.click(screen.getByShadowText('go'));
+    // the submit loading state
+    expect(zip).toHaveAttribute('disabled', 'true');
+    await waitFor(
+      () => {
+        jest.advanceTimersByTime(0);
+        expect(rendered).toHaveBeenCalled();
+      },
+      { timeout: WAIT_TIMEOUT },
+    );
+    jest.runOnlyPendingTimers();
+
+    expect(wc.shadowRoot.querySelector('[id="_zip"]')).toBe(zip);
+    expect(zip).toHaveAttribute('disabled', 'true');
+    expect(screen.getByShadowText('go')).not.toHaveAttribute('loading');
   });
 
   it('keeps hide / disable / read-only when an error returns to the same screen', async () => {
