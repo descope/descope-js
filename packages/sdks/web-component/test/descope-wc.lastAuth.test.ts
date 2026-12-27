@@ -345,6 +345,84 @@ describe('web-component lastAuth', () => {
       );
     });
 
+    it('should keep the badge on the last used button after a failed attempt returns the same screen', async () => {
+      const loginId = 'user@example.com';
+      getLastUserLoginIdMock.mockReturnValue(loginId);
+      localStorage.setItem(
+        DESCOPE_LAST_AUTH_LOCAL_STORAGE_KEY,
+        JSON.stringify({
+          authMethod: 'otp',
+          loginId,
+          lastUsedPerScreen: { '0': 'my-button' },
+        }),
+      );
+
+      startMock.mockReturnValueOnce(
+        generateSdkResponse({ screenState: { form: {} } }),
+      );
+      nextMock.mockReturnValueOnce(
+        generateSdkResponse({
+          screenState: { errorText: 'Failed', form: { attempt: '1' } },
+        }),
+      );
+
+      // the badge is the only child of its container
+      fixtures.pageContent = `
+        <descope-container id="badge-box"><descope-attachment id="badge" data-type="last-auth-badge"></descope-attachment></descope-container>
+        <descope-button id="my-button" data-opt-in-last-used-auth="true">click</descope-button>
+        <span data-type="error-message"></span>
+        <span>Loaded</span>
+      `;
+
+      document.body.innerHTML = `<descope-wc flow-id="otpSignInEmail" project-id="1"></descope-wc>`;
+
+      await waitFor(() => screen.getByShadowText('Loaded'), {
+        timeout: WAIT_TIMEOUT,
+      });
+      const { shadowRoot } = document.querySelector('descope-wc');
+      await waitFor(
+        () =>
+          expect(
+            shadowRoot
+              .querySelector('descope-attachment')
+              ?.contains(shadowRoot.querySelector('#my-button')),
+          ).toBe(true),
+        { timeout: WAIT_TIMEOUT },
+      );
+      const button = shadowRoot.querySelector('#my-button');
+      // runs at the end of every render, after the badge is applied
+      const rendered = jest.spyOn(
+        document.querySelector('descope-wc') as any,
+        'initRealtimeConditions',
+      );
+
+      fireEvent.click(button);
+
+      await waitFor(
+        () => {
+          jest.advanceTimersByTime(0);
+          expect(rendered).toHaveBeenCalled();
+        },
+        { timeout: WAIT_TIMEOUT },
+      );
+      await waitFor(
+        () => {
+          jest.advanceTimersByTime(0);
+          expect(
+            shadowRoot.querySelector('[data-type="error-message"]'),
+          ).toHaveTextContent('Failed');
+          const badges = shadowRoot.querySelectorAll('descope-attachment');
+          expect(badges).toHaveLength(1);
+          expect(
+            badges[0].contains(shadowRoot.querySelector('#my-button')),
+          ).toBe(true);
+        },
+        { timeout: WAIT_TIMEOUT },
+      );
+      // the button is the same element: the badge was put back before reconcile
+      expect(shadowRoot.querySelector('#my-button')).toBe(button);
+    });
+
     it('should not nest the button when no lastUsedPerScreen in localStorage', async () => {
       getLastUserLoginIdMock.mockReturnValue('user@example.com');
 

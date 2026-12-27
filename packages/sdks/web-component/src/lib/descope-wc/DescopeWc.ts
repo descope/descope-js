@@ -2264,13 +2264,17 @@ class DescopeWc extends BaseDescopeWc {
         !this.#isSameScreenUpdateDisabled;
       trackRenderedNodes(clone);
       if (isSameScreenUpdate) {
+        this.#restoreLastAuthBadge();
         this.clearRealtimeActions();
         reconcileScreen(rootElement, clone);
         // clearRealtimeActions may have undone what the server's state also asks
         // for, and reconcile writes only what changed since the previous render
         this.applyComponentsState(rootElement, screenState?.componentsState);
         this.#syncConditionalUiInput();
-      } else rootElement.replaceChildren(clone);
+      } else {
+        this.#lastAuthBadgeMove = undefined;
+        rootElement.replaceChildren(clone);
+      }
 
       // If before html url was empty, we deduce its the first time a screen is shown
       const isFirstScreen = !prevState.htmlFilename;
@@ -2858,8 +2862,28 @@ class DescopeWc extends BaseDescopeWc {
     );
     if (!badgeEl || !targetEl) return;
 
+    // mark where the badge was, so a reconciled screen can undo the move first
+    const marker = document.createComment('last-auth-badge');
+    badgeEl.before(marker);
     targetEl.replaceWith(badgeEl);
     badgeEl.appendChild(targetEl);
+    this.#lastAuthBadgeMove = { badgeEl, targetEl, marker };
+  }
+
+  // what #applyLastAuthBadge moved on the mounted screen
+  #lastAuthBadgeMove?: { badgeEl: Element; targetEl: Element; marker: Comment };
+
+  // A reconciled screen is compared with the render, so put the badge and the
+  // component it wraps back where the render placed them (the badge is applied
+  // again after mount). Otherwise a container the badge left empty would look like
+  // a component that replaced its children, and the badge would be lost
+  #restoreLastAuthBadge() {
+    const move = this.#lastAuthBadgeMove;
+    this.#lastAuthBadgeMove = undefined;
+    if (!move?.marker.isConnected || move.targetEl.parentNode !== move.badgeEl)
+      return;
+    move.badgeEl.replaceWith(move.targetEl);
+    move.marker.replaceWith(move.badgeEl);
   }
 
   #hydrate(next: NextFn, screenId: string) {
