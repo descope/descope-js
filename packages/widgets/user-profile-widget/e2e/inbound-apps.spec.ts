@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import { expect, test } from '@playwright/test';
 import { listenForWidgetReady, waitForWidgetReady } from '@descope/e2e-helpers';
 import { componentsPort, widgetPort } from '../playwright.config';
@@ -12,6 +14,23 @@ import {
   expiredConsent,
   mockConsents,
 } from '../test/mocks/mockConsents';
+
+// the real component exists only in newer @descope/web-components-ui versions.
+// set this to a local build of that package to run against it before a release
+const uiDist = process.env.INBOUND_APPS_E2E_UI_DIST;
+
+const installedHasInboundApps = () =>
+  fs
+    .readFileSync(
+      path.join(
+        path.dirname(
+          require.resolve('@descope/web-components-ui/package.json'),
+        ),
+        'dist/umd/index.js',
+      ),
+      'utf8',
+    )
+    .includes('descope-inbound-apps');
 
 const configContent = {
   flows: {
@@ -288,5 +307,410 @@ test.describe('inbound apps section', () => {
           (await getConsentsGridData(page))?.map(({ appId }) => appId),
       )
       .not.toContain(activeConsent.appId);
+  });
+
+  test.describe('real component', () => {
+    test.skip(
+      !uiDist && !installedHasInboundApps(),
+      'installed @descope/web-components-ui has no descope-inbound-apps',
+    );
+
+    const emptyText = 'You have no connected apps';
+    const loadError = 'Failed to load connected apps';
+    const adminText = 'Revocation is controlled by your admin';
+
+    const app = (n: number, extra = {}) => ({
+      ...activeConsent,
+      id: `consent-${n}`,
+      appId: `app-${n}`,
+      appName: `App ${n}`,
+      createdTime: activeConsent.createdTime - n * 60,
+      ...extra,
+    });
+    const selfRegistered = (n: number, extra = {}) =>
+      app(n, { dynamicallyRegistered: true, appName: 'Grouped', ...extra });
+
+    // returns a handle, so a test can change what the next search answers
+    const useConsents = async (page, consents: unknown[]) => {
+      const api = { consents, fail: false, searches: 0 };
+      await page.route(searchConsentsPath, (route) => {
+        api.searches += 1;
+        return api.fail
+          ? route.fulfill({ status: 500, json: { errorDescription: 'boom' } })
+          : route.fulfill({ json: { consents: api.consents } });
+      });
+      return api;
+    };
+
+    const rows = (page) =>
+      page.locator('descope-inbound-apps descope-list-item');
+    const row = (page, name: string) => rows(page).filter({ hasText: name });
+    const revokeButton = (page, name: string) =>
+      row(page, name).getByText('Revoke', { exact: true });
+    const flow = (page) => page.locator(revokeModal).locator('descope-wc');
+    const finishFlow = (page) =>
+      page.locator(revokeModal).getByText('Finish Flow');
+
+    const formatDate = (seconds: number) =>
+      new Date(seconds * 1000).toLocaleDateString('en-US', {
+        month: '2-digit',
+        day: '2-digit',
+        year: 'numeric',
+      });
+
+    const openRealWidget = async (page) => {
+      await openWidget(page);
+      expect(
+        await page.evaluate(() => !!customElements.get('descope-inbound-apps')),
+      ).toBe(true);
+    };
+
+    test.beforeEach(async ({ page }) => {
+      // page routes win over context routes: only requests with no mock get here
+      await page.context().route(/^https:/, (route) => route.abort());
+
+      if (uiDist)
+        await page.route(`http://localhost:${componentsPort}/umd/**`, (route) =>
+          route.fulfill({
+            path: path.join(
+              uiDist,
+              'dist',
+              new URL(route.request().url()).pathname,
+            ),
+          }),
+        );
+    });
+
+    test('shows name, kind, dates and scope descriptions', async ({ page }) => {
+      await useConsents(page, [app(2, { appAgentic: false }), app(1)]);
+      await openRealWidget(page);
+
+      const agent = row(page, 'App 1');
+      await expect(rows(page)).toContainText(['App 1', 'App 2']);
+      await expect(agent.locator('.kind-badge')).toHaveText('Agent');
+      await expect(row(page, 'App 2').locator('.kind-badge')).toHaveText('App');
+      await expect(
+        agent.getByText(
+          `Granted: ${formatDate(activeConsent.createdTime - 60)}`,
+        ),
+      ).toBeVisible();
+      await expect(
+        agent.getByText(`Updated: ${formatDate(activeConsent.modifiedTime)}`),
+      ).toBeVisible();
+      await expect(
+        agent.getByText(`Expires: ${formatDate(activeConsent.ExpireTime)}`),
+      ).toBeVisible();
+
+      await expect(agent.getByText('Read your calendar')).toBeHidden();
+      await agent.locator('.permissions-toggle').click();
+      await expect(agent.getByText('Read your calendar')).toBeVisible();
+      await expect(agent.getByText('no-description-scope')).toBeVisible();
+    });
+
+    test('lists group members, and no revoke for an admin managed app', async ({
+      page,
+    }) => {
+      await useConsents(page, [
+        selfRegistered(1, { appId: 'dcr-aaaaaa' }),
+        selfRegistered(2, { appId: 'dcr-bbbbbb' }),
+        app(3, { appName: 'Admin app', authMethod: 'idJag' }),
+      ]);
+      await openRealWidget(page);
+
+      await expect(
+        row(page, 'Grouped').getByText(
+          'Includes: Grouped (aaaaaa), Grouped (bbbbbb)',
+        ),
+      ).toBeVisible();
+      await expect(revokeButton(page, 'Grouped')).toBeVisible();
+      await expect(row(page, 'Admin app').getByText(adminText)).toBeVisible();
+      await expect(row(page, 'Admin app').locator('.revoke')).toHaveCount(0);
+    });
+
+    for (const input of ['mouse', 'keyboard']) {
+      test(`revoke by ${input} opens the flow with the app id of the row`, async ({
+        page,
+      }) => {
+        await useConsents(page, [
+          app(1),
+          selfRegistered(2, { appId: 'dcr-first' }),
+          selfRegistered(3, { appId: 'dcr-second' }),
+        ]);
+        await openRealWidget(page);
+
+        if (input === 'mouse') {
+          await revokeButton(page, 'Grouped').click();
+        } else {
+          await row(page, 'Grouped').locator('.revoke').focus();
+          await page.keyboard.press('Enter');
+        }
+
+        await expect(flow(page)).toHaveAttribute(
+          'third-party-app-id',
+          'dcr-first',
+        );
+      });
+    }
+
+    test('removes the row after the flow succeeds, without a reload', async ({
+      page,
+    }) => {
+      const api = await useConsents(page, [app(1), app(2)]);
+      await openRealWidget(page);
+      await page.evaluate(() => Object.assign(window, { marker: 1 }));
+
+      await revokeButton(page, 'App 1').click();
+      api.consents = [app(2)];
+      await finishFlow(page).click();
+
+      await expect(row(page, 'App 1')).toHaveCount(0);
+      await expect(row(page, 'App 2')).toBeVisible();
+      await expect(finishFlow(page)).toBeHidden();
+      expect(await page.evaluate(() => (window as any).marker)).toBe(1);
+    });
+
+    test('keeps the rows and shows an error when the reload fails', async ({
+      page,
+    }) => {
+      const api = await useConsents(page, [app(1), app(2)]);
+      await openRealWidget(page);
+
+      await revokeButton(page, 'App 1').click();
+      api.fail = true;
+      await finishFlow(page).click();
+
+      await expect(page.getByText(loadError)).toBeVisible();
+      await expect(row(page, 'App 1')).toBeVisible();
+      await expect(row(page, 'App 2')).toBeVisible();
+    });
+
+    for (const outcome of ['is closed', 'fails']) {
+      test(`keeps the row when the flow ${outcome}, then revokes another`, async ({
+        page,
+      }) => {
+        const api = await useConsents(page, [app(1), app(2)]);
+        await openRealWidget(page);
+
+        await revokeButton(page, 'App 1').click();
+        await expect(flow(page)).toHaveAttribute('third-party-app-id', 'app-1');
+        await expect(finishFlow(page)).toBeVisible();
+        if (outcome === 'fails') {
+          await flow(page).evaluate((element) =>
+            element.dispatchEvent(
+              new CustomEvent('error', {
+                bubbles: true,
+                composed: true,
+                detail: { errorCode: 'E1', errorMessage: 'boom' },
+              }),
+            ),
+          );
+          await expect(rows(page)).toHaveCount(2);
+        }
+        // a click outside the modal closes it
+        await page.mouse.click(5, 5);
+        await expect(finishFlow(page)).toBeHidden();
+        await expect(rows(page)).toHaveCount(2);
+        expect(api.searches).toBe(1);
+
+        await revokeButton(page, 'App 2').click();
+        await expect(flow(page)).toHaveCount(1);
+        await expect(flow(page)).toHaveAttribute('third-party-app-id', 'app-2');
+        api.consents = [app(1)];
+        await finishFlow(page).click();
+
+        await expect(row(page, 'App 2')).toHaveCount(0);
+        await expect(row(page, 'App 1')).toBeVisible();
+        expect(api.searches).toBe(2);
+      });
+    }
+
+    test('revokes in a popup and updates the list', async ({ page }) => {
+      await page.context().route('**/hosted/**', (route) =>
+        route.fulfill({
+          contentType: 'text/html',
+          body: `<!doctype html><p>flow</p><script>
+            const [, opener] = window.name.split('|');
+            window.done = () =>
+              window.opener.postMessage({ action: 'widget-flow-done' }, opener);
+          </script>`,
+        }),
+      );
+      await page.route('*/**/config.json', (route) =>
+        route.fulfill({
+          json: {
+            ...configContent,
+            hostedPageBaseUrl: `http://localhost:${widgetPort}/hosted`,
+            widgets: { wid: { flowTarget: 'popup' } },
+          },
+        }),
+      );
+      // the trailing * matters: without a mock the page reloads, and that alone
+      // would refresh the list
+      await page.route('**/auth/refresh*', (route) =>
+        route.fulfill({ json: { sessionJwt: 'mock' } }),
+      );
+      await page.route('**/auth/logout*', (route) =>
+        route.fulfill({ json: {} }),
+      );
+      const api = await useConsents(page, [app(1), app(2)]);
+      await openRealWidget(page);
+      await page.evaluate(() => Object.assign(window, { marker: 1 }));
+
+      const popupPromise = page.waitForEvent('popup');
+      await revokeButton(page, 'App 2').click();
+      const popup = await popupPromise;
+      await popup.waitForURL(/\/hosted\//);
+      await popup.waitForLoadState();
+
+      const url = new URL(popup.url());
+      expect(url.searchParams.get('flow')).toBe('inbound-apps-revoke-consent');
+      expect(url.searchParams.get('third_party_app_id')).toBe('app-2');
+      await expect(page.locator(revokeModal)).toHaveCount(0);
+
+      api.consents = [app(1)];
+      await popup.evaluate(() => (window as any).done());
+
+      await expect(row(page, 'App 2')).toHaveCount(0);
+      await expect(row(page, 'App 1')).toBeVisible();
+      expect(popup.isClosed()).toBe(false);
+      expect(await page.evaluate(() => (window as any).marker)).toBe(1);
+    });
+
+    test('keeps an app that still has an admin managed consent', async ({
+      page,
+    }) => {
+      const adminManaged = app(1, { id: 'consent-jag', authMethod: 'idJag' });
+      const api = await useConsents(page, [app(1), adminManaged, app(2)]);
+      await openRealWidget(page);
+
+      const mixed = row(page, 'App 1');
+      await expect(mixed).toHaveCount(1);
+      await expect(mixed.getByText(adminText)).toHaveCount(0);
+      await revokeButton(page, 'App 1').click();
+      await expect(flow(page)).toHaveAttribute('third-party-app-id', 'app-1');
+      api.consents = [adminManaged, app(2)];
+      await finishFlow(page).click();
+
+      await expect(mixed.getByText(adminText)).toBeVisible();
+      await expect(mixed).toHaveCount(1);
+      await expect(mixed.locator('.revoke')).toHaveCount(0);
+      await expect(revokeButton(page, 'App 2')).toBeVisible();
+    });
+
+    test('has no revoke button when no revoke flow is set', async ({
+      page,
+    }) => {
+      await page.route('*/**/root.html', (route) =>
+        route.fulfill({ body: inboundAppsElement('') }),
+      );
+      await openRealWidget(page);
+
+      await expect(row(page, activeConsent.appName)).toBeVisible();
+      await expect(rows(page).locator('.revoke')).toHaveCount(0);
+    });
+
+    test('shows the empty-state slot when there are no consents', async ({
+      page,
+    }) => {
+      await page.route('*/**/root.html', (route) =>
+        route.fulfill({
+          body: rootMockWithInboundApps.replace(
+            '></descope-inbound-apps>',
+            `><div slot="empty-state">${emptyText}</div></descope-inbound-apps>`,
+          ),
+        }),
+      );
+      await useConsents(page, []);
+      await openRealWidget(page);
+
+      await expect(page.getByText(emptyText)).toBeVisible();
+      await expect(rows(page)).toHaveCount(0);
+      await expect(page.getByText(loadError)).toHaveCount(0);
+    });
+
+    test('shows an error when the first load fails', async ({ page }) => {
+      const api = await useConsents(page, []);
+      api.fail = true;
+      await openRealWidget(page);
+
+      await expect(page.getByText(loadError)).toBeVisible();
+      await expect(rows(page)).toHaveCount(0);
+    });
+
+    test('renders markup, very long and right-to-left text safely', async ({
+      page,
+    }) => {
+      const markup = '<img src=x onerror="window.injected=1"><b>bold</b>';
+      const long = 'W'.repeat(300);
+      const rtl = 'אפליקציה לדוגמה';
+      const marked = {
+        appName: markup,
+        scopes: ['s'],
+        scopeDescriptions: { s: markup },
+      };
+      await useConsents(page, [
+        selfRegistered(1, { ...marked, appId: 'dcr-aaaaaa' }),
+        selfRegistered(2, { ...marked, appId: 'dcr-bbbbbb' }),
+        app(3, { appName: long }),
+        app(4, { appName: rtl }),
+        ...[5, 6, 7, 8].map((n) => app(n)),
+      ]);
+      await openRealWidget(page);
+
+      const first = rows(page).first();
+      await expect(first.locator('.app-title')).toHaveText(markup);
+      await expect(
+        first.getByText(`Includes: ${markup} (aaaaaa), ${markup} (bbbbbb)`),
+      ).toBeVisible();
+      await first.locator('.permissions-toggle').click();
+      await expect(first.locator('.app-scope')).toHaveText(markup);
+      expect(
+        await page.evaluate(() => (window as any).injected),
+      ).toBeUndefined();
+
+      const card = await row(page, long).boundingBox();
+      const button = await revokeButton(page, long).boundingBox();
+      expect(button.x).toBeGreaterThanOrEqual(card.x);
+      expect(button.x + button.width).toBeLessThanOrEqual(card.x + card.width);
+
+      await expect(row(page, rtl)).toBeVisible();
+      await expect(row(page, 'App 7')).toBeHidden();
+      await page.getByText('Show more').click();
+      await expect(row(page, 'App 8')).toBeVisible();
+    });
+
+    test('shows the app logo, or a fallback', async ({ page }) => {
+      const logo =
+        'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>';
+      await useConsents(page, [
+        app(1, { appLogo: logo }),
+        app(2),
+        // eslint-disable-next-line no-script-url
+        app(3, { appLogo: 'javascript:window.injected=1' }),
+      ]);
+      await openRealWidget(page);
+
+      const avatar = (name: string) => row(page, name).locator('.app-logo');
+      await expect(avatar('App 1')).toHaveAttribute('img', logo);
+      await expect(avatar('App 1').locator('img')).toHaveAttribute('src', logo);
+      for (const name of ['App 2', 'App 3']) {
+        await expect(avatar(name)).not.toHaveAttribute('img', /.*/);
+        await expect(avatar(name)).toHaveAttribute('abbr', /\S/);
+        await expect(avatar(name)).toBeVisible();
+      }
+    });
+
+    test('shows sample consents in the widget preview', async ({ page }) => {
+      const api = await useConsents(page, []);
+      await page.goto(`http://localhost:${widgetPort}?mock=true`);
+      await waitForWidgetReady(page);
+
+      await expect(rows(page)).toContainText([
+        'Calendar Agent',
+        'Calendar Agent',
+      ]);
+      await expect(row(page, 'Reporting Tool')).toHaveCount(0);
+      expect(api.searches).toBe(0);
+    });
   });
 });

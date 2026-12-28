@@ -260,8 +260,8 @@ describe('user profile inbound apps', () => {
 
     it('lists member apps with an app id suffix for DCR groups only', () => {
       expect(merged.members).toEqual([
-        'wayfair agent (dcr-2)',
-        'Wayfair Agent (dcr-1)',
+        'acme agent (dcr-2)',
+        'Acme Agent (dcr-1)',
       ]);
       expect(
         rows.filter(({ members }) => members).map(({ appId }) => appId),
@@ -282,10 +282,7 @@ describe('user profile inbound apps', () => {
 
     it('does not merge a DCR app into a regular app of the same name', () => {
       const separate = getConsentsList(
-        stateOf([
-          { ...activeConsent, appName: 'Wayfair Agent' },
-          dcrOlderActive,
-        ]),
+        stateOf([{ ...activeConsent, appName: 'Acme Agent' }, dcrOlderActive]),
       );
 
       expect(separate).toHaveLength(2);
