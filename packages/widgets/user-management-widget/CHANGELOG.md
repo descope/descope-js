@@ -2,6 +2,93 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [0.22.18](https://github.com/descope/descope-js/compare/user-management-widget-0.22.17...user-management-widget-0.22.18) (2026-12-27)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.14.7`
+* `sdk-mixins` updated to version `0.31.1`
+## [0.22.17](https://github.com/descope/descope-js/compare/user-management-widget-0.22.16...user-management-widget-0.22.17) (2026-12-25)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.6`
+* `web-component` updated to version `4.14.6`
+## [0.22.16](https://github.com/descope/descope-js/compare/user-management-widget-0.22.15...user-management-widget-0.22.16) (2026-12-24)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.14.5`
+## [0.22.15](https://github.com/descope/descope-js/compare/user-management-widget-0.22.14...user-management-widget-0.22.15) (2026-12-24)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.5`
+* `web-component` updated to version `4.14.4`
+## [0.22.14](https://github.com/descope/descope-js/compare/user-management-widget-0.22.13...user-management-widget-0.22.14) (2026-12-24)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.4`
+* `web-component` updated to version `4.14.3`
+## [0.22.13](https://github.com/descope/descope-js/compare/user-management-widget-0.22.12...user-management-widget-0.22.13) (2026-12-22)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.3`
+* `web-component` updated to version `4.14.2`
+## [0.22.12](https://github.com/descope/descope-js/compare/user-management-widget-0.22.11...user-management-widget-0.22.12) (2026-12-21)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.2`
+* `web-component` updated to version `4.14.1`
+## [0.22.11](https://github.com/descope/descope-js/compare/user-management-widget-0.22.10...user-management-widget-0.22.11) (2026-12-20)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.14.0`
+* `sdk-helpers` updated to version `0.13.0`
+* `sdk-mixins` updated to version `0.31.0`
+* `sdk-component-drivers` updated to version `0.20.0`
+## [0.22.10](https://github.com/descope/descope-js/compare/user-management-widget-0.22.9...user-management-widget-0.22.10) (2026-12-17)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.1`
+* `web-component` updated to version `4.13.0`
+## [0.22.9](https://github.com/descope/descope-js/compare/user-management-widget-0.22.8...user-management-widget-0.22.9) (2026-12-16)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.12.0`
+## [0.22.8](https://github.com/descope/descope-js/compare/user-management-widget-0.22.7...user-management-widget-0.22.8) (2026-12-14)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.11.0`
+## [0.22.7](https://github.com/descope/descope-js/compare/user-management-widget-0.22.6...user-management-widget-0.22.7) (2026-12-14)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.10.4`
+* `sdk-mixins` updated to version `0.30.4`
+## [0.22.6](https://github.com/descope/descope-js/compare/user-management-widget-0.22.5...user-management-widget-0.22.6) (2026-12-14)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.10.3`
+## [0.22.5](https://github.com/descope/descope-js/compare/user-management-widget-0.22.4...user-management-widget-0.22.5) (2026-12-13)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.10.2`
+## [0.22.4](https://github.com/descope/descope-js/compare/user-management-widget-0.22.3...user-management-widget-0.22.4) (2026-12-13)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.10.1`
+* `sdk-mixins` updated to version `0.30.3`
 ## [0.22.3](https://github.com/descope/descope-js/compare/user-management-widget-0.22.2...user-management-widget-0.22.3) (2026-12-10)
 
 ### Dependency Updates

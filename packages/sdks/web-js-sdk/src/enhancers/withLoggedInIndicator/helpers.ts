@@ -1,3 +1,4 @@
+import Cookies from 'js-cookie';
 import { getInternalStorage, getLocalStorage } from '../helpers';
 import { LOCAL_STORAGE_LAST_USER_LOGIN_ID } from '../withLastLoggedInUser/constants';
 import { LOGGED_IN_INDICATOR_KEY } from './constants';
@@ -19,12 +20,16 @@ import { LOGGED_IN_INDICATOR_KEY } from './constants';
  * Once any successful auth has written DSLI, the fallback is no longer
  * load-bearing and can be dropped in a future cleanup.
  *
- * Both keys are intentionally unprefixed — `storagePrefix` is consumed by
- * `withPersistTokens` and not propagated to other enhancers.
+ * Both keys are intentionally unprefixed — `storagePrefix` only applies to the
+ * keys `withPersistTokens` writes, even though it now passes it down to inner
+ * enhancers (auto refresh reads the persisted refresh token with it).
  */
 export function hasLoginIndicator(): boolean {
   return (
     !!getInternalStorage(LOGGED_IN_INDICATOR_KEY) ||
-    !!getLocalStorage(LOCAL_STORAGE_LAST_USER_LOGIN_ID)
+    !!getLocalStorage(LOCAL_STORAGE_LAST_USER_LOGIN_ID) ||
+    // readable companion of the refresh cookie, set by the backend on the refresh
+    // cookie's domain, so a login on a sibling subdomain is visible here too
+    !!Cookies.get(LOGGED_IN_INDICATOR_KEY)
   );
 }

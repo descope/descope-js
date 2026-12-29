@@ -2,6 +2,170 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [3.4.10](https://github.com/descope/descope-js/compare/vue-sdk-3.4.9...vue-sdk-3.4.10) (2026-12-27)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.13`
+* `audit-management-widget` updated to version `0.9.34`
+* `role-management-widget` updated to version `0.10.34`
+* `user-management-widget` updated to version `0.22.18`
+* `user-profile-widget` updated to version `0.22.7`
+* `applications-portal-widget` updated to version `0.9.34`
+* `web-component` updated to version `4.14.7`
+## [3.4.9](https://github.com/descope/descope-js/compare/vue-sdk-3.4.8...vue-sdk-3.4.9) (2026-12-25)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.12`
+* `audit-management-widget` updated to version `0.9.33`
+* `role-management-widget` updated to version `0.10.33`
+* `user-management-widget` updated to version `0.22.17`
+* `user-profile-widget` updated to version `0.22.6`
+* `applications-portal-widget` updated to version `0.9.33`
+* `web-component` updated to version `4.14.6`
+* `web-js-sdk` updated to version `1.58.6`
+* `core-js-sdk` updated to version `2.84.0`
+## [3.4.8](https://github.com/descope/descope-js/compare/vue-sdk-3.4.7...vue-sdk-3.4.8) (2026-12-24)
+
+### Dependency Updates
+
+* `user-management-widget` updated to version `0.22.16`
+* `user-profile-widget` updated to version `0.22.5`
+* `web-component` updated to version `4.14.5`
+## [3.4.7](https://github.com/descope/descope-js/compare/vue-sdk-3.4.6...vue-sdk-3.4.7) (2026-12-24)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.11`
+* `audit-management-widget` updated to version `0.9.32`
+* `role-management-widget` updated to version `0.10.32`
+* `user-management-widget` updated to version `0.22.15`
+* `user-profile-widget` updated to version `0.22.4`
+* `applications-portal-widget` updated to version `0.9.32`
+* `web-component` updated to version `4.14.4`
+* `web-js-sdk` updated to version `1.58.5`
+## [3.4.6](https://github.com/descope/descope-js/compare/vue-sdk-3.4.5...vue-sdk-3.4.6) (2026-12-24)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.10`
+* `audit-management-widget` updated to version `0.9.31`
+* `role-management-widget` updated to version `0.10.31`
+* `user-management-widget` updated to version `0.22.14`
+* `user-profile-widget` updated to version `0.22.3`
+* `applications-portal-widget` updated to version `0.9.31`
+* `web-component` updated to version `4.14.3`
+* `web-js-sdk` updated to version `1.58.4`
+
+### Bug Fixes
+
+* SDK types compile without skipLibCheck or bundler resolution RELEASE ([#1627](https://github.com/descope/descope-js/issues/1627)) ([23b0639](https://github.com/descope/descope-js/commit/23b0639cf4ae7fbd1653568ee7b6fa82fca9b596)), closes [#1625](https://github.com/descope/descope-js/issues/1625) [#1068](https://github.com/descope/descope-js/issues/1068) [#1072](https://github.com/descope/descope-js/issues/1072) [#1077](https://github.com/descope/descope-js/issues/1077)
+
+## [3.4.5](https://github.com/descope/descope-js/compare/vue-sdk-3.4.4...vue-sdk-3.4.5) (2026-12-22)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.9`
+* `audit-management-widget` updated to version `0.9.30`
+* `role-management-widget` updated to version `0.10.30`
+* `user-management-widget` updated to version `0.22.13`
+* `user-profile-widget` updated to version `0.22.2`
+* `applications-portal-widget` updated to version `0.9.30`
+* `web-component` updated to version `4.14.2`
+* `web-js-sdk` updated to version `1.58.3`
+* `core-js-sdk` updated to version `2.83.0`
+## [3.4.4](https://github.com/descope/descope-js/compare/vue-sdk-3.4.3...vue-sdk-3.4.4) (2026-12-21)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.8`
+* `audit-management-widget` updated to version `0.9.29`
+* `role-management-widget` updated to version `0.10.29`
+* `user-management-widget` updated to version `0.22.12`
+* `user-profile-widget` updated to version `0.22.1`
+* `applications-portal-widget` updated to version `0.9.29`
+* `web-component` updated to version `4.14.1`
+* `web-js-sdk` updated to version `1.58.2`
+## [3.4.3](https://github.com/descope/descope-js/compare/vue-sdk-3.4.2...vue-sdk-3.4.3) (2026-12-20)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.7`
+* `audit-management-widget` updated to version `0.9.28`
+* `role-management-widget` updated to version `0.10.28`
+* `user-management-widget` updated to version `0.22.11`
+* `user-profile-widget` updated to version `0.22.0`
+* `applications-portal-widget` updated to version `0.9.28`
+* `web-component` updated to version `4.14.0`
+## [3.4.2](https://github.com/descope/descope-js/compare/vue-sdk-3.4.1...vue-sdk-3.4.2) (2026-12-17)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.6`
+* `audit-management-widget` updated to version `0.9.27`
+* `role-management-widget` updated to version `0.10.27`
+* `user-management-widget` updated to version `0.22.10`
+* `user-profile-widget` updated to version `0.21.21`
+* `applications-portal-widget` updated to version `0.9.27`
+* `web-component` updated to version `4.13.0`
+* `web-js-sdk` updated to version `1.58.1`
+* `core-js-sdk` updated to version `2.82.0`
+## [3.4.1](https://github.com/descope/descope-js/compare/vue-sdk-3.4.0...vue-sdk-3.4.1) (2026-12-16)
+
+### Dependency Updates
+
+* `user-management-widget` updated to version `0.22.9`
+* `user-profile-widget` updated to version `0.21.20`
+* `web-component` updated to version `4.12.0`
+## [3.4.0](https://github.com/descope/descope-js/compare/vue-sdk-3.3.11...vue-sdk-3.4.0) (2026-12-14)
+
+### Dependency Updates
+
+* `user-management-widget` updated to version `0.22.8`
+* `user-profile-widget` updated to version `0.21.19`
+* `web-component` updated to version `4.11.0`
+
+### Features
+
+* **web-component:** stop client scripts on disconnect, add Amplitude e2e RELEASE ([#1595](https://github.com/descope/descope-js/issues/1595)) ([da82ec1](https://github.com/descope/descope-js/commit/da82ec1614f1876997f9ff1b4ae8285708acc3ad)), closes [descope/etc#21229](https://github.com/descope/etc/issues/21229)
+
+## [3.3.11](https://github.com/descope/descope-js/compare/vue-sdk-3.3.10...vue-sdk-3.3.11) (2026-12-14)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.5`
+* `audit-management-widget` updated to version `0.9.26`
+* `role-management-widget` updated to version `0.10.26`
+* `user-management-widget` updated to version `0.22.7`
+* `user-profile-widget` updated to version `0.21.18`
+* `applications-portal-widget` updated to version `0.9.26`
+* `web-component` updated to version `4.10.4`
+## [3.3.10](https://github.com/descope/descope-js/compare/vue-sdk-3.3.9...vue-sdk-3.3.10) (2026-12-14)
+
+### Dependency Updates
+
+* `user-management-widget` updated to version `0.22.6`
+* `user-profile-widget` updated to version `0.21.17`
+* `web-component` updated to version `4.10.3`
+## [3.3.9](https://github.com/descope/descope-js/compare/vue-sdk-3.3.8...vue-sdk-3.3.9) (2026-12-13)
+
+### Dependency Updates
+
+* `user-management-widget` updated to version `0.22.5`
+* `user-profile-widget` updated to version `0.21.16`
+* `web-component` updated to version `4.10.2`
+## [3.3.8](https://github.com/descope/descope-js/compare/vue-sdk-3.3.7...vue-sdk-3.3.8) (2026-12-13)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.4`
+* `audit-management-widget` updated to version `0.9.25`
+* `role-management-widget` updated to version `0.10.25`
+* `user-management-widget` updated to version `0.22.4`
+* `user-profile-widget` updated to version `0.21.15`
+* `applications-portal-widget` updated to version `0.9.25`
+* `web-component` updated to version `4.10.1`
 ## [3.3.7](https://github.com/descope/descope-js/compare/vue-sdk-3.3.6...vue-sdk-3.3.7) (2026-12-10)
 
 ### Dependency Updates

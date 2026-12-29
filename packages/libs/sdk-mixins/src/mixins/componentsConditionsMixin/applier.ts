@@ -14,9 +14,14 @@ function escapeSelector(value: string): string {
   return value.replace(ATTR_SELECTOR_ESCAPE_PATTERN, '\\$1');
 }
 
-// IDs can repeat, so match all.
+// IDs can repeat, so match all. Built-in widget components carry `data-id`;
+// custom components added in the widget editor carry only `id` (as in flow
+// screens), so match either.
 function findComponents(root: ParentNode, id: string): Element[] {
-  return Array.from(root.querySelectorAll(`[data-id="${escapeSelector(id)}"]`));
+  const escaped = escapeSelector(id);
+  return Array.from(
+    root.querySelectorAll(`[data-id="${escaped}"], [id="${escaped}"]`),
+  );
 }
 
 function applyAction(el: Element, action: string): void {

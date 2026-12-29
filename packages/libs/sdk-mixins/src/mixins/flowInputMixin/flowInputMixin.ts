@@ -12,6 +12,7 @@ type FlowInputConfig = {
   // widget-specific context forwarded as-is (e.g. tenant, outboundAppId)
   tenant?: string;
   outboundAppId?: string;
+  thirdPartyAppId?: string;
 };
 
 /**

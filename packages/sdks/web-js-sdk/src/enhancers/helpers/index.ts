@@ -158,6 +158,16 @@ export const getUserFromResponse = async (
 // Detect if running in a native flow (e.g., mobile app with Descope bridge in a webview)
 export const isDescopeBridge = () => IS_BROWSER && !!window['descopeBridge'];
 
+export const isOidcRefreshToken = (token?: string): boolean => {
+  try {
+    return (
+      jwtDecode<{ token_type?: string }>(token).token_type === 'refresh_token'
+    );
+  } catch (e) {
+    return false;
+  }
+};
+
 /**
  * Check if a failed response indicates an invalid/expired session
  * Only specific routes should trigger logout/clear tokens behavior on failure

@@ -536,9 +536,11 @@ describe('oidcSession', () => {
         SSO_QUERY_PARAMS_WITH_ERROR_REDIRECT_MAX_AGE_MS + 1,
       ],
     ])('does not adopt %s', (_name, params, age) => {
+      // freeze the clock before linking so the stored time is exactly start
       const start = Date.now();
+      const now = jest.spyOn(Date, 'now').mockReturnValue(start);
       linkRunToSsoContext(RUN_ID, params, 'P1', 'sign-in');
-      jest.spyOn(Date, 'now').mockReturnValue(start + age);
+      now.mockReturnValue(start + age);
       expect(adoptRunSsoContext(RUN_ID, 'P1', 'sign-in')).toBeNull();
     });
 

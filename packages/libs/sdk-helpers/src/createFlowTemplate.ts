@@ -27,6 +27,7 @@ export type FlowConfig = {
   // widget-specific context
   tenant?: string;
   outboundAppId?: string;
+  thirdPartyAppId?: string;
 };
 
 /**

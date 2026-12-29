@@ -38,6 +38,7 @@ import {
   passwordManagerMixin,
   emailVerificationMixin,
   validationTrackingMixin,
+  footerMixin,
 } from '../mixins';
 import {
   AutoFocusOptions,
@@ -68,6 +69,7 @@ const BaseClass = compose(
   injectStyleMixin,
   telemetryMixin,
   validationTrackingMixin,
+  footerMixin,
 )(HTMLElement);
 
 // this base class is responsible for WC initialization
@@ -91,6 +93,7 @@ class BaseDescopeWc extends BaseClass {
       'validate-on-blur',
       'send-session-token',
       'style-id',
+      'passkey-domain',
     ];
   }
 
@@ -210,6 +213,8 @@ class BaseDescopeWc extends BaseClass {
     this.slotElement = document.createElement('slot');
     this.slotElement.classList.add('hidden');
     this.rootElement.appendChild(this.slotElement);
+
+    this.mountFooter();
   }
 
   get client() {
@@ -257,6 +262,11 @@ class BaseDescopeWc extends BaseClass {
     return res === 'true';
   }
 
+  // The passkey domain (WebAuthn RP ID) this page uses instead of the project's configured one
+  get passkeyDomain() {
+    return this.getAttribute('passkey-domain') || undefined;
+  }
+
   get refreshCookieName() {
     return this.getAttribute('refresh-cookie-name') || '';
   }
@@ -292,6 +302,10 @@ class BaseDescopeWc extends BaseClass {
 
   get outboundAppId() {
     return this.getAttribute('outbound-app-id');
+  }
+
+  get thirdPartyAppId() {
+    return this.getAttribute('third-party-app-id');
   }
 
   get outboundAppScopes() {
@@ -348,7 +362,9 @@ class BaseDescopeWc extends BaseClass {
       'style-id',
       'outbound-app-id',
       'outbound-app-scopes',
+      'third-party-app-id',
       'theme-override',
+      'passkey-domain',
     ];
 
     BaseDescopeWc.observedAttributes.forEach((attr: string) => {
@@ -755,6 +771,8 @@ class BaseDescopeWc extends BaseClass {
     );
 
     this.#flowState.subscribe(this.#onFlowChange.bind(this));
+
+    this.startFooter();
 
     this.#flowState.update({
       projectId: this.projectId,

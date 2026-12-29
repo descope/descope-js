@@ -1,4 +1,4 @@
-import { JWTResponse } from '@descope/core-js-sdk';
+import { JWTResponse, SdkFnWrapper } from '@descope/core-js-sdk';
 import Cookies from 'js-cookie';
 import { jwtDecode } from 'jwt-decode';
 import { BeforeRequestHook, WebJWTResponse } from '../../types';
@@ -17,6 +17,43 @@ import {
 } from '../helpers';
 import { CookieConfig, LastCookieOptions, SameSite } from './types';
 import logger from '../helpers/logger';
+
+// The longest a refresh holds the lock, it covers the HTTP client's worst case:
+// 4 attempts that each end in a Cloudflare 524 after ~100s, plus the retry delays
+const REFRESH_LOCK_HOLD_MS = 7 * 60 * 1000;
+
+// Runs fn while holding a lock shared by all tabs of the origin
+// Waiting tabs queue with no timeout, the holder releases the lock when fn settles or after REFRESH_LOCK_HOLD_MS
+// so a refresh that hangs lets the waiting tabs through one at a time instead of all at once
+// fn runs without the lock (same as before the lock existed) when the browser cannot give one:
+// - no Web Locks API: older browsers, some webviews, and pages served over plain http (secure contexts only)
+// - the lock request rejects: e.g. a sandboxed iframe without allow-same-origin, or a document being unloaded
+const withLock = async <T>(name: string, fn: () => Promise<T>): Promise<T> => {
+  if (!navigator.locks?.request) return fn();
+
+  let acquired = false;
+  let result: Promise<T>;
+  try {
+    await navigator.locks.request(name, async () => {
+      acquired = true;
+      result = fn();
+      let timer: ReturnType<typeof setTimeout>;
+      const holdLimit = new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, REFRESH_LOCK_HOLD_MS);
+      });
+      await Promise.race([result.catch(() => {}), holdLimit]);
+      clearTimeout(timer);
+    });
+  } catch (error) {
+    if (acquired) throw error;
+    logger.debug(
+      'Could not acquire refresh lock, refreshing without it',
+      error,
+    );
+    return fn();
+  }
+  return result;
+};
 
 /**
  * Store the session JWT as a cookie on the given domain and path with the given expiration.
@@ -335,4 +372,36 @@ export const beforeRequest =
     }
 
     return updatedConfig;
+  };
+
+/**
+ * With refresh token rotation, two refreshes that send the same refresh token revoke the whole token family
+ * so a refresh holds a lock shared by all tabs until the new tokens are persisted,
+ * and concurrent calls with the same arguments share the refresh already in flight
+ */
+export const serializeRefresh =
+  (lockName: string, getPersistedToken: () => string): SdkFnWrapper<{}> =>
+  (fn) => {
+    let inFlight: { key: string; promise: ReturnType<typeof fn> } | undefined;
+
+    return (...args) => {
+      const key = JSON.stringify(args);
+      if (inFlight?.key === key) return inFlight.promise;
+
+      const [token] = args;
+      const persistedToken = getPersistedToken();
+      const promise = withLock(lockName, () => {
+        // If the caller sent the persisted token and another tab rotated it while we waited, send the new one
+        const latestToken = getPersistedToken();
+        if (token && token === persistedToken && latestToken) {
+          args[0] = latestToken;
+        }
+        return fn(...args);
+      }).finally(() => {
+        if (inFlight?.promise === promise) inFlight = undefined;
+      });
+
+      inFlight = { key, promise };
+      return promise;
+    };
   };

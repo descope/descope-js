@@ -10,6 +10,7 @@ import {
   listDevices,
   listPasskeys,
   logout,
+  searchConsents,
   selectTenant,
 } from '../state/asyncActions';
 import { initialState } from '../state/initialState';
@@ -37,6 +38,7 @@ export const stateManagementMixin = createSingletonMixin(
           listDevices.reducer(builder);
           listPasskeys.reducer(builder);
           logout.reducer(builder);
+          searchConsents.reducer(builder);
           selectTenant.reducer(builder);
         },
         asyncActions: {
@@ -44,6 +46,7 @@ export const stateManagementMixin = createSingletonMixin(
           listDevices: listDevices.action,
           listPasskeys: listPasskeys.action,
           logout: logout.action,
+          searchConsents: searchConsents.action,
           selectTenant: selectTenant.action,
         },
       }),

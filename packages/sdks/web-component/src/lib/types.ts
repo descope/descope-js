@@ -40,7 +40,7 @@ export enum Direction {
 }
 
 export type LastAuthState = NonNullable<
-  NextFnReturnPromiseValue['data']['lastAuth']
+  NonNullable<NextFnReturnPromiseValue['data']>['lastAuth']
 > & {
   loginId?: string;
   name?: string;
@@ -368,6 +368,11 @@ export type ScriptModule = {
    */
   stop?: () => void;
   /**
+   * Called when the web component is removed from the page. Optional: a module that
+   * does not need it is left untouched (stop is not called on removal).
+   */
+  onDisconnect?: () => void;
+  /**
    * Presents the user with any required interaction to get a refreshed token or state,
    * e.g., a challenge or captcha.
    *
@@ -533,6 +538,9 @@ export interface ProjectConfiguration {
   flows: {
     [key: string]: FlowConfig; // dynamic key names for flows
   };
+  // true when the project shows the claim banner below the flow, outside the
+  // screen content; the SDK decides what to render
+  claimBanner?: boolean;
 }
 
 export type FlowStatus = 'loading' | 'error' | 'success' | 'ready' | 'initial';

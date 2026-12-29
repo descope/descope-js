@@ -199,7 +199,7 @@ describe('web-component', () => {
           {
             'sign-in': 1,
           },
-          { origin: 'http://localhost' },
+          { origin: 'http://localhost', passkeyDomain: '' },
           false,
         ),
       );
@@ -250,6 +250,7 @@ describe('web-component', () => {
               exchangeCode: 'code1',
               idpInitiated: true,
               origin: 'http://localhost',
+              passkeyDomain: '',
             },
           ),
         { timeout: WAIT_TIMEOUT },
@@ -339,6 +340,7 @@ describe('web-component', () => {
             {
               token: 'code1',
               origin: 'http://localhost',
+              passkeyDomain: '',
             },
           ),
         { timeout: WAIT_TIMEOUT },
@@ -421,7 +423,7 @@ describe('web-component', () => {
             {
               'sign-in': 0,
             },
-            { origin: 'http://localhost' },
+            { origin: 'http://localhost', passkeyDomain: '' },
           ),
         { timeout: WAIT_TIMEOUT },
       );
@@ -470,7 +472,7 @@ describe('web-component', () => {
             {
               'sign-in': 0,
             },
-            { token, origin: 'http://localhost' },
+            { token, origin: 'http://localhost', passkeyDomain: '' },
           ),
         { timeout: WAIT_TIMEOUT },
       );
@@ -511,7 +513,7 @@ describe('web-component', () => {
             {
               'sign-in': 0,
             },
-            { origin: 'http://localhost' },
+            { origin: 'http://localhost', passkeyDomain: '' },
           ),
         { timeout: WAIT_TIMEOUT },
       );
@@ -645,7 +647,7 @@ describe('web-component', () => {
             {
               'sign-in': 0,
             },
-            { origin: 'http://localhost' },
+            { origin: 'http://localhost', passkeyDomain: '' },
           ),
         { timeout: WAIT_TIMEOUT },
       );
@@ -687,7 +689,7 @@ describe('web-component', () => {
             {
               'sign-in': 0,
             },
-            { origin: 'http://localhost' },
+            { origin: 'http://localhost', passkeyDomain: '' },
           ),
         { timeout: WAIT_TIMEOUT },
       );
@@ -726,7 +728,7 @@ describe('web-component', () => {
             {
               'sign-in': 0,
             },
-            { origin: 'http://localhost' },
+            { origin: 'http://localhost', passkeyDomain: '' },
           ),
         { timeout: WAIT_TIMEOUT },
       );
@@ -767,6 +769,7 @@ describe('web-component', () => {
             {
               idpInitiated: true,
               origin: 'http://localhost',
+              passkeyDomain: '',
             },
           ),
         { timeout: WAIT_TIMEOUT },
@@ -839,7 +842,7 @@ describe('web-component', () => {
             {
               'sign-in': 0,
             },
-            { origin: 'http://localhost' },
+            { origin: 'http://localhost', passkeyDomain: '' },
           ),
         { timeout: WAIT_TIMEOUT },
       );
@@ -879,7 +882,7 @@ describe('web-component', () => {
             {
               'sign-in': 0,
             },
-            { origin: 'http://localhost' },
+            { origin: 'http://localhost', passkeyDomain: '' },
           ),
         { timeout: WAIT_TIMEOUT },
       );

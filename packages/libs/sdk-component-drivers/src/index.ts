@@ -11,6 +11,7 @@ export * from './FlowPopupDriver';
 export * from './MultiLineMappingsDriver';
 export * from './MultiSelectDriver';
 export * from './NotificationDriver';
+export * from './InboundAppsListDriver';
 export * from './OutboundAppsListDriver';
 export * from './SingleSelectDriver';
 export * from './TextDriver';

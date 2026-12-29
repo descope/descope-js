@@ -12,8 +12,8 @@ import type {
   FlowJWTResponse,
   ILogger,
   ThemeOptions,
+  OverrideThemes,
 } from '@descope/web-component';
-import type OverrideThemes from '@descope/web-component';
 import DescopeWc from '@descope/web-component';
 import type { CookieConfig, UserResponse } from '@descope/web-js-sdk';
 import React, { DOMAttributes } from 'react';
@@ -164,6 +164,8 @@ export type DescopeProps = {
   outboundAppId?: string;
   outboundAppScopes?: string[];
   popupOrigin?: string;
+  // the passkey domain (WebAuthn RP ID) to use on this page instead of the project's configured one
+  passkeyDomain?: string;
   errorTransformer?: (error: { text: string; type: string }) => string;
   // use to override screen's form inputs in flow execution
   form?: Record<string, any>;

@@ -311,6 +311,55 @@ describe('Descope', () => {
     });
   });
 
+  it('should render web-component with theme override as JSON', async () => {
+    const themeOverride = {
+      dark: {
+        globals: {
+          colors: {
+            primary: {
+              main: '#000',
+              dark: '#000',
+              light: '#fff',
+              highlight: '#111',
+              contrast: '#fff',
+            },
+          },
+        },
+      },
+    };
+    renderWithProvider(
+      <Descope flowId="flow-1" themeOverride={themeOverride} />,
+    );
+    await waitFor(() => {
+      expect(document.querySelector('descope-wc')).toHaveAttribute(
+        'theme-override',
+        JSON.stringify(themeOverride),
+      );
+    });
+  });
+
+  it('should render web-component with passkey-domain when provided', async () => {
+    renderWithProvider(
+      <Descope flowId="flow-1" passkeyDomain="app.example.com" />,
+    );
+    await waitFor(() => {
+      expect(document.querySelector('descope-wc')).toHaveAttribute(
+        'passkey-domain',
+        'app.example.com',
+      );
+    });
+  });
+
+  it('should render web-component without passkey-domain by default', async () => {
+    renderWithProvider(<Descope flowId="flow-1" />);
+    await waitFor(() => {
+      expect(document.querySelector('descope-wc')).toBeInTheDocument();
+    });
+    expect(document.querySelector('descope-wc')).not.toHaveAttribute(
+      'passkey-domain',
+    );
+  });
+
   it('should render web-component with store-last-authenticated-user', async () => {
     render(
       <AuthProvider projectId="project-1" storeLastAuthenticatedUser>

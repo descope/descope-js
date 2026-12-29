@@ -21,6 +21,7 @@ import {
   FLOW_TIMED_OUT_ERROR_CODE,
   NONCE_VALIDATION_ERROR_CODE,
   POLLING_STATUS_NOT_FOUND_ERROR_CODE,
+  REDIRECT_UNLOCK_TIMEOUT_MS,
   RESPONSE_ACTIONS,
   SDK_SCRIPTS_LOAD_TIMEOUT,
   URL_CODE_PARAM_NAME,
@@ -184,6 +185,11 @@ class DescopeWc extends BaseDescopeWc {
     });
   }
 
+  // true while a redirect is unloading the page, components stay locked until then
+  #isLeavingPage = false;
+
+  #redirectUnlockTimeout: ReturnType<typeof setTimeout>;
+
   #eventsCbRefs = {
     visibilitychange: this.#syncStateWithVisibility.bind(this),
     dataSource: (e: CustomEvent) => this.#dataSources.handleEvent(e),
@@ -201,6 +207,16 @@ class DescopeWc extends BaseDescopeWc {
 
   #syncStateWithVisibility() {
     if (!document.hidden) {
+      // a mobile browser may open the url in another app and keep this page
+      // iPadOS sends a Mac user agent, only the touch points tell it apart
+      const isIpad =
+        /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+      if (this.#isLeavingPage && (this.#isMobileOrTablet() || isIpad)) {
+        this.#isLeavingPage = false;
+        clearTimeout(this.#redirectUnlockTimeout);
+        this.#dispatch('popupclosed', {});
+      }
+
       // Defer the update a bit, it won't work otherwise
       setTimeout(() => {
         // Trigger state update that will redirect/resume polling and pending deferred actions
@@ -409,7 +425,7 @@ class DescopeWc extends BaseDescopeWc {
         }
         const download = this.injectNpmLib(
           '@descope/flow-scripts',
-          '1.0.24', // currently using a fixed version when loading scripts
+          '1.0.34', // currently using a fixed version when loading scripts
           `dist/${script.id}.js`,
         );
         this.#sdkScriptDownloads.set(script.id, download);
@@ -659,6 +675,7 @@ class DescopeWc extends BaseDescopeWc {
     this.flowState.unsubscribeAll();
     this.stepState.unsubscribeAll();
     this.#resetPollingTimeout();
+    clearTimeout(this.#redirectUnlockTimeout);
     this.#conditionalUiAbortController?.abort();
     this.#conditionalUiAbortController = null;
     this.clearEmailVerification();
@@ -671,6 +688,26 @@ class DescopeWc extends BaseDescopeWc {
       DATA_SOURCE_EVENT,
       this.#eventsCbRefs.dataSource,
     );
+
+    // Tell the SDK script modules that want it. Other modules are left running, because
+    // nothing calls start() again when the element is attached again.
+    try {
+      this.loadSdkScriptsModules().forEach((module) => {
+        try {
+          module.onDisconnect?.();
+        } catch (e) {
+          this.loggerWrapper.error(
+            `Failed to run onDisconnect of ${module.id} script module`,
+            e?.message,
+          );
+        }
+      });
+    } catch (e) {
+      this.loggerWrapper.error(
+        'Failed to run onDisconnect of script modules',
+        e?.message,
+      );
+    }
   }
 
   async getPageContent(htmlFilename: string, htmlLocaleFilename: string) {
@@ -916,6 +953,8 @@ class DescopeWc extends BaseDescopeWc {
     let conditionInteractionId: string;
     const abTestingKey = getABTestingKey();
     const { outboundAppId, outboundAppScopes } = this;
+    const thirdPartyAppId =
+      this.thirdPartyAppId || ssoQueryParams.thirdPartyAppId;
     const loginId = this.sdk.getLastUserLoginId();
     // Switching flows: turn tracking off before we know the new flow's setting,
     // so the previous flow's "on" cannot carry over while the config resolves.
@@ -1021,13 +1060,19 @@ class DescopeWc extends BaseDescopeWc {
       }
 
       // As an optimization - we want to show the first screen if it is possible
-      if (!showFirstScreenOnExecutionInit(startScreenId, ssoQueryParams)) {
+      if (
+        !showFirstScreenOnExecutionInit(startScreenId, {
+          ...ssoQueryParams,
+          thirdPartyAppId,
+        })
+      ) {
         const sdkResp = await this.sdk.flow.start(
           flowId,
           {
             tenant,
             redirectAuth,
             ...ssoQueryParams,
+            thirdPartyAppId,
             client: this.client,
             ...(redirectUrl && { redirectUrl }),
             lastAuth: getLastAuth(loginId, this.loggerWrapper),
@@ -1044,6 +1089,7 @@ class DescopeWc extends BaseDescopeWc {
           flowVersions,
           {
             origin: this.#origin,
+            ...this.#passkeyDomainInput,
             ...this.formConfigValues,
             ...(code ? { exchangeCode: code, idpInitiated: true } : {}),
             ...(ssoQueryParams.descopeIdpInitiated && { idpInitiated: true }),
@@ -1101,6 +1147,7 @@ class DescopeWc extends BaseDescopeWc {
           exchangeCode: code,
           exchangeError,
           origin: this.#origin,
+          ...this.#passkeyDomainInput,
         },
       );
       this.#handleSdkResponse(sdkResp);
@@ -1215,8 +1262,9 @@ class DescopeWc extends BaseDescopeWc {
             'Received popup message',
             JSON.stringify(event.data),
           );
+          // shouldUsePopupPostMessage already checked that popup-origin parses
           const expectedOrigin = usePostMessageFallback
-            ? this.popupOrigin
+            ? new URL(this.popupOrigin).origin
             : window.location.origin;
 
           if (event.origin !== expectedOrigin) {
@@ -1275,6 +1323,8 @@ class DescopeWc extends BaseDescopeWc {
         // the final redirect back to the app ends an OIDC login, so its stored
         // context goes now, but only once the redirect passed validation. A magic
         // link page keeps its adopted context out of flow state, so it is passed in separately.
+        this.#isLeavingPage = false;
+        clearTimeout(this.#redirectUnlockTimeout);
         if (this.#isRedirectAllowed(redirectTo)) {
           clearSsoContextOnAppRedirect(
             redirectTo,
@@ -1288,14 +1338,17 @@ class DescopeWc extends BaseDescopeWc {
           );
           this.handleRedirect(redirectTo);
         }
-        // on web we should not get here as when a redirect is performed the contents of the page immediately change,
-        // but on mobile, there is usually no redirect in place, instead the url is opened in a new browser tab
-        // while the flow continues to run inside a webview.
-        // so we need to reset the loading state of the components, otherwise, they'll be stuck in loading state
-        // and become unclickable, and we need to reset the flow state to allow the user to click the button more than once
-        // otherwise consecutive next response will not cause any change to the state and thus will not be handled
+        // otherwise a second response with the same url changes nothing and is not handled
         this.flowState.update({ redirectTo: 'no-op' });
-        this.#dispatch('popupclosed', {});
+        // unlock only if the page stays, e.g. a mobile webview opening the url in a browser tab
+        if (this.#isLeavingPage) {
+          this.#redirectUnlockTimeout = setTimeout(() => {
+            this.#isLeavingPage = false;
+            this.#dispatch('popupclosed', {});
+          }, REDIRECT_UNLOCK_TIMEOUT_MS);
+        } else {
+          this.#dispatch('popupclosed', {});
+        }
       }
       return;
     }
@@ -1449,7 +1502,12 @@ class DescopeWc extends BaseDescopeWc {
     // If there is a start screen id, next action should start the flow
     // But if any of the sso params are not empty, this optimization doesn't happen
     // because Descope may decide not to show the first screen (in cases like a user is already logged in) - this is more relevant for SSO scenarios
-    if (showFirstScreenOnExecutionInit(startScreenId, ssoQueryParams)) {
+    if (
+      showFirstScreenOnExecutionInit(startScreenId, {
+        ...ssoQueryParams,
+        thirdPartyAppId,
+      })
+    ) {
       stepStateUpdate.next = async (interactionId, inputs) => {
         const screenScripts = flowConfig?.clientScripts || [];
         await this.#runSdkScriptsModules(screenScripts);
@@ -1460,6 +1518,7 @@ class DescopeWc extends BaseDescopeWc {
             tenant,
             redirectAuth,
             ...ssoQueryParams,
+            thirdPartyAppId,
             lastAuth,
             preview: this.preview,
             abTestingKey,
@@ -1476,6 +1535,7 @@ class DescopeWc extends BaseDescopeWc {
           flowVersions,
           {
             origin: this.#origin,
+            ...this.#passkeyDomainInput,
             ...this.formConfigValues,
             ...this.getComponentsContext(),
             ...transformScreenInputs(inputs),
@@ -1508,6 +1568,7 @@ class DescopeWc extends BaseDescopeWc {
           projectConfig.componentsVersion,
           {
             origin: this.#origin,
+            ...this.#passkeyDomainInput,
             ...this.getComponentsContext(),
             ...transformScreenInputs(input),
           },
@@ -1595,7 +1656,17 @@ class DescopeWc extends BaseDescopeWc {
   // this function is used to handle redirects in the web component
   // it can be overridden by the user to handle redirects in a custom way
   handleRedirect = (redirectTo: string) => {
-    if (this.#isRedirectAllowed(redirectTo)) window.location.assign(redirectTo);
+    if (!this.#isRedirectAllowed(redirectTo)) return;
+    // native webviews, custom app schemes and #fragment changes keep the current page
+    const target = new URL(redirectTo, window.location.href);
+    const isSameDocument =
+      target.href.includes('#') &&
+      target.href.split('#')[0] === window.location.href.split('#')[0];
+    this.#isLeavingPage =
+      !(window as any).descopeBridge &&
+      /^https?:$/.test(target.protocol) &&
+      !isSameDocument;
+    window.location.assign(redirectTo);
   };
 
   // skips navigation to non-navigable schemes and resets the loading state
@@ -1968,26 +2039,32 @@ class DescopeWc extends BaseDescopeWc {
     });
   };
 
-  // we want to get the start params only if we don't have it already
-  #getWebauthnConditionalUiStartParams = withMemCache(async () => {
-    try {
-      const startResp = await this.sdk.webauthn.signIn.start(
-        '',
-        window.location.origin,
-      ); // when using conditional UI we need to call start without identifier
-      if (!startResp.ok) {
-        this.loggerWrapper.warn(
-          'Webauthn start failed',
-          startResp?.error?.errorMessage,
-        );
+  // we want to get the start params only if we don't have it already for this passkey domain
+  #getWebauthnConditionalUiStartParams = withMemCache(
+    async (passkeyDomain?: string) => {
+      try {
+        const startResp = await this.sdk.webauthn.signIn.start(
+          '',
+          window.location.origin,
+          undefined,
+          undefined,
+          undefined,
+          passkeyDomain,
+        ); // when using conditional UI we need to call start without identifier
+        if (!startResp.ok) {
+          this.loggerWrapper.warn(
+            'Webauthn start failed',
+            startResp?.error?.errorMessage,
+          );
+        }
+        return startResp.data;
+      } catch (err) {
+        this.loggerWrapper.warn('Webauthn start failed', err.message);
       }
-      return startResp.data;
-    } catch (err) {
-      this.loggerWrapper.warn('Webauthn start failed', err.message);
-    }
 
-    return undefined;
-  });
+      return undefined;
+    },
+  );
 
   /**
    * this is needed because Conditional UI does not work on all input names
@@ -2025,7 +2102,8 @@ class DescopeWc extends BaseDescopeWc {
 
     if (conditionalUiInput && (await isConditionalLoginSupported())) {
       const { options, transactionId } =
-        (await this.#getWebauthnConditionalUiStartParams()) || {};
+        (await this.#getWebauthnConditionalUiStartParams(this.passkeyDomain)) ||
+        {};
 
       if (options && transactionId) {
         this.#handleConditionalUiInput(conditionalUiInput);
@@ -2257,6 +2335,11 @@ class DescopeWc extends BaseDescopeWc {
     };
   }
 
+  // sent wherever origin is sent, empty when unset so a flow drops the domain an earlier page named
+  get #passkeyDomainInput() {
+    return { passkeyDomain: this.passkeyDomain || '' };
+  }
+
   get #origin() {
     return this.nativeOptions?.origin || window.location.origin;
   }
@@ -2370,6 +2453,10 @@ class DescopeWc extends BaseDescopeWc {
     const screenClientScripts =
       this.flowState.current?.screenState?.clientScripts || [];
 
+    // left over when the user came back from a previous redirect
+    clearTimeout(this.#redirectUnlockTimeout);
+    this.#isLeavingPage = false;
+
     // Set in the click task - from the nextRequestStatus subscriber below they
     // land a task late and a second submit slips through. #handleSubmit reads
     // them back as its guard: the components only refuse a repeat via click(),
@@ -2433,6 +2520,8 @@ class DescopeWc extends BaseDescopeWc {
 
       this.#prevPageShowListener = (e) => {
         if (e.persisted) {
+          window.removeEventListener('pageshow', this.#prevPageShowListener);
+          clearTimeout(this.#redirectUnlockTimeout);
           this.logger.debug(
             'Page was loaded from cache, restoring components state',
           );
@@ -2440,9 +2529,7 @@ class DescopeWc extends BaseDescopeWc {
         }
       };
       // we want to restore the components state when the page is shown from cache
-      window.addEventListener('pageshow', this.#prevPageShowListener, {
-        once: true,
-      });
+      window.addEventListener('pageshow', this.#prevPageShowListener);
 
       // we want to restore the components state when the screenId is updated
       const unsubscribeScreenIdUpdates = this.stepState?.subscribe(
@@ -2562,6 +2649,7 @@ class DescopeWc extends BaseDescopeWc {
             // is performed in the native app, so a custom origin needs to be injected
             // into the webauthn request data.
             origin: this.#origin,
+            ...this.#passkeyDomainInput,
             ...(evpToken && { evpToken }),
           };
 
@@ -2742,18 +2830,13 @@ class DescopeWc extends BaseDescopeWc {
   // Determine if we should use postMessage fallback (popup-origin attribute exists)
   protected shouldUsePopupPostMessage(): boolean {
     if (!this.popupOrigin) return false;
-    let origin: string;
     try {
-      origin = new URL(this.popupOrigin).origin;
+      // validate origin format. popup-origin is set by the app, not the popup, and
+      // onPostMessage still accepts messages from that origin only
+      // eslint-disable-next-line no-new
+      new URL(this.popupOrigin);
     } catch {
       return false; // malformed origin -> ignore
-    }
-    if (origin !== window.location.origin) {
-      this.loggerWrapper.warn(
-        'Cross-origin popup-origin is not supported; host the popup redirect page on this origin',
-        this.popupOrigin,
-      );
-      return false;
     }
     return true;
   }
@@ -2767,14 +2850,14 @@ class DescopeWc extends BaseDescopeWc {
       : undefined;
     if (requestsPostMessage && !targetOrigin) {
       this.loggerWrapper.warn(
-        'Cross-origin popup postMessage is not supported; host the popup redirect page on the opener origin',
+        'Popup opener origin is not approved for this project, add it to the approved domains to send the OAuth result to it',
         openerOrigin,
       );
     }
 
     const message = { data: { code, exchangeError }, action: 'code' };
 
-    // postMessage fallback only targets a same-origin opener.
+    // postMessage fallback: same-origin opener, or a cross-origin opener Descope attested
     if (targetOrigin) {
       this.loggerWrapper.debug(
         'Using postMessage fallback to notify opener in origin',

@@ -2,6 +2,122 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [4.14.7](https://github.com/descope/descope-js/compare/web-component-4.14.6...web-component-4.14.7) (2026-12-27)
+
+### Dependency Updates
+
+* `sdk-mixins` updated to version `0.31.1`
+
+### Bug Fixes
+
+* **web-component:** published types compile without skipLibCheck under node resolution RELEASE ([#1635](https://github.com/descope/descope-js/issues/1635)) ([e88a164](https://github.com/descope/descope-js/commit/e88a164717836baeab79b1bbc918e84111644596)), closes [#1625](https://github.com/descope/descope-js/issues/1625)
+
+## [4.14.6](https://github.com/descope/descope-js/compare/web-component-4.14.5...web-component-4.14.6) (2026-12-25)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.6`
+## [4.14.5](https://github.com/descope/descope-js/compare/web-component-4.14.4...web-component-4.14.5) (2026-12-24)
+
+
+### Bug Fixes
+
+* **web-component:** keep the SSO button locked until the page leaves RELEASE ([#1634](https://github.com/descope/descope-js/issues/1634)) ([96f7783](https://github.com/descope/descope-js/commit/96f778318c7b69229f4a93361c21597be4e7e697))
+
+## [4.14.4](https://github.com/descope/descope-js/compare/web-component-4.14.3...web-component-4.14.4) (2026-12-24)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.5`
+## [4.14.3](https://github.com/descope/descope-js/compare/web-component-4.14.2...web-component-4.14.3) (2026-12-24)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.4`
+
+### Bug Fixes
+
+* SDK types compile without skipLibCheck or bundler resolution RELEASE ([#1627](https://github.com/descope/descope-js/issues/1627)) ([23b0639](https://github.com/descope/descope-js/commit/23b0639cf4ae7fbd1653568ee7b6fa82fca9b596)), closes [#1625](https://github.com/descope/descope-js/issues/1625) [#1068](https://github.com/descope/descope-js/issues/1068) [#1072](https://github.com/descope/descope-js/issues/1072) [#1077](https://github.com/descope/descope-js/issues/1077)
+
+## [4.14.2](https://github.com/descope/descope-js/compare/web-component-4.14.1...web-component-4.14.2) (2026-12-22)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.3`
+
+### Bug Fixes
+
+* **web-component:** drop unsafe URL schemes from templated screen attributes RELEASE ([#1626](https://github.com/descope/descope-js/issues/1626)) ([a897615](https://github.com/descope/descope-js/commit/a897615b0253b3886fff5a00fb99f93ee91fa9ab)), closes [descope/etc#22044](https://github.com/descope/etc/issues/22044) [descope/web-components-ui#1186](https://github.com/descope/web-components-ui/issues/1186)
+
+## [4.14.1](https://github.com/descope/descope-js/compare/web-component-4.14.0...web-component-4.14.1) (2026-12-21)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.2`
+## [4.14.0](https://github.com/descope/descope-js/compare/web-component-4.13.0...web-component-4.14.0) (2026-12-20)
+
+### Dependency Updates
+
+* `sdk-helpers` updated to version `0.13.0`
+* `sdk-mixins` updated to version `0.31.0`
+
+### Features
+
+* **user-profile-widget:** add connected apps and agents section ([#1612](https://github.com/descope/descope-js/issues/1612)) ([cc37cb2](https://github.com/descope/descope-js/commit/cc37cb26c48552a9c6530b149e1b6c1b164e0c04)), closes [descope/etc#21412](https://github.com/descope/etc/issues/21412) [descope/backend#4543](https://github.com/descope/backend/issues/4543) [descope/content#2755](https://github.com/descope/content/issues/2755) [descope/web-components-ui#1183](https://github.com/descope/web-components-ui/issues/1183) [descope/console-app#6401](https://github.com/descope/console-app/issues/6401) [descope/integrationtests#15876](https://github.com/descope/integrationtests/issues/15876)
+
+## [4.13.0](https://github.com/descope/descope-js/compare/web-component-4.12.0...web-component-4.13.0) (2026-12-17)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.1`
+
+### Features
+
+* **web-component:** passkey-domain attribute for flows ([#1614](https://github.com/descope/descope-js/issues/1614)) ([e78b276](https://github.com/descope/descope-js/commit/e78b27650895b96d94aea1b94295cb1826616f4b))
+
+## [4.12.0](https://github.com/descope/descope-js/compare/web-component-4.11.0...web-component-4.12.0) (2026-12-16)
+
+
+### Features
+
+* **web-component:** config.json flow footer and claim banner RELEASE ([#1577](https://github.com/descope/descope-js/issues/1577)) ([08ce9b1](https://github.com/descope/descope-js/commit/08ce9b163afbd8e3f67bc4e5c008088d7926d008)), closes [backend#4074](https://github.com/descope/backend/issues/4074) [content#2713](https://github.com/descope/content/issues/2713) [descope/etc#20279](https://github.com/descope/etc/issues/20279) [web-components-ui#1173](https://github.com/descope/web-components-ui/issues/1173) [backend#4134](https://github.com/descope/backend/issues/4134) [web-components-ui#1173](https://github.com/descope/web-components-ui/issues/1173)
+
+## [4.11.0](https://github.com/descope/descope-js/compare/web-component-4.10.4...web-component-4.11.0) (2026-12-14)
+
+
+### Features
+
+* **web-component:** stop client scripts on disconnect, add Amplitude e2e RELEASE ([#1595](https://github.com/descope/descope-js/issues/1595)) ([da82ec1](https://github.com/descope/descope-js/commit/da82ec1614f1876997f9ff1b4ae8285708acc3ad)), closes [descope/etc#21229](https://github.com/descope/etc/issues/21229)
+
+## [4.10.4](https://github.com/descope/descope-js/compare/web-component-4.10.3...web-component-4.10.4) (2026-12-14)
+
+### Dependency Updates
+
+* `sdk-mixins` updated to version `0.30.4`
+
+### Bug Fixes
+
+* **web-component:** re-release web-component, sdk-mixins and widgets with build output RELEASE ([#1609](https://github.com/descope/descope-js/issues/1609)) ([7367cb4](https://github.com/descope/descope-js/commit/7367cb4c743affdf2f0d74909a2ed7205c90c362)), closes [#1608](https://github.com/descope/descope-js/issues/1608) [#1608](https://github.com/descope/descope-js/issues/1608) [#1606](https://github.com/descope/descope-js/issues/1606) [#1608](https://github.com/descope/descope-js/issues/1608)
+
+## [4.10.3](https://github.com/descope/descope-js/compare/web-component-4.10.2...web-component-4.10.3) (2026-12-14)
+
+
+### Bug Fixes
+
+* **web-component:** restore attested cross-origin OAuth popup handoff RELEASE ([#1606](https://github.com/descope/descope-js/issues/1606)) ([08ecbcc](https://github.com/descope/descope-js/commit/08ecbccccf46174cec771aa708f8315c32fa67e8)), closes [#1571](https://github.com/descope/descope-js/issues/1571) [#1502](https://github.com/descope/descope-js/issues/1502) [#1502](https://github.com/descope/descope-js/issues/1502) [#1571](https://github.com/descope/descope-js/issues/1571) [#1571](https://github.com/descope/descope-js/issues/1571) [#1571](https://github.com/descope/descope-js/issues/1571) [#1502](https://github.com/descope/descope-js/issues/1502) [descope/auth-hosting#3319](https://github.com/descope/auth-hosting/issues/3319)
+
+## [4.10.2](https://github.com/descope/descope-js/compare/web-component-4.10.1...web-component-4.10.2) (2026-12-13)
+
+
+### Bug Fixes
+
+* **web-component:** bump @descope/flow-scripts to 1.0.33 RELEASE ([#1604](https://github.com/descope/descope-js/issues/1604)) ([d262272](https://github.com/descope/descope-js/commit/d262272943d2f481b266446dd5ade03baba19963))
+
+## [4.10.1](https://github.com/descope/descope-js/compare/web-component-4.10.0...web-component-4.10.1) (2026-12-13)
+
+### Dependency Updates
+
+* `sdk-mixins` updated to version `0.30.3`
 ## [4.10.0](https://github.com/descope/descope-js/compare/web-component-4.9.2...web-component-4.10.0) (2026-12-10)
 
 ### Dependency Updates

@@ -2,6 +2,58 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [0.10.34](https://github.com/descope/descope-js/compare/role-management-widget-0.10.33...role-management-widget-0.10.34) (2026-12-27)
+
+### Dependency Updates
+
+* `sdk-mixins` updated to version `0.31.1`
+## [0.10.33](https://github.com/descope/descope-js/compare/role-management-widget-0.10.32...role-management-widget-0.10.33) (2026-12-25)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.6`
+## [0.10.32](https://github.com/descope/descope-js/compare/role-management-widget-0.10.31...role-management-widget-0.10.32) (2026-12-24)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.5`
+## [0.10.31](https://github.com/descope/descope-js/compare/role-management-widget-0.10.30...role-management-widget-0.10.31) (2026-12-24)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.4`
+## [0.10.30](https://github.com/descope/descope-js/compare/role-management-widget-0.10.29...role-management-widget-0.10.30) (2026-12-22)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.3`
+## [0.10.29](https://github.com/descope/descope-js/compare/role-management-widget-0.10.28...role-management-widget-0.10.29) (2026-12-21)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.2`
+## [0.10.28](https://github.com/descope/descope-js/compare/role-management-widget-0.10.27...role-management-widget-0.10.28) (2026-12-20)
+
+### Dependency Updates
+
+* `sdk-helpers` updated to version `0.13.0`
+* `sdk-mixins` updated to version `0.31.0`
+* `sdk-component-drivers` updated to version `0.20.0`
+## [0.10.27](https://github.com/descope/descope-js/compare/role-management-widget-0.10.26...role-management-widget-0.10.27) (2026-12-17)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.1`
+## [0.10.26](https://github.com/descope/descope-js/compare/role-management-widget-0.10.25...role-management-widget-0.10.26) (2026-12-14)
+
+### Dependency Updates
+
+* `sdk-mixins` updated to version `0.30.4`
+## [0.10.25](https://github.com/descope/descope-js/compare/role-management-widget-0.10.24...role-management-widget-0.10.25) (2026-12-13)
+
+### Dependency Updates
+
+* `sdk-mixins` updated to version `0.30.3`
 ## [0.10.24](https://github.com/descope/descope-js/compare/role-management-widget-0.10.23...role-management-widget-0.10.24) (2026-12-10)
 
 ### Dependency Updates

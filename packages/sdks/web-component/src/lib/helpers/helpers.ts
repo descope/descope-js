@@ -27,6 +27,7 @@ import {
   APPLICATION_SCOPES_PARAM_NAME,
   SDK_SCRIPT_RESULTS_KEY,
   URL_REDIRECT_MODE_PARAM_NAME,
+  URL_POPUP_OPENER_ORIGIN_PARAM_NAME,
 } from '../constants';
 import { EXCLUDED_STATE_KEYS } from '../constants/customScreens';
 import { isHiddenByCondition } from './realtime-conditions/applier';
@@ -80,7 +81,7 @@ export function withRetry<TArgs extends any[], TReturn>(
         if (attempt < maxRetries) {
           // eslint-disable-next-line no-await-in-loop
           await new Promise((resolve) => {
-            setTimeout(resolve, timeoutMs * Math.pow(2, attempt + 1));
+            setTimeout(resolve, timeoutMs * 2 ** (attempt + 1));
           });
         }
       }
@@ -251,11 +252,26 @@ function toOrigin(value?: string) {
   }
 }
 
-// window.name and URL query parameters are both controlled by whoever opened the popup.
-// A cross-origin opener cannot be authenticated by comparing those two claims.
+// the opener origin Descope attests for this popup, written only on the redirect it builds for a flow popup.
+// more than one value means the URL was tampered with, so none of them is used
+function getPopupOpenerOriginFromUrl() {
+  const values = new URLSearchParams(window.location.search).getAll(
+    URL_POPUP_OPENER_ORIGIN_PARAM_NAME,
+  );
+  return values.length === 1 ? values[0] : undefined;
+}
+
+// window.name is set by whoever opened this popup, so its origin is only a claim. We post to it only
+// when it is this page's origin, or when it equals the origin Descope attested on the redirect: the
+// backend writes that only after checking the flow request's Origin against the project's approved
+// domains, so an opener that names its own origin gets nothing unless that origin is approved.
 export function getTrustedPopupOpenerOrigin(openerOrigin: string) {
   const origin = toOrigin(openerOrigin);
-  return origin === window.location.origin ? origin : undefined;
+  if (!origin) return undefined;
+  if (origin === window.location.origin) return origin;
+  return toOrigin(getPopupOpenerOriginFromUrl()) === origin
+    ? origin
+    : undefined;
 }
 
 export function clearCodeFromUrl() {
