@@ -142,6 +142,16 @@ function isChoiceField(el: Element, value: unknown): boolean {
   );
 }
 
+// DescopeWc renames an empty passkey (webauthn) field to `user-<name>`.
+// Undo the prefix so it still counts as `<name>` for live conditions.
+const CONDITIONAL_UI_NAME_PREFIX = 'user-';
+function liveInputName(el: Element, name: string): string {
+  return el.getAttribute('autocomplete') === 'webauthn' &&
+    name.startsWith(CONDITIONAL_UI_NAME_PREFIX)
+    ? name.slice(CONDITIONAL_UI_NAME_PREFIX.length)
+    : name;
+}
+
 // Current values of the live inputs, with their JSON type (a checkbox is a
 // boolean). Passwords and excluded fields are never read, even if listed.
 function readLiveInputs(
@@ -150,7 +160,13 @@ function readLiveInputs(
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   names.forEach((name) => {
-    const el = findInputForFormKey(root, toFormKey(name));
+    const el =
+      findInputForFormKey(root, toFormKey(name)) ||
+      root.querySelector(
+        `[autocomplete="webauthn"][name="${escapeSelector(
+          CONDITIONAL_UI_NAME_PREFIX + name,
+        )}"]`,
+      );
     if (!el) return;
     if (el.hasAttribute(DESCOPE_ATTRIBUTE_EXCLUDE_FIELD)) return;
     if (isPasswordField(el)) return;
@@ -535,7 +551,10 @@ export const componentConditionsMixin = createSingletonMixin(
         const value = readInputValue(target);
         runtime.snapshot[key] = value;
 
-        if (runtime.live?.formKeys.has(key)) {
+        if (
+          runtime.live?.formKeys.has(key) ||
+          runtime.live?.formKeys.has(toFormKey(liveInputName(target, name)))
+        ) {
           this.#scheduleLiveConditions(
             e.type === 'change' && isChoiceField(target, value),
           );

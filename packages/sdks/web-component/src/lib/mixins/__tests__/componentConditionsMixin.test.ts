@@ -1628,6 +1628,60 @@ describe('componentConditionsMixin live conditions', () => {
     expect(sender).toHaveBeenCalledWith({ email: 'jane@acme.com' });
   });
 
+  it('treats a passkey field renamed to user-<name> as <name>', async () => {
+    const { root } = setup(
+      {
+        form: {},
+        liveConditions: liveState({ 'liveConditions.0': false }, ['loginId']),
+      },
+      {},
+    );
+    // DescopeWc renames an empty passkey field and restores the name later
+    const login = mkInput(root, 'user-loginId', '');
+    login.setAttribute('autocomplete', 'webauthn');
+    // same swap as DescopeWc, on the field's own listener (runs after ours)
+    login.addEventListener('input', () =>
+      login.setAttribute('name', login.value ? 'loginId' : 'user-loginId'),
+    );
+
+    await typeAndWait(login, 'jane@acme.com');
+    expect(sender).toHaveBeenLastCalledWith({ loginId: 'jane@acme.com' });
+
+    await typeAndWait(login, '');
+    expect(sender).toHaveBeenLastCalledWith({ loginId: '' });
+  });
+
+  it('keeps matching a passkey field whose real name starts with user-', async () => {
+    const { root } = setup(
+      {
+        form: {},
+        liveConditions: liveState({ 'liveConditions.0': false }, ['user-code']),
+      },
+      {},
+    );
+    const code = mkInput(root, 'user-code', '');
+    code.setAttribute('autocomplete', 'webauthn');
+
+    await typeAndWait(code, 'abc');
+
+    expect(sender).toHaveBeenLastCalledWith({ 'user-code': 'abc' });
+  });
+
+  it('does not strip user- from a field that is not a passkey field', async () => {
+    const { root } = setup(
+      {
+        form: {},
+        liveConditions: liveState({ 'liveConditions.0': false }, ['loginId']),
+      },
+      {},
+    );
+    const other = mkInput(root, 'user-loginId', '');
+
+    await typeAndWait(other, 'jane@acme.com');
+
+    expect(sender).not.toHaveBeenCalled();
+  });
+
   it('sends once at mount when a field differs from what the render used', async () => {
     const { root } = mountHost();
     const host = root.parentElement as HostWithMixin;
