@@ -20,8 +20,9 @@ import { LOGGED_IN_INDICATOR_KEY } from './constants';
  * Once any successful auth has written DSLI, the fallback is no longer
  * load-bearing and can be dropped in a future cleanup.
  *
- * Both keys are intentionally unprefixed — `storagePrefix` is consumed by
- * `withPersistTokens` and not propagated to other enhancers.
+ * Both keys are intentionally unprefixed — `storagePrefix` only applies to the
+ * keys `withPersistTokens` writes, even though it now passes it down to inner
+ * enhancers (auto refresh reads the persisted refresh token with it).
  */
 export function hasLoginIndicator(): boolean {
   return (

@@ -1010,8 +1010,8 @@ importers:
         specifier: workspace:*
         version: link:../core-js-sdk
       '@descope/node-sdk':
-        specifier: 3.1.0
-        version: 3.1.0
+        specifier: 3.2.0
+        version: 3.2.0
       '@descope/react-sdk':
         specifier: workspace:*
         version: link:../react-sdk
@@ -4708,8 +4708,8 @@ packages:
   '@descope/flow-scripts@1.0.34':
     resolution: {integrity: sha512-TDlFxMYjj9yLT2rtJQtN94q3/e4a4xi+fHpLsAUUWkdCt9M/C72H+x9ePHslZbX+yziWPwRX3KOZSzO/ndu4ng==}
 
-  '@descope/node-sdk@3.1.0':
-    resolution: {integrity: sha512-WyEs0uyCEK0dpwSyoJIa2NdrmFyL04AgTOc88/5MXXVzRj/LLJ7UJTH5VUdmxOzGMgI91YA2MGdMSvJXVJNsiA==}
+  '@descope/node-sdk@3.2.0':
+    resolution: {integrity: sha512-xfQEptwbZlPkFzf6uyZPCUlYjjMojIE7ICQ7oWkzyZw9V8ZX+rCUW8J8n/MkJxw8HAJhD3u0yY4vGVtlglbxSQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
 
   '@descope/web-components-ui@3.26.3':
@@ -18647,7 +18647,7 @@ snapshots:
     dependencies:
       '@fingerprintjs/fingerprintjs-pro': 3.12.11
 
-  '@descope/node-sdk@3.1.0':
+  '@descope/node-sdk@3.2.0':
     dependencies:
       '@descope/core-js-sdk': 2.80.0
       jose: 6.2.19

@@ -1,3 +1,5 @@
+/* eslint-disable no-script-url */
+import '@testing-library/jest-dom';
 import { waitFor } from '@testing-library/dom';
 import { screen } from 'shadow-dom-testing-library';
 import {
@@ -106,5 +108,122 @@ describe('templates', () => {
     // Restore original functions
     customElements.get = originalGet;
     setPropertySpy.mockRestore();
+  });
+
+  describe('templated URL attributes', () => {
+    const render = (html: string, screenState: Record<string, unknown>) => {
+      const template = document.createElement('template');
+      template.innerHTML = html;
+      updateTemplateFromScreenState(template.content, screenState, {});
+      document.body.replaceChildren(template.content);
+      return document.body.firstElementChild;
+    };
+
+    const link = (value: unknown) =>
+      render('<descope-link href="{{form.url}}">Continue</descope-link>', {
+        form: { url: value },
+      });
+
+    it.each([
+      'javascript:alert(1)',
+      'JaVaScRiPt:alert(1)',
+      ' javascript:alert(1)',
+      '\u0001javascript:alert(1)',
+      'java\tscript:alert(1)',
+      'vbscript:msgbox(1)',
+      'data:text/html,<script>alert(1)</script>',
+    ])('should drop a link href that resolves to %p', (value) => {
+      expect(link(value)).not.toHaveAttribute('href');
+    });
+
+    it.each([
+      'https://example.com/cb',
+      '/relative/path',
+      'mailto:a@example.com',
+      'tel:+15555555555',
+      'otpauth://totp/x?secret=y',
+    ])('should keep a link href that resolves to %p', (value) => {
+      expect(link(value)).toHaveAttribute('href', value);
+    });
+
+    it('should drop an href built from a prefix and a template', () => {
+      const ele = render(
+        '<descope-link href="java{{form.rest}}">x</descope-link>',
+        { form: { rest: 'script:alert(1)' } },
+      );
+      expect(ele).not.toHaveAttribute('href');
+    });
+
+    it('should keep a static href without templates', () => {
+      const ele = render(
+        '<descope-link href="mailto:a@example.com">x</descope-link>',
+        {},
+      );
+      expect(ele).toHaveAttribute('href', 'mailto:a@example.com');
+    });
+
+    it('should drop a static unsafe href without templates', () => {
+      const ele = render(
+        '<descope-link href="javascript:alert(1)">x</descope-link>',
+        {},
+      );
+      expect(ele).not.toHaveAttribute('href');
+    });
+
+    it('should drop a static unsafe dynamic URL attribute', () => {
+      const ele = render(
+        '<descope-button data-has-dynamic-attr-values="true" formaction="javascript:alert(1)" title="{{form.v}}"></descope-button>',
+        { form: { v: 'hi' } },
+      );
+      expect(ele).not.toHaveAttribute('formaction');
+      expect(ele).toHaveAttribute('title', 'hi');
+    });
+
+    it('should drop unsafe dynamic URL attributes and keep the others', () => {
+      const ele = render(
+        '<descope-image data-has-dynamic-attr-values="true" src="{{form.v}}" title="{{form.v}}" formaction="{{form.v}}"></descope-image>',
+        { form: { v: 'javascript:alert(1)' } },
+      );
+      expect(ele).not.toHaveAttribute('src');
+      expect(ele).not.toHaveAttribute('formaction');
+      expect(ele).toHaveAttribute('title', 'javascript:alert(1)');
+    });
+
+    it('should keep a dynamic image src with a data image', () => {
+      const src = 'data:image/png;base64,AAAA';
+      const ele = render(
+        '<descope-image data-has-dynamic-attr-values="true" src="{{form.src}}"></descope-image>',
+        { form: { src } },
+      );
+      expect(ele).toHaveAttribute('src', src);
+    });
+
+    it('should drop unsafe URL attributes from components config', () => {
+      const ele = render('<descope-link name="link1">x</descope-link>', {
+        componentsConfig: {
+          link1: { href: 'javascript:alert(1)', title: 'javascript:alert(1)' },
+          componentsDynamicAttrs: {
+            'descope-link': { attributes: { formaction: 'vbscript:1' } },
+          },
+        },
+      });
+      expect(ele).not.toHaveAttribute('href');
+      expect(ele).not.toHaveAttribute('formaction');
+      expect(ele).toHaveAttribute('title', 'javascript:alert(1)');
+    });
+
+    it('should keep safe URL attributes from components config', () => {
+      const ele = render('<descope-link name="link1">x</descope-link>', {
+        componentsConfig: { link1: { href: 'https://example.com/cb' } },
+      });
+      expect(ele).toHaveAttribute('href', 'https://example.com/cb');
+    });
+
+    it('should drop an unsafe totp link href', () => {
+      const ele = render('<a data-type="totp-link" href="x">x</a>', {
+        totp: { provisionUrl: 'javascript:alert(1)' },
+      });
+      expect(ele).not.toHaveAttribute('href');
+    });
   });
 });

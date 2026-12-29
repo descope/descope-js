@@ -562,3 +562,225 @@ describe('web-component loading state', () => {
     );
   });
 });
+
+describe('web-component loading state on a full-page redirect', () => {
+  const IDP_URL = 'https://idp.example/authorize';
+  // longer than the leadingDebounce window on submit, and than the deferred visibility sync
+  const settle = () => jest.advanceTimersByTimeAsync(400);
+
+  beforeEach(() => {
+    setupWebComponentTestEnv();
+    (window.location.assign as jest.Mock).mockClear();
+  });
+
+  afterEach(() => {
+    delete (window as any).descopeBridge;
+    jest.restoreAllMocks();
+    teardownWebComponentTestEnv();
+  });
+
+  const clickSso = async (
+    redirectUrl = IDP_URL,
+    beforeClick: (wc: Element) => void = () => {},
+  ) => {
+    startMock.mockReturnValue(generateSdkResponse());
+    nextMock.mockReturnValue(
+      generateSdkResponse({ action: 'redirect', redirectUrl }),
+    );
+    fixtures.pageContent = `<span>Test Page</span><descope-button id="sso">SSO</descope-button>`;
+    document.body.innerHTML = `<descope-wc flow-id="test-flow" project-id="1"></descope-wc>`;
+
+    await waitFor(() => screen.getByShadowText('Test Page'), {
+      timeout: WAIT_TIMEOUT,
+    });
+    beforeClick(document.querySelector('descope-wc'));
+    const button = screen.getByShadowText('SSO');
+    fireEvent.click(button);
+    await waitFor(() => expect(nextMock).toHaveBeenCalled(), {
+      timeout: WAIT_TIMEOUT,
+    });
+    await settle();
+    return button;
+  };
+
+  it('should stay locked so a second click does not redirect again', async () => {
+    const button = await clickSso();
+
+    fireEvent.click(button);
+    await settle();
+
+    expect(button).toHaveAttribute('loading', 'true');
+    expect(nextMock).toHaveBeenCalledTimes(1);
+    expect(window.location.assign).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([`${IDP_URL}#section`, window.location.href])(
+    'should stay locked when redirecting to %s, which loads a page',
+    async (url) => {
+      const button = await clickSso(url);
+
+      expect(button).toHaveAttribute('loading', 'true');
+    },
+  );
+
+  it('should unlock on browser Back and allow the same redirect again', async () => {
+    const button = await clickSso();
+
+    fireEvent.pageShow(window, { persisted: true });
+    await waitFor(() => expect(button).not.toHaveAttribute('loading'));
+    fireEvent.click(button);
+
+    await waitFor(() =>
+      expect(window.location.assign).toHaveBeenCalledTimes(2),
+    );
+  });
+
+  it('should unlock on browser Back when the page finished loading late', async () => {
+    const button = await clickSso();
+
+    fireEvent.pageShow(window, { persisted: false });
+    fireEvent.pageShow(window, { persisted: true });
+
+    await waitFor(() => expect(button).not.toHaveAttribute('loading'));
+  });
+
+  it('should unlock after 10 seconds when the page never leaves', async () => {
+    const button = await clickSso();
+
+    await jest.advanceTimersByTimeAsync(9000);
+    expect(button).toHaveAttribute('loading', 'true');
+    await jest.advanceTimersByTimeAsync(1000);
+    expect(button).not.toHaveAttribute('loading');
+  });
+
+  it('should not let an earlier redirect unlock a later submit', async () => {
+    const button = await clickSso();
+    // something else unlocks the screen before the fallback fires
+    document
+      .querySelector('descope-wc')
+      .dispatchEvent(new CustomEvent('popupclosed'));
+    await settle();
+
+    nextMock.mockReturnValue(new Promise(() => {}));
+    fireEvent.click(button);
+    await jest.advanceTimersByTimeAsync(10000);
+
+    expect(nextMock).toHaveBeenCalledTimes(2);
+    expect(button).toHaveAttribute('loading', 'true');
+  });
+
+  it('should cancel the fallback on browser Back', async () => {
+    await clickSso();
+    fireEvent.pageShow(window, { persisted: true });
+    const onUnlock = jest.fn();
+    document
+      .querySelector('descope-wc')
+      .addEventListener('popupclosed', onUnlock);
+
+    await jest.advanceTimersByTimeAsync(10000);
+
+    expect(onUnlock).not.toHaveBeenCalled();
+  });
+
+  it('should cancel the fallback on returning to the page on mobile', async () => {
+    jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue('iPhone');
+    await clickSso();
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+    await settle();
+    const onUnlock = jest.fn();
+    document
+      .querySelector('descope-wc')
+      .addEventListener('popupclosed', onUnlock);
+
+    await jest.advanceTimersByTimeAsync(10000);
+
+    expect(onUnlock).not.toHaveBeenCalled();
+  });
+
+  it('should cancel the fallback when the component is removed', async () => {
+    const button = await clickSso();
+    document.querySelector('descope-wc').remove();
+
+    await jest.advanceTimersByTimeAsync(10000);
+
+    expect(button).toHaveAttribute('loading', 'true');
+  });
+
+  it('should not unlock a request in flight after browser Back', async () => {
+    jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue('iPhone');
+    const button = await clickSso();
+    fireEvent.pageShow(window, { persisted: true });
+    await settle();
+
+    nextMock.mockReturnValue(new Promise(() => {}));
+    fireEvent.click(button);
+    await settle();
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+    await settle();
+
+    expect(button).toHaveAttribute('loading', 'true');
+  });
+
+  it('should unlock in a native webview', async () => {
+    const button = await clickSso(IDP_URL, () => {
+      (window as any).descopeBridge = {};
+    });
+
+    expect(button).not.toHaveAttribute('loading');
+  });
+
+  it('should unlock when redirecting to an app scheme', async () => {
+    const button = await clickSso('myapp://callback');
+
+    expect(button).not.toHaveAttribute('loading');
+  });
+
+  it('should unlock when the redirect only changes the #fragment', async () => {
+    const button = await clickSso(
+      `${window.location.href.split('#')[0]}#/done`,
+    );
+
+    expect(button).not.toHaveAttribute('loading');
+  });
+
+  it('should unlock when returning to the page on iPad', async () => {
+    jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Macintosh');
+    Object.defineProperty(navigator, 'maxTouchPoints', {
+      value: 5,
+      configurable: true,
+    });
+    const button = await clickSso();
+
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+    await settle();
+    delete (navigator as any).maxTouchPoints;
+
+    expect(button).not.toHaveAttribute('loading');
+  });
+
+  it('should unlock when handleRedirect is overridden', async () => {
+    const handleRedirect = jest.fn();
+    const button = await clickSso(IDP_URL, (wc) => {
+      Object.assign(wc, { handleRedirect });
+    });
+
+    expect(handleRedirect).toHaveBeenCalledWith(IDP_URL);
+    expect(button).not.toHaveAttribute('loading');
+  });
+
+  it.each([
+    ['iPhone', false],
+    ['Macintosh', true],
+  ])(
+    'should handle returning to a page that did not unload on %s',
+    async (userAgent, isLocked) => {
+      jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
+      const button = await clickSso();
+
+      document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+      await settle();
+
+      expect(button.matches('[loading="true"]')).toBe(isLocked);
+    },
+  );
+});

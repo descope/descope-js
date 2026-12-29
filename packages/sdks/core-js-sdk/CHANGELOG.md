@@ -2,6 +2,20 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [2.84.0](https://github.com/descope/descope-js/compare/core-js-sdk-2.83.0...core-js-sdk-2.84.0) (2026-12-25)
+
+
+### Features
+
+* **core-js-sdk:** accept optional ssoAppId in selectTenant ([#1631](https://github.com/descope/descope-js/issues/1631)) ([fa2bb72](https://github.com/descope/descope-js/commit/fa2bb72bbc1041bd9853029247e41e16d4ce13e8))
+
+## [2.83.0](https://github.com/descope/descope-js/compare/core-js-sdk-2.82.0...core-js-sdk-2.83.0) (2026-12-22)
+
+
+### Features
+
+* **core-js-sdk:** expose user's per-tenant status in user tenant associations ([#1624](https://github.com/descope/descope-js/issues/1624)) ([502d018](https://github.com/descope/descope-js/commit/502d0181f572999507fac412b4a3baadee8d5640))
+
 ## [2.82.0](https://github.com/descope/descope-js/compare/core-js-sdk-2.81.0...core-js-sdk-2.82.0) (2026-12-17)
 
 

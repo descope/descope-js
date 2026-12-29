@@ -21,6 +21,7 @@ import {
   FLOW_TIMED_OUT_ERROR_CODE,
   NONCE_VALIDATION_ERROR_CODE,
   POLLING_STATUS_NOT_FOUND_ERROR_CODE,
+  REDIRECT_UNLOCK_TIMEOUT_MS,
   RESPONSE_ACTIONS,
   SDK_SCRIPTS_LOAD_TIMEOUT,
   URL_CODE_PARAM_NAME,
@@ -170,6 +171,11 @@ class DescopeWc extends BaseDescopeWc {
     );
   }
 
+  // true while a redirect is unloading the page, components stay locked until then
+  #isLeavingPage = false;
+
+  #redirectUnlockTimeout: ReturnType<typeof setTimeout>;
+
   #eventsCbRefs = {
     visibilitychange: this.#syncStateWithVisibility.bind(this),
     dataSource: (e: CustomEvent) => this.#dataSources.handleEvent(e),
@@ -187,6 +193,16 @@ class DescopeWc extends BaseDescopeWc {
 
   #syncStateWithVisibility() {
     if (!document.hidden) {
+      // a mobile browser may open the url in another app and keep this page
+      // iPadOS sends a Mac user agent, only the touch points tell it apart
+      const isIpad =
+        /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+      if (this.#isLeavingPage && (this.#isMobileOrTablet() || isIpad)) {
+        this.#isLeavingPage = false;
+        clearTimeout(this.#redirectUnlockTimeout);
+        this.#dispatch('popupclosed', {});
+      }
+
       // Defer the update a bit, it won't work otherwise
       setTimeout(() => {
         // Trigger state update that will redirect/resume polling and pending deferred actions
@@ -645,6 +661,7 @@ class DescopeWc extends BaseDescopeWc {
     this.flowState.unsubscribeAll();
     this.stepState.unsubscribeAll();
     this.#resetPollingTimeout();
+    clearTimeout(this.#redirectUnlockTimeout);
     this.#conditionalUiAbortController?.abort();
     this.#conditionalUiAbortController = null;
     this.clearEmailVerification();
@@ -1292,6 +1309,8 @@ class DescopeWc extends BaseDescopeWc {
         // the final redirect back to the app ends an OIDC login, so its stored
         // context goes now, but only once the redirect passed validation. A magic
         // link page keeps its adopted context out of flow state, so it is passed in separately.
+        this.#isLeavingPage = false;
+        clearTimeout(this.#redirectUnlockTimeout);
         if (this.#isRedirectAllowed(redirectTo)) {
           clearSsoContextOnAppRedirect(
             redirectTo,
@@ -1305,14 +1324,17 @@ class DescopeWc extends BaseDescopeWc {
           );
           this.handleRedirect(redirectTo);
         }
-        // on web we should not get here as when a redirect is performed the contents of the page immediately change,
-        // but on mobile, there is usually no redirect in place, instead the url is opened in a new browser tab
-        // while the flow continues to run inside a webview.
-        // so we need to reset the loading state of the components, otherwise, they'll be stuck in loading state
-        // and become unclickable, and we need to reset the flow state to allow the user to click the button more than once
-        // otherwise consecutive next response will not cause any change to the state and thus will not be handled
+        // otherwise a second response with the same url changes nothing and is not handled
         this.flowState.update({ redirectTo: 'no-op' });
-        this.#dispatch('popupclosed', {});
+        // unlock only if the page stays, e.g. a mobile webview opening the url in a browser tab
+        if (this.#isLeavingPage) {
+          this.#redirectUnlockTimeout = setTimeout(() => {
+            this.#isLeavingPage = false;
+            this.#dispatch('popupclosed', {});
+          }, REDIRECT_UNLOCK_TIMEOUT_MS);
+        } else {
+          this.#dispatch('popupclosed', {});
+        }
       }
       return;
     }
@@ -1620,7 +1642,17 @@ class DescopeWc extends BaseDescopeWc {
   // this function is used to handle redirects in the web component
   // it can be overridden by the user to handle redirects in a custom way
   handleRedirect = (redirectTo: string) => {
-    if (this.#isRedirectAllowed(redirectTo)) window.location.assign(redirectTo);
+    if (!this.#isRedirectAllowed(redirectTo)) return;
+    // native webviews, custom app schemes and #fragment changes keep the current page
+    const target = new URL(redirectTo, window.location.href);
+    const isSameDocument =
+      target.href.includes('#') &&
+      target.href.split('#')[0] === window.location.href.split('#')[0];
+    this.#isLeavingPage =
+      !(window as any).descopeBridge &&
+      /^https?:$/.test(target.protocol) &&
+      !isSameDocument;
+    window.location.assign(redirectTo);
   };
 
   // skips navigation to non-navigable schemes and resets the loading state
@@ -2407,6 +2439,10 @@ class DescopeWc extends BaseDescopeWc {
     const screenClientScripts =
       this.flowState.current?.screenState?.clientScripts || [];
 
+    // left over when the user came back from a previous redirect
+    clearTimeout(this.#redirectUnlockTimeout);
+    this.#isLeavingPage = false;
+
     // Set in the click task - from the nextRequestStatus subscriber below they
     // land a task late and a second submit slips through. #handleSubmit reads
     // them back as its guard: the components only refuse a repeat via click(),
@@ -2470,6 +2506,8 @@ class DescopeWc extends BaseDescopeWc {
 
       this.#prevPageShowListener = (e) => {
         if (e.persisted) {
+          window.removeEventListener('pageshow', this.#prevPageShowListener);
+          clearTimeout(this.#redirectUnlockTimeout);
           this.logger.debug(
             'Page was loaded from cache, restoring components state',
           );
@@ -2477,9 +2515,7 @@ class DescopeWc extends BaseDescopeWc {
         }
       };
       // we want to restore the components state when the page is shown from cache
-      window.addEventListener('pageshow', this.#prevPageShowListener, {
-        once: true,
-      });
+      window.addEventListener('pageshow', this.#prevPageShowListener);
 
       // we want to restore the components state when the screenId is updated
       const unsubscribeScreenIdUpdates = this.stepState?.subscribe(

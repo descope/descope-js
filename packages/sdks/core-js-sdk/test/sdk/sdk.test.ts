@@ -121,6 +121,45 @@ describe('sdk', () => {
         },
       );
     });
+    it('should send ssoAppId when given', () => {
+      mockHttpClient.post.mockResolvedValue({
+        ok: true,
+        json: () => ({}),
+        clone: () => ({ json: () => Promise.resolve({}) }),
+        status: 200,
+      });
+
+      sdk.selectTenant('tenantId', 'token', { ssoAppId: 'appId' });
+      expect(mockHttpClient.post).toHaveBeenCalledWith(
+        apiPaths.selectTenant,
+        {
+          tenant: 'tenantId',
+          ssoAppId: 'appId',
+        },
+        {
+          token: 'token',
+        },
+      );
+    });
+    it('should not send ssoAppId when empty', () => {
+      mockHttpClient.post.mockResolvedValue({
+        ok: true,
+        json: () => ({}),
+        clone: () => ({ json: () => Promise.resolve({}) }),
+        status: 200,
+      });
+
+      sdk.selectTenant('tenantId', undefined, {});
+      expect(mockHttpClient.post).toHaveBeenCalledWith(
+        apiPaths.selectTenant,
+        {
+          tenant: 'tenantId',
+        },
+        {
+          token: undefined,
+        },
+      );
+    });
   });
 
   describe('isJwtExpired', () => {
@@ -354,6 +393,35 @@ describe('sdk', () => {
       expect(mockHttpClient.get).toHaveBeenCalledWith(apiPaths.me, {
         token: 'token',
       });
+    });
+    it('should return the user status in each tenant', async () => {
+      const httpRespJson = {
+        userId: 'u1',
+        status: 'enabled',
+        userTenants: [
+          {
+            tenantId: 'T1',
+            tenantName: 'Acme',
+            roleNames: ['admin'],
+            status: 'disabled',
+          },
+          { tenantId: 'T2', tenantName: 'Beta', roleNames: [] },
+        ],
+      };
+      const httpResponse = {
+        ok: true,
+        json: () => httpRespJson,
+        clone: () => ({
+          json: () => Promise.resolve(httpRespJson),
+        }),
+        status: 200,
+      };
+      mockHttpClient.get.mockResolvedValue(httpResponse);
+
+      const res = await sdk.me('token');
+      expect(res.data.status).toBe('enabled');
+      expect(res.data.userTenants[0].status).toBe('disabled');
+      expect(res.data.userTenants[1].status).toBeUndefined();
     });
   });
 

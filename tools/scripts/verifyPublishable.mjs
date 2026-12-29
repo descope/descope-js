@@ -1,5 +1,6 @@
 // Fails when the package in the current directory would publish without its build output.
 // Run from CI before `pnpm publish`, e.g. `pnpm -r exec node <repo>/tools/scripts/verifyPublishable.mjs`.
+// With --exports it also checks every path in the package.json `exports` map.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -10,7 +11,18 @@ const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
 // packages/** workspace glob; pnpm publish skips anything without name/version.
 if (pkg.private || !pkg.name || !pkg.version) process.exit(0);
 
-const entries = [pkg.main, pkg.module, pkg.types, pkg.typings].filter(Boolean);
+const exportPaths = (value) =>
+  value && typeof value === 'object'
+    ? Object.values(value).flatMap(exportPaths)
+    : [value];
+
+const entries = [
+  pkg.main,
+  pkg.module,
+  pkg.types,
+  pkg.typings,
+  ...(process.argv.includes('--exports') ? exportPaths(pkg.exports) : []),
+].filter(Boolean);
 const missing = entries.filter((entry) => !existsSync(join(dir, entry)));
 
 if (!entries.length || missing.length) {
