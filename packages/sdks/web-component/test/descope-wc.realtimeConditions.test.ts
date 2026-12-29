@@ -767,4 +767,62 @@ describe('web-component real-time conditions integration', () => {
       );
     },
   );
+
+  // The server leaves liveConditions out when the feature is off for the
+  // screen: the screen must then behave exactly as it did before.
+  it('keeps client-side rules working and does not call the live endpoint when the screen has no liveConditions', async () => {
+    const evaluateMock = jest.fn();
+    sdk.flow.evaluateLiveConditions = evaluateMock;
+    fixtures.pageContent = `
+      <input name="email" value="a@b.com" />
+      <span id="_note">NOTE</span>
+    `;
+    startMock.mockReturnValue(
+      generateSdkResponse({
+        screenId: '0',
+        screenState: {
+          form: { email: 'a@b.com' },
+          componentsState: {},
+          // an ordinary client-side rule: hide the note when email is empty
+          realtimeComponentsConditions: [
+            {
+              id: 'cc1',
+              componentIds: ['_note'],
+              action: 'hide',
+              rules: [
+                {
+                  atomicConditions: [
+                    {
+                      operator: 'empty',
+                      target: { kind: 'form', form: 'form.email' },
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      }),
+    );
+    document.body.innerHTML = `<descope-wc project-id="1" flow-id="otpSignInEmail"></descope-wc>`;
+    const note = await waitFor(() => screen.getByShadowText('NOTE'), {
+      timeout: WAIT_TIMEOUT,
+    });
+    jest.advanceTimersByTime(0);
+    const wc = document.querySelector('descope-wc') as any;
+    expect(note).not.toHaveClass('hidden');
+    const email = wc.shadowRoot.querySelector(
+      'input[name="email"]',
+    ) as HTMLInputElement;
+    email.value = '';
+    email.dispatchEvent(new Event('input', { bubbles: true }));
+    jest.advanceTimersByTime(
+      LIVE_CONDITION_DEBOUNCE_MS + REALTIME_CONDITION_DEBOUNCE_MS + 50,
+    );
+    // the rule ran, so the input listener was attached
+    await waitFor(() => expect(note).toHaveClass('hidden'), {
+      timeout: WAIT_TIMEOUT,
+    });
+    expect(evaluateMock).not.toHaveBeenCalled();
+  });
 });
