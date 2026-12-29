@@ -137,6 +137,11 @@ export type LoginOptions = {
   templateId?: string;
   templateOptions?: TemplateOptions;
   tenantId?: string;
+  /**
+   * The ID of the federated application the user signs in to. When the project restores
+   * the last selected tenant, the session gets the tenant the user last selected in that application.
+   */
+  ssoAppId?: string;
 };
 
 /** Access key login options to be added to the different authentication methods */
@@ -158,6 +163,11 @@ export type SignUpOptions = {
   templateId?: string;
   templateOptions?: TemplateOptions;
   tenantId?: string;
+  /**
+   * The ID of the federated application the user signs in to. When the project restores
+   * the last selected tenant, the session gets the tenant the user last selected in that application.
+   */
+  ssoAppId?: string;
 };
 
 export type Claims = Record<string, any>;
@@ -195,6 +205,17 @@ export type LogoutOptions = {
    * Must be in the project's approved domains. Defaults to the SSO configuration's redirect URL.
    */
   redirectUrl?: string;
+};
+
+/** Options for selectTenant */
+export type SelectTenantOptions = {
+  /**
+   * The ID of the application the tenant selection is for. When the project restores
+   * the last selected tenant, the selection is remembered for this application and
+   * selected again at the user's next sign-in to it. Without it, the selection is not
+   * remembered.
+   */
+  ssoAppId?: string;
 };
 
 /** Result of logout and logoutAll */

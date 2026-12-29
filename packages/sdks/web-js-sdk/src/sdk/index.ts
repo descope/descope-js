@@ -25,7 +25,13 @@ import {
   getInternalStorage,
   isDescopeBridge,
   isInternalStorageAvailable,
+  isOidcRefreshToken,
 } from '../enhancers/helpers';
+
+import {
+  CookieConfig,
+  PersistTokensOptions,
+} from '../enhancers/withPersistTokens/types';
 
 const createSdk = (config: WebSdkConfig) => {
   const coreSdk = createCoreSdk(config);
@@ -63,6 +69,19 @@ const createSdk = (config: WebSdkConfig) => {
             },
           });
         }
+      }
+
+      const { storagePrefix, refreshTokenViaCookie } =
+        config as PersistTokensOptions<CookieConfig>;
+      if (
+        isOidcRefreshToken(
+          token || getRefreshToken(storagePrefix, refreshTokenViaCookie),
+        )
+      ) {
+        logger.debug(
+          'Not refreshing an OIDC refresh token without oidcConfig, it refreshes only at the OIDC token endpoint',
+        );
+        return Promise.resolve({ ok: true });
       }
 
       // Skip the up-front /try-refresh round-trip when localStorage has no sign

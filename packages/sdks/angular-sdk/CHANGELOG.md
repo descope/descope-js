@@ -2,6 +2,71 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [0.30.22](https://github.com/descope/descope-js/compare/angular-sdk-0.30.21...angular-sdk-0.30.22) (2026-12-27)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.13`
+* `audit-management-widget` updated to version `0.9.34`
+* `role-management-widget` updated to version `0.10.34`
+* `user-management-widget` updated to version `0.22.18`
+* `user-profile-widget` updated to version `0.22.7`
+* `tenant-profile-widget` updated to version `0.11.43`
+* `applications-portal-widget` updated to version `0.9.34`
+* `web-component` updated to version `4.14.7`
+## [0.30.21](https://github.com/descope/descope-js/compare/angular-sdk-0.30.20...angular-sdk-0.30.21) (2026-12-25)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.12`
+* `audit-management-widget` updated to version `0.9.33`
+* `role-management-widget` updated to version `0.10.33`
+* `user-management-widget` updated to version `0.22.17`
+* `user-profile-widget` updated to version `0.22.6`
+* `tenant-profile-widget` updated to version `0.11.42`
+* `applications-portal-widget` updated to version `0.9.33`
+* `web-component` updated to version `4.14.6`
+* `web-js-sdk` updated to version `1.58.6`
+* `core-js-sdk` updated to version `2.84.0`
+## [0.30.20](https://github.com/descope/descope-js/compare/angular-sdk-0.30.19...angular-sdk-0.30.20) (2026-12-24)
+
+### Dependency Updates
+
+* `user-management-widget` updated to version `0.22.16`
+* `user-profile-widget` updated to version `0.22.5`
+* `tenant-profile-widget` updated to version `0.11.41`
+* `web-component` updated to version `4.14.5`
+## [0.30.19](https://github.com/descope/descope-js/compare/angular-sdk-0.30.18...angular-sdk-0.30.19) (2026-12-24)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.11`
+* `audit-management-widget` updated to version `0.9.32`
+* `role-management-widget` updated to version `0.10.32`
+* `user-management-widget` updated to version `0.22.15`
+* `user-profile-widget` updated to version `0.22.4`
+* `tenant-profile-widget` updated to version `0.11.40`
+* `applications-portal-widget` updated to version `0.9.32`
+* `web-component` updated to version `4.14.4`
+* `web-js-sdk` updated to version `1.58.5`
+## [0.30.18](https://github.com/descope/descope-js/compare/angular-sdk-0.30.17...angular-sdk-0.30.18) (2026-12-24)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.10`
+* `audit-management-widget` updated to version `0.9.31`
+* `role-management-widget` updated to version `0.10.31`
+* `user-management-widget` updated to version `0.22.14`
+* `user-profile-widget` updated to version `0.22.3`
+* `tenant-profile-widget` updated to version `0.11.39`
+* `applications-portal-widget` updated to version `0.9.31`
+* `web-component` updated to version `4.14.3`
+* `web-js-sdk` updated to version `1.58.4`
+
+### Bug Fixes
+
+* SDK types compile without skipLibCheck or bundler resolution RELEASE ([#1627](https://github.com/descope/descope-js/issues/1627)) ([23b0639](https://github.com/descope/descope-js/commit/23b0639cf4ae7fbd1653568ee7b6fa82fca9b596)), closes [#1625](https://github.com/descope/descope-js/issues/1625) [#1068](https://github.com/descope/descope-js/issues/1068) [#1072](https://github.com/descope/descope-js/issues/1072) [#1077](https://github.com/descope/descope-js/issues/1077)
+
 ## [0.30.17](https://github.com/descope/descope-js/compare/angular-sdk-0.30.16...angular-sdk-0.30.17) (2026-12-22)
 
 ### Dependency Updates
