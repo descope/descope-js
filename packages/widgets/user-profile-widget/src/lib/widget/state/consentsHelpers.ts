@@ -6,10 +6,37 @@ const toEpochMillis = (epochSeconds?: number) =>
 export const isConsentExpired = ({ ExpireTime }: InboundAppConsent) =>
   !!ExpireTime && ExpireTime * 1000 < Date.now();
 
-const describeScopes = (consent: InboundAppConsent) =>
-  (consent.scopes || []).map(
-    (scope) => consent.scopeDescriptions?.[scope] || scope,
+const describeScopes = ({ scopes, scopeDescriptions }: InboundAppConsent) =>
+  (scopes || []).map(
+    (scope) =>
+      (Object.prototype.hasOwnProperty.call(scopeDescriptions || {}, scope) &&
+        scopeDescriptions?.[scope]) ||
+      scope,
   );
+
+// for grouping: trims \s without U+FEFF, plus U+0085
+const trimName = (name: string) =>
+  name.replace(/^(?:(?!\uFEFF)[\s\u0085])+|(?:(?!\uFEFF)[\s\u0085])+$/g, '');
+
+// for grouping: ignores case, but keeps U+0130 as it is
+const lowerName = (name: string) =>
+  name.replace(/[^\u0130]+/g, (part) => part.toLowerCase());
+
+const directionControls = /[\u202A-\u202E\u2066-\u2069]/g;
+const notText = /(?!\p{White_Space})[\p{Cc}\p{Cn}\p{Co}\uFFF9-\uFFFB]/gu;
+const blankRun =
+  /[\p{White_Space}\u2800\u3164\uFFA0\u115F\u1160\uFFFC][\p{White_Space}\p{Default_Ignorable_Code_Point}\p{Cc}\p{Cf}\p{M}\u2800\uFFFC]*(?:[\p{White_Space}\u2800\u3164\uFFA0\u115F\u1160\uFFFC]|$)/gu;
+const paintsNothing =
+  /[\p{White_Space}\p{Default_Ignorable_Code_Point}\p{Cc}\p{Cf}\p{M}\u2800\uFFFC]/gu;
+
+const getDisplayName = ({ appName, appId }: InboundAppConsent) => {
+  const name = (appName || '')
+    .replace(directionControls, '')
+    .replace(notText, '')
+    .replace(blankRun, ' ')
+    .trim();
+  return name.replace(paintsNothing, '') ? name : appId;
+};
 
 const minDefined = (values: (number | undefined)[]) => {
   const defined = values.filter((value): value is number => !!value);
@@ -21,10 +48,16 @@ const maxDefined = (values: (number | undefined)[]) => {
   return defined.length ? Math.max(...defined) : undefined;
 };
 
-const getGroupKey = (consent: InboundAppConsent) =>
-  consent.dynamicallyRegistered
-    ? `dcr:${(consent.appName || consent.appId).trim().toLowerCase()}`
-    : `app:${consent.appId}`;
+const getGroupKey = ({
+  dynamicallyRegistered,
+  appName,
+  appId,
+}: InboundAppConsent) => {
+  const name = trimName(appName || '');
+  return dynamicallyRegistered && name
+    ? `dcr:${lowerName(name)}`
+    : `app:${appId}`;
+};
 
 export const groupConsents = (consents: InboundAppConsent[]) => {
   const groups = new Map<string, InboundAppConsent[]>();
@@ -37,14 +70,14 @@ export const groupConsents = (consents: InboundAppConsent[]) => {
 
 const appIdSuffixLength = 6;
 
-const describeMember = ({ appName, appId }: InboundAppConsent) =>
-  `${(appName || appId).trim()} (${appId.slice(-appIdSuffixLength)})`;
+const describeMember = (consent: InboundAppConsent) =>
+  `${getDisplayName(consent)} (${consent.appId.slice(-appIdSuffixLength)})`;
 
 export const buildRow = (members: InboundAppConsent[]) => {
   const [first] = members;
   return {
     appId: first.appId,
-    appName: (first.appName || first.appId).trim(),
+    appName: getDisplayName(first),
     appLogo: members.find(({ appLogo }) => appLogo)?.appLogo,
     scopes: [...new Set(members.flatMap(describeScopes))],
     grantedDate: toEpochMillis(

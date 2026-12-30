@@ -288,4 +288,107 @@ describe('user profile inbound apps', () => {
       expect(separate).toHaveLength(2);
     });
   });
+
+  describe('app names', () => {
+    const consent = (appId: string, appName: any, extra = {}) => ({
+      ...activeConsent,
+      id: appId,
+      appId,
+      appName,
+      ...extra,
+    });
+    const dcr = (appId: string, appName: any) =>
+      consent(appId, appName, { dynamicallyRegistered: true });
+    const nameOf = (appName: any) =>
+      getConsentsList(stateOf([consent('app-1', appName)]))[0].appName;
+    const rowsOf = (first: any, second: any) =>
+      getConsentsList(stateOf([dcr('app-1', first), dcr('app-2', second)]))
+        .length;
+
+    // which name pairs share a row
+    it.each([
+      ['\uFEFFCalendar', 'Calendar', 2],
+      ['\u0130Cal', 'i\u0307Cal', 2],
+      ['ΟΔΟΣ', 'οδος', 1],
+      ['\u0085 Calendar ', 'calendar', 1],
+      ['  ', '', 2],
+      ['', 'app-1', 2],
+      [null, undefined, 2],
+    ])('groups %j and %j into %i rows', (first, second, rows) => {
+      expect(rowsOf(first, second)).toBe(rows);
+    });
+
+    it('drops a consent with no app id', () => {
+      const rows = getConsentsList(
+        stateOf([consent('', 'Ghost'), consent('app-1', 'Real')]),
+      );
+
+      expect(rows.map(({ appName }) => appName)).toEqual(['Real']);
+    });
+
+    it.each([
+      ['spaces', '   '],
+      ['zero width space', '\u200B'],
+      ['hangul filler', '\u3164'],
+      ['braille blank', '\u2800'],
+      ['object replacement', '\uFFFC'],
+      ['a lone combining mark', '\u0301'],
+      ['an unassigned character', '\u181A'],
+      ['null', null],
+    ])('shows the app id when the name is %s', (_, appName) => {
+      expect(nameOf(appName)).toBe('app-1');
+    });
+
+    it.each([
+      `\u2060${'\u3000'.repeat(40)}Evil`,
+      `\uFFFC${'\u3000'.repeat(40)}Evil`,
+      `\u0301${'\u3000'.repeat(40)}Evil`,
+      `Evil${'\u3000'.repeat(40)}\u200E`,
+      `${'\u0001'.repeat(250)}Evil`,
+      `${'\uFFF9'.repeat(80)}Evil`,
+      `${'\u3000\uF860'.repeat(40)}Evil`,
+    ])('keeps the letters of %j in sight', (appName) => {
+      const shown = nameOf(appName).replace(
+        /[\p{Default_Ignorable_Code_Point}\p{Cf}\p{M}\uFFFC]/gu,
+        '',
+      );
+
+      expect(shown.trim()).toBe('Evil');
+    });
+
+    it('removes direction controls from the row and the members', () => {
+      const [single] = getConsentsList(
+        stateOf([consent('app-1', 'a\u202Ecba\u2069')]),
+      );
+      const [group] = getConsentsList(
+        stateOf([dcr('app-1', 'x\u202Ey'), dcr('app-2', 'x\u202Ey')]),
+      );
+
+      expect(single.appName).toBe('acba');
+      expect(group.members).toEqual(['xy (app-1)', 'xy (app-2)']);
+    });
+
+    it.each([
+      'יומן',
+      '\u200Fיומן\u200F',
+      'می\u200Cخواهم',
+      'हिन्दी',
+      'カレンダー',
+      '👨‍👩‍👧',
+      '❤️',
+      'Acme Agent',
+    ])('keeps %j as written', (appName) => {
+      expect(nameOf(appName)).toBe(appName);
+    });
+
+    it('reads only own scope descriptions and allows none', () => {
+      const scopesOf = (extra: object) =>
+        getConsentsList(stateOf([consent('app-1', 'A', extra)]))[0].scopes;
+
+      expect(scopesOf({ scopes: ['constructor'] })).toEqual(['constructor']);
+      expect(
+        scopesOf({ scopes: ['read'], scopeDescriptions: undefined }),
+      ).toEqual(['read']);
+    });
+  });
 });

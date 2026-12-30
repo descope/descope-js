@@ -309,6 +309,31 @@ test.describe('inbound apps section', () => {
       .not.toContain(activeConsent.appId);
   });
 
+  // runs also while the installed component is not released yet
+  test('hides the empty text until a load that worked', async ({ page }) => {
+    const emptyText = 'You have no connected apps';
+    await page.route('*/**/root.html', (route) =>
+      route.fulfill({
+        body: rootMockWithInboundApps.replace(
+          '></descope-inbound-apps>',
+          `><div slot="empty-state">${emptyText}</div></descope-inbound-apps>`,
+        ),
+      }),
+    );
+    await page.route(searchConsentsPath, (route) =>
+      route.fulfill({ status: 500, json: { errorDescription: 'boom' } }),
+    );
+    await openWidget(page);
+    await expect(page.getByText('Failed to load connected apps')).toBeVisible();
+    await expect(page.getByText(emptyText)).toBeHidden();
+
+    await page.route(searchConsentsPath, (route) =>
+      route.fulfill({ json: { consents: [] } }),
+    );
+    await openWidget(page);
+    await expect(page.getByText(emptyText)).toBeVisible();
+  });
+
   test.describe('real component', () => {
     test.skip(
       !uiDist && !installedHasInboundApps(),
@@ -628,14 +653,190 @@ test.describe('inbound apps section', () => {
       await expect(page.getByText(loadError)).toHaveCount(0);
     });
 
-    test('shows an error when the first load fails', async ({ page }) => {
+    const useRoot = (page, attributes = '', content = '') =>
+      page.route('*/**/root.html', (route) =>
+        route.fulfill({
+          body: inboundAppsElement(
+            `revoke-flow-id="inbound-apps-revoke-consent" ${attributes}`,
+          ).replace(
+            '></descope-inbound-apps>',
+            `>${content}</descope-inbound-apps>`,
+          ),
+        }),
+      );
+    const emptySlot = `<div slot="empty-state">${emptyText}</div>`;
+
+    // records a paint of the empty text, however short
+    const watchEmptyText = (page) =>
+      page.addInitScript(() => {
+        const tick = () => {
+          const slot = document
+            .querySelector('descope-user-profile-widget')
+            ?.shadowRoot?.querySelector<HTMLElement>('[slot="empty-state"]');
+          if (slot?.offsetHeight) (window as any).emptyTextSeen = true;
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+    const emptyTextSeen = (page) =>
+      page.evaluate(() => !!(window as any).emptyTextSeen);
+
+    test('shows no empty text while the first search hangs', async ({
+      page,
+    }) => {
+      await useRoot(page, '', emptySlot);
+      await watchEmptyText(page);
+      await page.route(searchConsentsPath, () => {});
+      await page.goto(`http://localhost:${widgetPort}`);
+
+      await expect(page.getByText(emptyText)).toBeAttached();
+      // nothing to wait for: the text must stay away for a while
+      // eslint-disable-next-line playwright/no-wait-for-timeout
+      await page.waitForTimeout(1000);
+      expect(await emptyTextSeen(page)).toBe(false);
+    });
+
+    test('shows an error and no empty text when the first load fails', async ({
+      page,
+    }) => {
+      await useRoot(page, '', emptySlot);
+      await watchEmptyText(page);
       const api = await useConsents(page, []);
       api.fail = true;
       await openRealWidget(page);
 
       await expect(page.getByText(loadError)).toBeVisible();
       await expect(rows(page)).toHaveCount(0);
+      expect(await emptyTextSeen(page)).toBe(false);
     });
+
+    test('keeps the empty text after the last app, when a later load fails', async ({
+      page,
+    }) => {
+      await useRoot(page, '', emptySlot);
+      let searches = 0;
+      await page.route(searchConsentsPath, async (route) => {
+        searches += 1;
+        if (searches === 1)
+          return route.fulfill({ json: { consents: [app(1)] } });
+        if (searches === 2) return route.fulfill({ json: { consents: [] } });
+        await new Promise((resolve) => {
+          setTimeout(resolve, 700);
+        });
+        return route.fulfill({
+          status: 500,
+          json: { errorDescription: 'boom' },
+        });
+      });
+      await openRealWidget(page);
+      await expect(page.getByText(emptyText)).toBeHidden();
+
+      await revokeButton(page, 'App 1').click();
+      // the flow reports success twice, so there are two reloads
+      await flow(page).evaluate((element) => {
+        element.dispatchEvent(new CustomEvent('success'));
+        element.dispatchEvent(new CustomEvent('success'));
+      });
+
+      await expect(page.getByText(loadError)).toBeVisible();
+      expect(searches).toBe(3);
+      await expect(page.getByText(emptyText)).toBeVisible();
+    });
+
+    for (const [condition, attribute] of [
+      ['disable', 'disabled'],
+      ['read-only', 'readonly'],
+    ]) {
+      test(`a page condition "${condition}" makes revoke do nothing`, async ({
+        page,
+      }) => {
+        await page.route('**/v1/mgmt/widget/components-state', async (route) =>
+          route.fulfill({
+            json: { componentsState: { 'consents-list': condition } },
+          }),
+        );
+        await useConsents(page, [app(1)]);
+        await openRealWidget(page);
+        await expect(page.locator('descope-inbound-apps')).toHaveAttribute(
+          attribute,
+          'true',
+        );
+
+        const revoke = row(page, 'App 1').locator('.revoke');
+        await revoke.click({ force: true });
+        for (const key of ['Enter', 'Space']) {
+          await revoke.press(key);
+        }
+        // nothing to wait for: a flow must not open a moment later either
+        // eslint-disable-next-line playwright/no-wait-for-timeout
+        await page.waitForTimeout(1000);
+        await expect(flow(page)).toHaveCount(0);
+      });
+    }
+
+    for (const [index, appId] of ['dcr-marked', 'dcr-plain'].entries()) {
+      test(`names that differ by an invisible character are two rows: revoke ${appId}`, async ({
+        page,
+      }) => {
+        await useConsents(page, [
+          selfRegistered(1, {
+            appId: 'dcr-marked',
+            appName: '\uFEFFCalendar',
+          }),
+          selfRegistered(2, { appId: 'dcr-plain', appName: 'Calendar' }),
+        ]);
+        await openRealWidget(page);
+        await expect(rows(page)).toHaveCount(2);
+
+        await rows(page).nth(index).locator('.revoke').click();
+
+        await expect(flow(page)).toHaveAttribute('third-party-app-id', appId);
+      });
+    }
+
+    for (const [direction, appName, shownName] of [
+      ['ltr', `רע${'\u3000'.repeat(40)}\u200F`, 'רע'],
+      ['rtl', `Evil${'\u3000'.repeat(40)}\u200E`, 'Evil'],
+    ]) {
+      test(`shows every strange name on a ${direction} page`, async ({
+        page,
+      }) => {
+        await useRoot(page, `direction="${direction}"`);
+        await useConsents(page, [
+          selfRegistered(1, { appId: 'id-blank', appName: '   ' }),
+          selfRegistered(2, { appId: 'id-mark', appName: '\u0301' }),
+          selfRegistered(3, { appId: 'id-none', appName: '\u181A' }),
+          selfRegistered(4, {
+            appId: 'id-control',
+            appName: `${'\u0001'.repeat(250)}Control`,
+          }),
+          selfRegistered(5, { appId: 'dcr-aaaaaa', appName: '\u202EnogA' }),
+          selfRegistered(6, { appId: 'dcr-bbbbbb', appName: '\u202EnogA' }),
+          selfRegistered(7, { appId: '', appName: 'No id' }),
+          selfRegistered(8, { appId: 'id-pushed', appName }),
+        ]);
+        await openRealWidget(page);
+        await page.getByText('Show more').click();
+
+        const names = await page
+          .locator('descope-inbound-apps .app-title')
+          .allTextContents();
+        expect(
+          names.map((name) => name.replace(/[\u200E\u200F]/g, '')),
+        ).toEqual([
+          'id-blank',
+          'id-mark',
+          'id-none',
+          'Control',
+          'nogA',
+          expect.stringContaining(shownName),
+        ]);
+        expect(names.at(-1).length).toBeLessThan(10);
+        await expect(
+          row(page, 'nogA').getByText('Includes: nogA (aaaaaa), nogA (bbbbbb)'),
+        ).toBeVisible();
+      });
+    }
 
     test('renders markup, very long and right-to-left text safely', async ({
       page,

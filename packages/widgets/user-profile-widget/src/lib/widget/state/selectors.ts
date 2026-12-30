@@ -116,12 +116,15 @@ export const getCurrentTenantId = (state: State) =>
 
 const getRawConsentsList = (state: State) => state.consentsList.data;
 
+export const getConsentsListError = (state: State) => state.consentsList.error;
+
 export const getConsentsList = createSelector(
   [getRawConsentsList],
   (consents) =>
     groupConsents(
       consents.filter(
-        (consent) => !consent.blocked && !isConsentExpired(consent),
+        (consent) =>
+          !!consent.appId && !consent.blocked && !isConsentExpired(consent),
       ),
     )
       .map(buildRow)
