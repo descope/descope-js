@@ -217,7 +217,7 @@ describe('Flows', () => {
     });
   });
 
-  describe('evaluateLiveConditions', () => {
+  describe('evaluateScreenConditions', () => {
     it('should send the typed values and return the answers', async () => {
       const data = { values: { 'liveConditions.0': true } };
       const httpResponse = {
@@ -229,10 +229,10 @@ describe('Flows', () => {
       mockHttpClient.post.mockResolvedValue(httpResponse);
       const inputs = { email: 'jane@acme.com', terms: true };
 
-      const resp = await sdk.flow.evaluateLiveConditions('e1', 's1', inputs);
+      const resp = await sdk.flow.evaluateScreenConditions('e1', 's1', inputs);
 
       expect(mockHttpClient.post).toHaveBeenCalledWith(
-        '/v1/flow/component/conditions/live',
+        '/v1/flow/screen/condition/evaluate',
         { executionId: 'e1', stepId: 's1', inputs },
         { disableRetry: true },
       );
@@ -245,10 +245,10 @@ describe('Flows', () => {
     });
 
     it('should reject an empty execution id or step id', () => {
-      expect(() => sdk.flow.evaluateLiveConditions('', 's1', {})).toThrow(
+      expect(() => sdk.flow.evaluateScreenConditions('', 's1', {})).toThrow(
         '"executionId" must not be empty',
       );
-      expect(() => sdk.flow.evaluateLiveConditions('e1', '', {})).toThrow(
+      expect(() => sdk.flow.evaluateScreenConditions('e1', '', {})).toThrow(
         '"stepId" must not be empty',
       );
     });

@@ -2,7 +2,7 @@ import { CreateWebSdk } from '../../sdk';
 import { AfterRequestHook, BeforeRequestHook } from '../../types';
 import { addHooks } from '../helpers';
 import {
-  FLOW_LIVE_CONDITIONS_PATH,
+  FLOW_SCREEN_CONDITIONS_PATH,
   FLOW_DATA_SOURCE_PATH_PREFIX,
   FLOW_NEXT_PATH,
   FLOW_NONCE_HEADER,
@@ -71,7 +71,7 @@ export const withFlowNonce =
     const beforeRequest: BeforeRequestHook = (req) => {
       if (
         req.path === FLOW_NEXT_PATH ||
-        req.path === FLOW_LIVE_CONDITIONS_PATH ||
+        req.path === FLOW_SCREEN_CONDITIONS_PATH ||
         req.path?.startsWith(FLOW_DATA_SOURCE_PATH_PREFIX)
       ) {
         const executionId = getExecutionIdFromRequest(req);

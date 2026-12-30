@@ -176,10 +176,10 @@ class DescopeWc extends BaseDescopeWc {
     // back to the render-time answers.
     this.setLiveConditionsSender(async (inputs) => {
       const { executionId, stepId } = this.flowState.current;
-      const res = await this.sdk.flow.evaluateLiveConditions(
+      const res = await this.sdk.flow.evaluateScreenConditions(
         executionId,
         stepId,
-        inputs as Parameters<Sdk['flow']['evaluateLiveConditions']>[2],
+        inputs as Parameters<Sdk['flow']['evaluateScreenConditions']>[2],
       );
       return res.ok ? res.data?.values : undefined;
     });

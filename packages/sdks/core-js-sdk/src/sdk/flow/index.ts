@@ -6,7 +6,7 @@ import { stringNonEmpty, withValidations } from '../validations';
 import {
   FlowInput,
   FlowValidationEvent,
-  LiveConditionsResponse,
+  ScreenConditionsResponse,
   NextOptions,
 } from './types';
 
@@ -17,7 +17,7 @@ const withNextValidations = withValidations(
   stringNonEmpty('interactionId'),
 );
 const withEventValidations = withValidations(stringNonEmpty('executionId'));
-const withLiveConditionsValidations = withValidations(
+const withScreenConditionsValidations = withValidations(
   stringNonEmpty('executionId'),
   stringNonEmpty('stepId'),
 );
@@ -100,18 +100,18 @@ const withFlow = (httpClient: HttpClient) => ({
    * Read-only: the flow does not advance. Returns one boolean per live
    * condition key (`liveConditions.<n>`).
    *
-   * disableRetry: best-effort. The caller keeps the last answer on failure
-   * and sends again on the next input, so a retry would only add load.
+   * disableRetry: best-effort. On failure the caller goes back to the
+   * render-time answers and sends again on the next input, so a retry would only add load.
    */
-  evaluateLiveConditions: withLiveConditionsValidations(
+  evaluateScreenConditions: withScreenConditionsValidations(
     (
       executionId: string,
       stepId: string,
       inputs: FlowInput,
-    ): Promise<SdkResponse<LiveConditionsResponse>> =>
+    ): Promise<SdkResponse<ScreenConditionsResponse>> =>
       transformResponse(
         httpClient.post(
-          apiPaths.flow.liveConditions,
+          apiPaths.flow.screenConditions,
           { executionId, stepId, inputs },
           { disableRetry: true },
         ),

@@ -704,7 +704,7 @@ describe('web-component real-time conditions integration', () => {
         ok: true,
         data: { values: { 'liveConditions.0': true } },
       });
-      sdk.flow.evaluateLiveConditions = evaluateMock;
+      sdk.flow.evaluateScreenConditions = evaluateMock;
 
       fixtures.pageContent = `
       <input name="email" value="a@b.com" />
@@ -806,7 +806,7 @@ describe('web-component real-time conditions integration', () => {
             answer = r;
           }),
       );
-      sdk.flow.evaluateLiveConditions = evaluateMock;
+      sdk.flow.evaluateScreenConditions = evaluateMock;
       fixtures.pageContent = `
         <input name="email" value="a@b.com" />
         <span id="_note">NOTE</span>
@@ -923,7 +923,7 @@ describe('web-component real-time conditions integration', () => {
   // hidden buttons on every screen, see descope-wc.enterKey.test.ts).
   it('submits at once and ignores the hidden state when the screen has no liveConditions', async () => {
     const evaluateMock = jest.fn();
-    sdk.flow.evaluateLiveConditions = evaluateMock;
+    sdk.flow.evaluateScreenConditions = evaluateMock;
     fixtures.pageContent = `
       <input name="email" value="a@b.com" />
       <span id="_note">NOTE</span>
@@ -975,7 +975,7 @@ describe('web-component real-time conditions integration', () => {
   // screen: the screen must then behave exactly as it did before.
   it('keeps client-side rules working and does not call the live endpoint when the screen has no liveConditions', async () => {
     const evaluateMock = jest.fn();
-    sdk.flow.evaluateLiveConditions = evaluateMock;
+    sdk.flow.evaluateScreenConditions = evaluateMock;
     fixtures.pageContent = `
       <input name="email" value="a@b.com" />
       <span id="_note">NOTE</span>

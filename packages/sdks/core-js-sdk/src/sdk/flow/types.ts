@@ -18,8 +18,8 @@ export type FlowValidationEvent = {
   ts: number;
 };
 
-/** Answer of a live conditions call: `liveConditions.<n>` -> fires or not */
-export type LiveConditionsResponse = {
+/** Answer of a screen conditions call: `liveConditions.<n>` -> fires or not */
+export type ScreenConditionsResponse = {
   values: Record<string, boolean>;
 };
 

@@ -1,6 +1,6 @@
-// Live conditions against a REAL local backend (plan rows 7 and 14).
+// Live conditions against a REAL local backend.
 // Only static content is mocked (page, config.json, theme.json, screen HTML,
-// web-components-ui). /flow/start and /component/conditions/live go to the
+// web-components-ui). /flow/start and /screen/condition/evaluate go to the
 // backend, so ssoEnabled and unauthUser are answered by the server.
 //
 // Run: pnpm build && pnpm test:e2e:live (see playwright.live.config.ts).
@@ -16,7 +16,7 @@ const BASE_URL = process.env.DESCOPE_E2E_BASE_URL || 'http://localhost:8000';
 const PAGE_URL = 'http://localhost:3000/';
 const STATIC_URL = 'https://static.e2e.test/pages';
 const COMPONENTS_VERSION = '1.2.3';
-const LIVE_PATH = '/v1/flow/component/conditions/live';
+const LIVE_PATH = '/v1/flow/screen/condition/evaluate';
 const WC_BUNDLE = path.resolve(__dirname, '../dist/index.js');
 
 const stamp = Date.now();
