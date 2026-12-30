@@ -30,6 +30,8 @@ interface HostWithMixin extends HTMLElement {
     subscriberCount: () => number;
   };
   rtTestStepId: string;
+  hasLiveConditions: () => boolean;
+  waitForPendingLiveConditions: (timeoutMs?: number) => Promise<void>;
 }
 
 // A no-frills mixin that gives the host a fake nextRequestStatus shaped like
@@ -1450,7 +1452,7 @@ describe('componentConditionsMixin live conditions', () => {
     expect(sender).toHaveBeenCalledTimes(2);
   });
 
-  it('keeps the last state on failure and sends again on the next input', async () => {
+  it('goes back to the render-time answers on failure and sends again on the next input', async () => {
     const { comp, els } = setup(
       { form: {}, liveConditions: liveState({ 'liveConditions.0': true }) },
       { email: '' },
@@ -1751,5 +1753,355 @@ describe('componentConditionsMixin live conditions', () => {
 
     expect(comp).toHaveClass('hidden');
     expect(sender).not.toHaveBeenCalled();
+  });
+
+  // Helpers for the cases below: a custom element with a `value` property.
+  const mkCustom = (
+    root: HTMLElement,
+    tag: string,
+    name: string,
+    value: unknown,
+  ) => {
+    const el = Object.assign(document.createElement(tag), { value });
+    el.setAttribute('name', name);
+    root.appendChild(el);
+    return el;
+  };
+
+  const clientRule = (formKey: string): RealtimeComponentsCondition => ({
+    id: 'client',
+    componentIds: ['_note'],
+    action: 'hide',
+    rules: [
+      {
+        atomicConditions: [
+          {
+            operator: 'not-empty',
+            target: { kind: 'form', form: formKey },
+          },
+        ],
+      },
+    ],
+  });
+
+  describe('choice fields (A)', () => {
+    it.each([
+      'descope-combo-box',
+      'descope-multi-select-combo-box',
+      'descope-radio-group',
+      'descope-button-selection-group',
+      'descope-button-multi-selection-group',
+    ])('sends at once on a change of %s', async (tag) => {
+      const { root } = setup(
+        {
+          form: {},
+          liveConditions: liveState({ 'liveConditions.0': false }, ['plan']),
+        },
+        {},
+      );
+      const el = mkCustom(root, tag, 'plan', 'pro');
+
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      await flushMicrotasks();
+
+      expect(sender).toHaveBeenCalledWith({ plan: 'pro' });
+    });
+
+    it('waits for the typing pause on a change of a text component', async () => {
+      const { root } = setup(
+        {
+          form: {},
+          liveConditions: liveState({ 'liveConditions.0': false }, ['plan']),
+        },
+        {},
+      );
+      const el = mkCustom(root, 'descope-text-field', 'plan', 'pro');
+
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      await flushMicrotasks();
+      expect(sender).not.toHaveBeenCalled();
+
+      jest.advanceTimersByTime(LIVE_CONDITION_DEBOUNCE_MS + 1);
+      await flushMicrotasks();
+      expect(sender).toHaveBeenCalledWith({ plan: 'pro' });
+    });
+  });
+
+  describe('secret fields (B)', () => {
+    it.each([
+      'descope-password',
+      'descope-new-password',
+      'descope-passcode',
+      'descope-passcode-internal',
+      'descope-security-questions-setup',
+      'descope-security-questions-verify',
+    ])('never sends %s, even when listed', async (tag) => {
+      const { root, els } = setup(
+        {
+          form: {},
+          liveConditions: liveState({ 'liveConditions.0': false }, [
+            'email',
+            'secret',
+          ]),
+        },
+        { email: '' },
+      );
+      mkCustom(root, tag, 'secret', 's3cret');
+
+      await typeAndWait(els.email, 'jane@acme.com');
+
+      expect(sender).toHaveBeenCalledTimes(1);
+      expect(sender).toHaveBeenCalledWith({ email: 'jane@acme.com' });
+    });
+  });
+
+  describe('failed live request (C)', () => {
+    it.each([
+      ['throws', () => sender.mockRejectedValueOnce(new Error('network'))],
+      ['returns nothing', () => sender.mockResolvedValueOnce(undefined)],
+    ])('drops the old answer when the sender %s', async (_, failNextCall) => {
+      const { comp, els } = setup(
+        {
+          form: {},
+          liveConditions: liveState({ 'liveConditions.0': false }),
+        },
+        { email: '' },
+      );
+
+      await typeAndWait(els.email, 'jane@acme.com');
+      expect(comp).toHaveClass('hidden');
+
+      failNextCall();
+      await typeAndWait(els.email, 'jane@gmail.com');
+
+      // back to the render-time answer (false), not the answer for the old email
+      expect(comp).not.toHaveClass('hidden');
+    });
+
+    it('keeps the old answer when the failure arrives during a submit', async () => {
+      const { host, comp, els } = setup(
+        { form: {}, liveConditions: liveState({ 'liveConditions.0': false }) },
+        { email: '' },
+      );
+      await typeAndWait(els.email, 'jane@acme.com');
+      expect(comp).toHaveClass('hidden');
+
+      let rejectSecond!: (e: Error) => void;
+      sender.mockImplementationOnce(
+        () =>
+          new Promise((_, reject) => {
+            rejectSecond = reject;
+          }),
+      );
+      await typeAndWait(els.email, 'jane@gmail.com');
+      host.nextRequestStatus.emit({ isLoading: true });
+      rejectSecond(new Error('network'));
+      await flushMicrotasks();
+
+      expect(comp).toHaveClass('hidden');
+    });
+  });
+
+  describe('input typed during a submit, and passkey fields (D)', () => {
+    it('shows client-side rules the input typed during a submit that stays on the step', async () => {
+      const bothRule: RealtimeComponentsCondition = {
+        id: 'both',
+        componentIds: ['_note'],
+        action: 'hide',
+        rules: [
+          {
+            atomicConditions: [
+              {
+                operator: 'not-empty',
+                target: { kind: 'form', form: 'form.email' },
+              },
+              {
+                operator: 'is-true',
+                target: { kind: 'form', form: 'liveConditions.0' },
+              },
+            ],
+          },
+        ],
+      };
+      const { host, root, els } = setup(
+        {
+          form: {},
+          liveConditions: {
+            ...liveState({ 'liveConditions.0': false }),
+            realtimeComponentsConditions: [liveCondition, bothRule],
+          },
+        },
+        { email: '' },
+      );
+      const note = mkComponent(root, '_note');
+
+      host.nextRequestStatus.emit({ isLoading: true });
+      dispatchInput(els.email, 'jane@acme.com');
+      host.nextRequestStatus.emit({ isLoading: false });
+      await flushMicrotasks();
+
+      expect(sender).toHaveBeenCalledWith({ email: 'jane@acme.com' });
+      expect(note).toHaveClass('hidden');
+    });
+
+    it('applies a rule on form.<name> to a pasted value in an empty passkey field', () => {
+      const { root } = setup(
+        {
+          form: {},
+          liveConditions: {
+            ...liveState({ 'liveConditions.0': false }, ['loginId']),
+            realtimeComponentsConditions: [
+              liveCondition,
+              clientRule('form.loginId'),
+            ],
+          },
+        },
+        {},
+      );
+      const note = mkComponent(root, '_note');
+      const login = mkInput(root, 'user-loginId', '');
+      login.setAttribute('autocomplete', 'webauthn');
+      expect(note).not.toHaveClass('hidden');
+
+      dispatchInput(login, 'jane@acme.com');
+      flushDebounce();
+
+      expect(note).toHaveClass('hidden');
+    });
+
+    it('keeps today behaviour on a screen without liveConditions', () => {
+      const { host, root, els } = setup(
+        { form: {}, realtimeComponentsConditions: [clientRule('form.email')] },
+        { email: '' },
+      );
+      const note = mkComponent(root, '_note');
+      expect(host.hasLiveConditions()).toBe(false);
+
+      // input typed during a submit is still ignored
+      host.nextRequestStatus.emit({ isLoading: true });
+      dispatchInput(els.email, 'jane@acme.com');
+      host.nextRequestStatus.emit({ isLoading: false });
+      flushDebounce();
+      expect(note).not.toHaveClass('hidden');
+      expect(sender).not.toHaveBeenCalled();
+
+      // an empty passkey field keeps its renamed key
+      const { root: root2 } = setup(
+        {
+          form: {},
+          realtimeComponentsConditions: [clientRule('form.loginId')],
+        },
+        {},
+      );
+      const note2 = mkComponent(root2, '_note');
+      const login = mkInput(root2, 'user-loginId', '');
+      login.setAttribute('autocomplete', 'webauthn');
+      dispatchInput(login, 'jane@acme.com');
+      flushDebounce();
+      expect(note2).not.toHaveClass('hidden');
+    });
+  });
+
+  describe('waitForPendingLiveConditions (E)', () => {
+    it('resolves at once when the screen has no live conditions', async () => {
+      const { host, els } = setup(
+        { form: {}, realtimeComponentsConditions: [clientRule('form.email')] },
+        { email: '' },
+      );
+      dispatchInput(els.email, 'jane@acme.com');
+      let done = false;
+      host.waitForPendingLiveConditions().then(() => {
+        done = true;
+      });
+      await flushMicrotasks();
+
+      expect(done).toBe(true);
+      expect(jest.getTimerCount()).toBe(1); // only the client-side debounce
+    });
+
+    it('resolves at once when nothing is pending', async () => {
+      const { host } = setup(
+        { form: {}, liveConditions: liveState({ 'liveConditions.0': false }) },
+        { email: '' },
+      );
+      let done = false;
+      host.waitForPendingLiveConditions().then(() => {
+        done = true;
+      });
+      await flushMicrotasks();
+
+      expect(done).toBe(true);
+      expect(sender).not.toHaveBeenCalled();
+    });
+
+    it('sends the pending input at once and resolves after the answer is applied', async () => {
+      const { host, comp, els } = setup(
+        { form: {}, liveConditions: liveState({ 'liveConditions.0': false }) },
+        { email: '' },
+      );
+      let answer!: (v: Record<string, boolean>) => void;
+      sender.mockImplementationOnce(
+        () =>
+          new Promise((r) => {
+            answer = r;
+          }),
+      );
+      dispatchInput(els.email, 'jane@acme.com'); // typing pause still running
+
+      let done = false;
+      host.waitForPendingLiveConditions().then(() => {
+        done = true;
+      });
+      await flushMicrotasks();
+      expect(sender).toHaveBeenCalledWith({ email: 'jane@acme.com' });
+      expect(done).toBe(false);
+      expect(comp).not.toHaveClass('hidden');
+
+      answer({ 'liveConditions.0': true });
+      await flushMicrotasks();
+      expect(done).toBe(true);
+      expect(comp).toHaveClass('hidden');
+    });
+
+    it('keeps waiting for the open request when a change event with the same value follows', async () => {
+      const { host, els } = setup(
+        { form: {}, liveConditions: liveState({ 'liveConditions.0': false }) },
+        { email: '' },
+      );
+      sender.mockImplementationOnce(() => new Promise(() => {}));
+      await typeAndWait(els.email, 'jane@acme.com'); // request is open
+
+      // blur: same value, starts a new timer that sends nothing
+      els.email.dispatchEvent(new Event('change', { bubbles: true }));
+
+      let done = false;
+      host.waitForPendingLiveConditions().then(() => {
+        done = true;
+      });
+      await flushMicrotasks();
+
+      expect(sender).toHaveBeenCalledTimes(1);
+      expect(done).toBe(false);
+    });
+
+    it('gives up after the timeout', async () => {
+      const { host, els } = setup(
+        { form: {}, liveConditions: liveState({ 'liveConditions.0': false }) },
+        { email: '' },
+      );
+      sender.mockImplementationOnce(() => new Promise(() => {}));
+      await typeAndWait(els.email, 'jane@acme.com');
+
+      let done = false;
+      host.waitForPendingLiveConditions(1000).then(() => {
+        done = true;
+      });
+      await flushMicrotasks();
+      expect(done).toBe(false);
+
+      jest.advanceTimersByTime(1001);
+      await flushMicrotasks();
+      expect(done).toBe(true);
+    });
   });
 });

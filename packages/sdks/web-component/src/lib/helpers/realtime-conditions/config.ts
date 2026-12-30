@@ -13,3 +13,6 @@ export const REALTIME_CONDITION_DEBOUNCE_MS = 50;
 
 /** Typing pause before the live conditions request is sent. */
 export const LIVE_CONDITION_DEBOUNCE_MS = 300;
+
+/** Longest a submit waits for a pending live conditions answer. */
+export const LIVE_CONDITION_SUBMIT_WAIT_MS = 1000;

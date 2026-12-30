@@ -29,6 +29,7 @@ import {
   extractNestedAttribute,
   transformFlowInputFormData,
 } from '../helpers/flowInputs';
+import { isHiddenByCondition } from '../helpers/realtime-conditions/applier';
 import { setCustomStorage } from '../helpers/storage';
 import { IsChanged } from '../helpers/state';
 import {
@@ -648,8 +649,12 @@ class BaseDescopeWc extends BaseClass {
         return;
 
       e.preventDefault();
-      const buttons: NodeListOf<HTMLButtonElement> =
-        this.rootElement.querySelectorAll('descope-button');
+      // buttons a condition has hidden are not part of what the user sees
+      const buttons = Array.from(
+        this.rootElement.querySelectorAll<HTMLButtonElement>('descope-button'),
+      ).filter(
+        (button) => !isHiddenByCondition(button, this.contentRootElement),
+      );
 
       // in case there is a single button on the page, click on it
       if (

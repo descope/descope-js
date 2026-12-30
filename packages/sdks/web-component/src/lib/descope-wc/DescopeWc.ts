@@ -172,8 +172,8 @@ class DescopeWc extends BaseDescopeWc {
     );
 
     // Live conditions are re-evaluated by the server for the current step
-    // while the user types. Any failure resolves to undefined, so the screen
-    // keeps its last state.
+    // while the user types. Any failure resolves to undefined, so the mixin goes
+    // back to the render-time answers.
     this.setLiveConditionsSender(async (inputs) => {
       const { executionId, stepId } = this.flowState.current;
       const res = await this.sdk.flow.evaluateLiveConditions(
@@ -2621,6 +2621,25 @@ class DescopeWc extends BaseDescopeWc {
       ) {
         this.loggerWrapper.debug('Submit already in flight, ignoring');
         return;
+      }
+
+      // Only on screens with live conditions: wait for the answer that is
+      // still on its way. If it hides the clicked button, the screen changed
+      // under the click, so do not submit.
+      if (this.hasLiveConditions()) {
+        await this.waitForPendingLiveConditions();
+        // a second click may have passed the first check while we waited
+        if (
+          !submitter.isConnected ||
+          submitter.getAttribute('loading') === 'true' ||
+          submitter.getAttribute('disabled') === 'true' ||
+          isHiddenByCondition(submitter, this.contentRootElement)
+        ) {
+          this.loggerWrapper.debug(
+            'Submitter changed while waiting for live conditions, ignoring',
+          );
+          return;
+        }
       }
 
       if (

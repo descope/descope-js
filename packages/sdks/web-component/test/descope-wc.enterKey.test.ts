@@ -272,4 +272,56 @@ describe('web-component enter key behavior', () => {
       timeout: WAIT_TIMEOUT,
     });
   });
+
+  describe('buttons hidden by a condition', () => {
+    const pressEnter = async (content: string, hideIds: string[]) => {
+      startMock.mockReturnValueOnce(generateSdkResponse());
+      fixtures.pageContent = `${content}<input id="email" name="email"></input><span>It works!</span>`;
+      document.body.innerHTML = `<descope-wc flow-id="otpSignInEmail" project-id="1"></descope-wc>`;
+      await waitFor(() => screen.getByShadowText('It works!'), {
+        timeout: WAIT_TIMEOUT,
+      });
+      const { shadowRoot } = document.getElementsByTagName('descope-wc')[0];
+      const clicks: Record<string, jest.SpyInstance> = {};
+      shadowRoot.querySelectorAll('descope-button').forEach((b) => {
+        clicks[b.id] = jest.spyOn(b, 'click').mockImplementation(() => {});
+      });
+      hideIds.forEach((id) =>
+        shadowRoot.querySelector(`#${id}`).classList.add('hidden'),
+      );
+      fireEvent.keyDown(shadowRoot.querySelector('#root'), {
+        key: 'Enter',
+        code: 13,
+        charCode: 13,
+      });
+      return clicks;
+    };
+
+    it('clicks the visible SSO button when the generic button is hidden', async () => {
+      const clicks = await pressEnter(
+        '<descope-button id="cont" data-type="button">Continue</descope-button><descope-button id="sso" data-type="sso">Continue with SSO</descope-button>',
+        ['cont'],
+      );
+      expect(clicks.sso).toHaveBeenCalledTimes(1);
+      expect(clicks.cont).not.toHaveBeenCalled();
+    });
+
+    it('clicks the visible one of two generic buttons when one is hidden', async () => {
+      const clicks = await pressEnter(
+        '<descope-button id="a" data-type="button">A</descope-button><descope-button id="b" data-type="button">B</descope-button>',
+        ['a'],
+      );
+      expect(clicks.b).toHaveBeenCalledTimes(1);
+      expect(clicks.a).not.toHaveBeenCalled();
+    });
+
+    it('is unchanged when no button is hidden', async () => {
+      const clicks = await pressEnter(
+        '<descope-button id="cont" data-type="button">Continue</descope-button><descope-button id="sso" data-type="sso">Continue with SSO</descope-button>',
+        [],
+      );
+      expect(clicks.cont).toHaveBeenCalledTimes(1);
+      expect(clicks.sso).not.toHaveBeenCalled();
+    });
+  });
 });

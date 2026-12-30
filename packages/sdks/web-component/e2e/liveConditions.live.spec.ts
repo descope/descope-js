@@ -455,7 +455,7 @@ test.describe('live conditions (real backend)', () => {
 
   // Row 17: only the live path fails; the real backend answers everything else
   [500, 429].forEach((status) => {
-    test(`row 17: a ${status} on the live call keeps the last answer, the next input recovers`, async ({
+    test(`row 17: a ${status} on the live call drops the old answer, the next input recovers`, async ({
       page,
     }) => {
       const { liveCalls, email, sso, cont } = await mount(page, MAIN_FLOW);
@@ -483,9 +483,9 @@ test.describe('live conditions (real backend)', () => {
       await failed;
       await settle(page);
       expect(liveCalls).toHaveLength(2);
-      // Last answer kept, by design
-      await expect(sso).toBeVisible();
-      await expect(cont).toBeHidden();
+      // The old answer is dropped: the screen is back to its render-time state
+      await expect(sso).toBeHidden();
+      await expect(cont).toBeVisible();
 
       answer = liveAnswer(page);
       await email.press('m');
