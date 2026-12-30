@@ -887,6 +887,35 @@ describe('web-component real-time conditions integration', () => {
       jest.advanceTimersByTime(LIVE_CONDITION_DEBOUNCE_MS + 5);
       expect(nextMock).not.toHaveBeenCalled();
     });
+
+    // Live calls and flow/next share one flow nonce, and only next rotates it.
+    // A live call sent while next is running could carry a nonce that next just
+    // used up, so none may go out until the submit ends.
+    it('sends no live call while the submit is running', async () => {
+      const { evaluateMock, answer } = await open('_note');
+      // the submit stays in flight: next never answers
+      nextMock.mockReturnValueOnce(new Promise(() => {}));
+
+      fireEvent.click(screen.getByShadowText('go'));
+      await waitFor(() => expect(evaluateMock).toHaveBeenCalledTimes(1), {
+        timeout: WAIT_TIMEOUT,
+      });
+      answer({ 'liveConditions.0': true });
+      await waitFor(() => expect(nextMock).toHaveBeenCalledTimes(1), {
+        timeout: WAIT_TIMEOUT,
+      });
+
+      // typing while next is in flight
+      const wc = document.querySelector('descope-wc') as any;
+      const email = wc.shadowRoot.querySelector(
+        'input[name="email"]',
+      ) as HTMLInputElement;
+      email.value = 'other@b.com';
+      email.dispatchEvent(new Event('input', { bubbles: true }));
+      jest.advanceTimersByTime(LIVE_CONDITION_DEBOUNCE_MS + 5);
+
+      expect(evaluateMock).toHaveBeenCalledTimes(1);
+    });
   });
 
   // Without liveConditions a click submits at once, even on a button that a
