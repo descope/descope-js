@@ -5,4 +5,7 @@ export const apiPaths = {
     passkeys: '/v1/mgmt/user/passkeys/list',
     selectTenant: '/v1/auth/tenant/select',
   },
+  consents: {
+    search: '/v1/mgmt/thirdparty/consents/search',
+  },
 };

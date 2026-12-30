@@ -2,6 +2,194 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [0.22.7](https://github.com/descope/descope-js/compare/user-profile-widget-0.22.6...user-profile-widget-0.22.7) (2026-12-27)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.14.7`
+* `sdk-mixins` updated to version `0.31.1`
+## [0.22.6](https://github.com/descope/descope-js/compare/user-profile-widget-0.22.5...user-profile-widget-0.22.6) (2026-12-25)
+
+### Dependency Updates
+
+* `core-js-sdk` updated to version `2.84.0`
+* `web-js-sdk` updated to version `1.58.6`
+* `web-component` updated to version `4.14.6`
+## [0.22.5](https://github.com/descope/descope-js/compare/user-profile-widget-0.22.4...user-profile-widget-0.22.5) (2026-12-24)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.14.5`
+## [0.22.4](https://github.com/descope/descope-js/compare/user-profile-widget-0.22.3...user-profile-widget-0.22.4) (2026-12-24)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.5`
+* `web-component` updated to version `4.14.4`
+
+### Bug Fixes
+
+* **web-js-sdk:** refresh an OIDC session only at the OIDC token endpoint ([#1628](https://github.com/descope/descope-js/issues/1628)) ([794c64d](https://github.com/descope/descope-js/commit/794c64d8e58e80e211a947a9b682d375843256c7))
+
+## [0.22.3](https://github.com/descope/descope-js/compare/user-profile-widget-0.22.2...user-profile-widget-0.22.3) (2026-12-24)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.4`
+* `web-component` updated to version `4.14.3`
+## [0.22.2](https://github.com/descope/descope-js/compare/user-profile-widget-0.22.1...user-profile-widget-0.22.2) (2026-12-22)
+
+### Dependency Updates
+
+* `core-js-sdk` updated to version `2.83.0`
+* `web-js-sdk` updated to version `1.58.3`
+* `web-component` updated to version `4.14.2`
+## [0.22.1](https://github.com/descope/descope-js/compare/user-profile-widget-0.22.0...user-profile-widget-0.22.1) (2026-12-21)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.2`
+* `web-component` updated to version `4.14.1`
+## [0.22.0](https://github.com/descope/descope-js/compare/user-profile-widget-0.21.21...user-profile-widget-0.22.0) (2026-12-20)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.14.0`
+* `sdk-helpers` updated to version `0.13.0`
+* `sdk-mixins` updated to version `0.31.0`
+* `sdk-component-drivers` updated to version `0.20.0`
+
+### Features
+
+* **user-profile-widget:** add connected apps and agents section ([#1612](https://github.com/descope/descope-js/issues/1612)) ([cc37cb2](https://github.com/descope/descope-js/commit/cc37cb26c48552a9c6530b149e1b6c1b164e0c04)), closes [descope/etc#21412](https://github.com/descope/etc/issues/21412) [descope/backend#4543](https://github.com/descope/backend/issues/4543) [descope/content#2755](https://github.com/descope/content/issues/2755) [descope/web-components-ui#1183](https://github.com/descope/web-components-ui/issues/1183) [descope/console-app#6401](https://github.com/descope/console-app/issues/6401) [descope/integrationtests#15876](https://github.com/descope/integrationtests/issues/15876)
+
+## [0.21.21](https://github.com/descope/descope-js/compare/user-profile-widget-0.21.20...user-profile-widget-0.21.21) (2026-12-17)
+
+### Dependency Updates
+
+* `core-js-sdk` updated to version `2.82.0`
+* `web-js-sdk` updated to version `1.58.1`
+* `web-component` updated to version `4.13.0`
+
+### Bug Fixes
+
+* **user-profile-widget:** keep a flow execution resumed from the url RELEASE ([#1615](https://github.com/descope/descope-js/issues/1615)) ([36c478d](https://github.com/descope/descope-js/commit/36c478d60b2d563a04fd6f90c8949f307fdac06d)), closes [#1447](https://github.com/descope/descope-js/issues/1447) [#1447](https://github.com/descope/descope-js/issues/1447)
+
+## [0.21.20](https://github.com/descope/descope-js/compare/user-profile-widget-0.21.19...user-profile-widget-0.21.20) (2026-12-16)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.12.0`
+## [0.21.19](https://github.com/descope/descope-js/compare/user-profile-widget-0.21.18...user-profile-widget-0.21.19) (2026-12-14)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.11.0`
+## [0.21.18](https://github.com/descope/descope-js/compare/user-profile-widget-0.21.17...user-profile-widget-0.21.18) (2026-12-14)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.10.4`
+* `sdk-mixins` updated to version `0.30.4`
+## [0.21.17](https://github.com/descope/descope-js/compare/user-profile-widget-0.21.16...user-profile-widget-0.21.17) (2026-12-14)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.10.3`
+## [0.21.16](https://github.com/descope/descope-js/compare/user-profile-widget-0.21.15...user-profile-widget-0.21.16) (2026-12-13)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.10.2`
+## [0.21.15](https://github.com/descope/descope-js/compare/user-profile-widget-0.21.14...user-profile-widget-0.21.15) (2026-12-13)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.10.1`
+* `sdk-mixins` updated to version `0.30.3`
+## [0.21.14](https://github.com/descope/descope-js/compare/user-profile-widget-0.21.13...user-profile-widget-0.21.14) (2026-12-10)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.0`
+* `web-component` updated to version `4.10.0`
+## [0.21.13](https://github.com/descope/descope-js/compare/user-profile-widget-0.21.12...user-profile-widget-0.21.13) (2026-12-10)
+
+### Dependency Updates
+
+* `core-js-sdk` updated to version `2.81.0`
+* `web-js-sdk` updated to version `1.57.1`
+* `web-component` updated to version `4.9.2`
+## [0.21.12](https://github.com/descope/descope-js/compare/user-profile-widget-0.21.11...user-profile-widget-0.21.12) (2026-12-10)
+
+### Dependency Updates
+
+* `core-js-sdk` updated to version `2.80.0`
+* `web-js-sdk` updated to version `1.57.0`
+* `web-component` updated to version `4.9.1`
+* `sdk-helpers` updated to version `0.12.1`
+* `sdk-mixins` updated to version `0.30.2`
+* `sdk-component-drivers` updated to version `0.19.2`
+## [0.21.10](https://github.com/descope/descope-js/compare/user-profile-widget-0.21.9...user-profile-widget-0.21.10) (2026-12-03)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.8.3`
+## [0.21.9](https://github.com/descope/descope-js/compare/user-profile-widget-0.21.8...user-profile-widget-0.21.9) (2026-12-02)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.8.2`
+## [0.21.8](https://github.com/descope/descope-js/compare/user-profile-widget-0.21.7...user-profile-widget-0.21.8) (2026-11-30)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.8.1`
+## [0.21.7](https://github.com/descope/descope-js/compare/user-profile-widget-0.21.6...user-profile-widget-0.21.7) (2026-11-26)
+
+### Dependency Updates
+
+* `core-js-sdk` updated to version `2.79.0`
+* `web-js-sdk` updated to version `1.55.0`
+* `web-component` updated to version `4.8.0`
+
+### Bug Fixes
+
+* **user-profile-widget:** keep flows in modal under native bridge ([#1566](https://github.com/descope/descope-js/issues/1566)) RELEASE ([c49c97a](https://github.com/descope/descope-js/commit/c49c97ab8a83e70dd9e525b80d8e8d8ef206b4f9))
+
+## [0.21.6](https://github.com/descope/descope-js/compare/user-profile-widget-0.21.5...user-profile-widget-0.21.6) (2026-11-17)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.7.5`
+## [0.21.5](https://github.com/descope/descope-js/compare/user-profile-widget-0.21.4...user-profile-widget-0.21.5) (2026-11-17)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.7.4`
+## [0.21.4](https://github.com/descope/descope-js/compare/user-profile-widget-0.21.3...user-profile-widget-0.21.4) (2026-11-12)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.54.7`
+* `web-component` updated to version `4.7.3`
+## [0.21.3](https://github.com/descope/descope-js/compare/user-profile-widget-0.21.2...user-profile-widget-0.21.3) (2026-11-12)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.7.2`
+## [0.21.2](https://github.com/descope/descope-js/compare/user-profile-widget-0.21.1...user-profile-widget-0.21.2) (2026-11-12)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.7.1`
+## [0.21.1](https://github.com/descope/descope-js/compare/user-profile-widget-0.21.0...user-profile-widget-0.21.1) (2026-11-08)
+
+### Dependency Updates
+
+* `core-js-sdk` updated to version `2.78.0`
+* `web-js-sdk` updated to version `1.54.6`
+* `web-component` updated to version `4.7.0`
 ## [0.21.0](https://github.com/descope/descope-js/compare/user-profile-widget-0.20.4...user-profile-widget-0.21.0) (2026-11-05)
 
 ### Dependency Updates

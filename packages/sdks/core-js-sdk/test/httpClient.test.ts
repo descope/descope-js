@@ -34,6 +34,7 @@ const descopeHeaders = {
   'x-descope-sdk-version': globalThis.BUILD_VERSION,
   'x-descope-sdk-session-id': getClientSessionId(),
   'x-descope-project-id': projectId,
+  'x-descope-protocol-version': '2',
 };
 
 const httpClient = createHttpClient({
@@ -550,7 +551,6 @@ describe('createFetchLogger', () => {
         'Url: http://descope.com/1/2/3',
         'Method: POST',
         'Headers: {"test":"123"}',
-        'Body: reqBody',
       ].join('\n'),
     );
   });
@@ -588,7 +588,6 @@ describe('createFetchLogger', () => {
         'Url: http://descope.com/',
         'Status: 200 OK',
         'Headers: {"header":"header"}',
-        'Body: resBody',
       ].join('\n'),
     );
   });
@@ -626,7 +625,6 @@ describe('createFetchLogger', () => {
         'Url: http://descope.com/',
         'Status: 200 OK',
         'Headers: {"header":"header"}',
-        'Body: resBody',
       ].join('\n'),
     );
   });

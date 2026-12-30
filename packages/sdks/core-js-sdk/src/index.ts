@@ -40,15 +40,21 @@ export type {
   Claims,
   JWTResponse,
   LoginOptions,
+  LogoutOptions,
+  LogoutResponse,
   PasskeyOptions,
   PhoneEnchantedLinkResponse,
   ResponseData,
   SdkResponse,
+  SelectTenantOptions,
   TOTPResponse,
   URLResponse,
   UserFamily,
   UserHistoryResponse,
   UserResponse,
+  WalletFinishResponse,
+  WalletRequestedClaim,
+  WalletStartResponse,
 } from './sdk/types';
 export type { Options as FlowStartOptions } from './sdk/types';
 export type { NextOptions as FlowNextOptions } from './sdk/flow/types';

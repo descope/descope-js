@@ -2,6 +2,91 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [0.11.13](https://github.com/descope/descope-js/compare/access-key-management-widget-0.11.12...access-key-management-widget-0.11.13) (2026-12-27)
+
+### Dependency Updates
+
+* `sdk-mixins` updated to version `0.31.1`
+## [0.11.12](https://github.com/descope/descope-js/compare/access-key-management-widget-0.11.11...access-key-management-widget-0.11.12) (2026-12-25)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.6`
+## [0.11.11](https://github.com/descope/descope-js/compare/access-key-management-widget-0.11.10...access-key-management-widget-0.11.11) (2026-12-24)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.5`
+## [0.11.10](https://github.com/descope/descope-js/compare/access-key-management-widget-0.11.9...access-key-management-widget-0.11.10) (2026-12-24)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.4`
+## [0.11.9](https://github.com/descope/descope-js/compare/access-key-management-widget-0.11.8...access-key-management-widget-0.11.9) (2026-12-22)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.3`
+## [0.11.8](https://github.com/descope/descope-js/compare/access-key-management-widget-0.11.7...access-key-management-widget-0.11.8) (2026-12-21)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.2`
+## [0.11.7](https://github.com/descope/descope-js/compare/access-key-management-widget-0.11.6...access-key-management-widget-0.11.7) (2026-12-20)
+
+### Dependency Updates
+
+* `sdk-helpers` updated to version `0.13.0`
+* `sdk-mixins` updated to version `0.31.0`
+* `sdk-component-drivers` updated to version `0.20.0`
+## [0.11.6](https://github.com/descope/descope-js/compare/access-key-management-widget-0.11.5...access-key-management-widget-0.11.6) (2026-12-17)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.1`
+## [0.11.5](https://github.com/descope/descope-js/compare/access-key-management-widget-0.11.4...access-key-management-widget-0.11.5) (2026-12-14)
+
+### Dependency Updates
+
+* `sdk-mixins` updated to version `0.30.4`
+## [0.11.4](https://github.com/descope/descope-js/compare/access-key-management-widget-0.11.3...access-key-management-widget-0.11.4) (2026-12-13)
+
+### Dependency Updates
+
+* `sdk-mixins` updated to version `0.30.3`
+## [0.11.3](https://github.com/descope/descope-js/compare/access-key-management-widget-0.11.2...access-key-management-widget-0.11.3) (2026-12-10)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.0`
+## [0.11.2](https://github.com/descope/descope-js/compare/access-key-management-widget-0.11.1...access-key-management-widget-0.11.2) (2026-12-10)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.57.1`
+## [0.11.1](https://github.com/descope/descope-js/compare/access-key-management-widget-0.11.0...access-key-management-widget-0.11.1) (2026-12-10)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.57.0`
+* `sdk-helpers` updated to version `0.12.1`
+* `sdk-mixins` updated to version `0.30.2`
+* `sdk-component-drivers` updated to version `0.19.2`
+## [0.10.20](https://github.com/descope/descope-js/compare/access-key-management-widget-0.10.19...access-key-management-widget-0.10.20) (2026-11-26)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.55.0`
+## [0.10.19](https://github.com/descope/descope-js/compare/access-key-management-widget-0.10.18...access-key-management-widget-0.10.19) (2026-11-12)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.54.7`
+## [0.10.18](https://github.com/descope/descope-js/compare/access-key-management-widget-0.10.17...access-key-management-widget-0.10.18) (2026-11-08)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.54.6`
 ## [0.10.17](https://github.com/descope/descope-js/compare/access-key-management-widget-0.10.16...access-key-management-widget-0.10.17) (2026-11-05)
 
 ### Dependency Updates

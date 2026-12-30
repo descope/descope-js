@@ -1,5 +1,6 @@
-import { JWTResponse } from '@descope/core-js-sdk';
+import { JWTResponse, SdkFnWrapper } from '@descope/core-js-sdk';
 import Cookies from 'js-cookie';
+import { jwtDecode } from 'jwt-decode';
 import { BeforeRequestHook, WebJWTResponse } from '../../types';
 import {
   ID_TOKEN_KEY,
@@ -16,6 +17,43 @@ import {
 } from '../helpers';
 import { CookieConfig, LastCookieOptions, SameSite } from './types';
 import logger from '../helpers/logger';
+
+// The longest a refresh holds the lock, it covers the HTTP client's worst case:
+// 4 attempts that each end in a Cloudflare 524 after ~100s, plus the retry delays
+const REFRESH_LOCK_HOLD_MS = 7 * 60 * 1000;
+
+// Runs fn while holding a lock shared by all tabs of the origin
+// Waiting tabs queue with no timeout, the holder releases the lock when fn settles or after REFRESH_LOCK_HOLD_MS
+// so a refresh that hangs lets the waiting tabs through one at a time instead of all at once
+// fn runs without the lock (same as before the lock existed) when the browser cannot give one:
+// - no Web Locks API: older browsers, some webviews, and pages served over plain http (secure contexts only)
+// - the lock request rejects: e.g. a sandboxed iframe without allow-same-origin, or a document being unloaded
+const withLock = async <T>(name: string, fn: () => Promise<T>): Promise<T> => {
+  if (!navigator.locks?.request) return fn();
+
+  let acquired = false;
+  let result: Promise<T>;
+  try {
+    await navigator.locks.request(name, async () => {
+      acquired = true;
+      result = fn();
+      let timer: ReturnType<typeof setTimeout>;
+      const holdLimit = new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, REFRESH_LOCK_HOLD_MS);
+      });
+      await Promise.race([result.catch(() => {}), holdLimit]);
+      clearTimeout(timer);
+    });
+  } catch (error) {
+    if (acquired) throw error;
+    logger.debug(
+      'Could not acquire refresh lock, refreshing without it',
+      error,
+    );
+    return fn();
+  }
+  return result;
+};
 
 /**
  * Store the session JWT as a cookie on the given domain and path with the given expiration.
@@ -81,6 +119,15 @@ const getRefreshCookieName = (refreshTokenViaCookie?: CookieConfig) => {
   return refreshTokenViaCookie?.['cookieName'] || REFRESH_TOKEN_KEY;
 };
 
+// ML-DSA session tokens are ~3.5 KB, too large for a cookie
+const isMlDsaToken = (token: string) => {
+  try {
+    return !!jwtDecode(token, { header: true }).alg?.startsWith('ML-DSA');
+  } catch (e) {
+    return false;
+  }
+};
+
 export const persistTokens = (
   authInfo = {} as Partial<WebJWTResponse>,
   sessionTokenViaCookie: boolean | CookieConfig = false,
@@ -136,7 +183,9 @@ export const persistTokens = (
 
   // persist session token
   if (sessionJwt) {
-    if (sessionTokenViaCookie) {
+    if (sessionTokenViaCookie && !isMlDsaToken(sessionJwt)) {
+      // clear a session token kept in local storage by an earlier ML-DSA login
+      removeLocalStorage(`${storagePrefix}${SESSION_TOKEN_KEY}`);
       // Cookie configs will fallback to default values in both cases
       // 1. sessionTokenViaCookie is a boolean
       // 2. sessionTokenViaCookie is an object without the property
@@ -168,6 +217,17 @@ export const persistTokens = (
         },
       };
     } else {
+      if (sessionTokenViaCookie) {
+        // the session cookie is read first, so drop any earlier one
+        const cookieDomain =
+          sessionTokenViaCookie['domain'] ?? authInfo.cookieDomain;
+        Cookies.remove(getSessionCookieName(sessionTokenViaCookie), {
+          path: authInfo.cookiePath,
+          domain: isCurrentDomainOrParentDomain(cookieDomain)
+            ? cookieDomain
+            : undefined,
+        });
+      }
       setLocalStorage(`${storagePrefix}${SESSION_TOKEN_KEY}`, sessionJwt);
     }
   }
@@ -312,4 +372,36 @@ export const beforeRequest =
     }
 
     return updatedConfig;
+  };
+
+/**
+ * With refresh token rotation, two refreshes that send the same refresh token revoke the whole token family
+ * so a refresh holds a lock shared by all tabs until the new tokens are persisted,
+ * and concurrent calls with the same arguments share the refresh already in flight
+ */
+export const serializeRefresh =
+  (lockName: string, getPersistedToken: () => string): SdkFnWrapper<{}> =>
+  (fn) => {
+    let inFlight: { key: string; promise: ReturnType<typeof fn> } | undefined;
+
+    return (...args) => {
+      const key = JSON.stringify(args);
+      if (inFlight?.key === key) return inFlight.promise;
+
+      const [token] = args;
+      const persistedToken = getPersistedToken();
+      const promise = withLock(lockName, () => {
+        // If the caller sent the persisted token and another tab rotated it while we waited, send the new one
+        const latestToken = getPersistedToken();
+        if (token && token === persistedToken && latestToken) {
+          args[0] = latestToken;
+        }
+        return fn(...args);
+      }).finally(() => {
+        if (inFlight?.promise === promise) inFlight = undefined;
+      });
+
+      inFlight = { key, promise };
+      return promise;
+    };
   };

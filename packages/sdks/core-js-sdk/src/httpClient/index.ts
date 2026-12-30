@@ -50,6 +50,9 @@ const createDescopeHeaders = (
     'x-descope-sdk-name': 'core-js',
     'x-descope-sdk-version': BUILD_VERSION,
     'x-descope-project-id': projectId,
+    // capability header: this client can handle ML-DSA session tokens,
+    // the project's keys decide which algorithm is issued
+    'x-descope-protocol-version': '2',
   };
 
   if (refreshCookieName) {

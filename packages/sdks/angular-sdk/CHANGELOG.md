@@ -2,6 +2,329 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [0.30.22](https://github.com/descope/descope-js/compare/angular-sdk-0.30.21...angular-sdk-0.30.22) (2026-12-27)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.13`
+* `audit-management-widget` updated to version `0.9.34`
+* `role-management-widget` updated to version `0.10.34`
+* `user-management-widget` updated to version `0.22.18`
+* `user-profile-widget` updated to version `0.22.7`
+* `tenant-profile-widget` updated to version `0.11.43`
+* `applications-portal-widget` updated to version `0.9.34`
+* `web-component` updated to version `4.14.7`
+## [0.30.21](https://github.com/descope/descope-js/compare/angular-sdk-0.30.20...angular-sdk-0.30.21) (2026-12-25)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.12`
+* `audit-management-widget` updated to version `0.9.33`
+* `role-management-widget` updated to version `0.10.33`
+* `user-management-widget` updated to version `0.22.17`
+* `user-profile-widget` updated to version `0.22.6`
+* `tenant-profile-widget` updated to version `0.11.42`
+* `applications-portal-widget` updated to version `0.9.33`
+* `web-component` updated to version `4.14.6`
+* `web-js-sdk` updated to version `1.58.6`
+* `core-js-sdk` updated to version `2.84.0`
+## [0.30.20](https://github.com/descope/descope-js/compare/angular-sdk-0.30.19...angular-sdk-0.30.20) (2026-12-24)
+
+### Dependency Updates
+
+* `user-management-widget` updated to version `0.22.16`
+* `user-profile-widget` updated to version `0.22.5`
+* `tenant-profile-widget` updated to version `0.11.41`
+* `web-component` updated to version `4.14.5`
+## [0.30.19](https://github.com/descope/descope-js/compare/angular-sdk-0.30.18...angular-sdk-0.30.19) (2026-12-24)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.11`
+* `audit-management-widget` updated to version `0.9.32`
+* `role-management-widget` updated to version `0.10.32`
+* `user-management-widget` updated to version `0.22.15`
+* `user-profile-widget` updated to version `0.22.4`
+* `tenant-profile-widget` updated to version `0.11.40`
+* `applications-portal-widget` updated to version `0.9.32`
+* `web-component` updated to version `4.14.4`
+* `web-js-sdk` updated to version `1.58.5`
+## [0.30.18](https://github.com/descope/descope-js/compare/angular-sdk-0.30.17...angular-sdk-0.30.18) (2026-12-24)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.10`
+* `audit-management-widget` updated to version `0.9.31`
+* `role-management-widget` updated to version `0.10.31`
+* `user-management-widget` updated to version `0.22.14`
+* `user-profile-widget` updated to version `0.22.3`
+* `tenant-profile-widget` updated to version `0.11.39`
+* `applications-portal-widget` updated to version `0.9.31`
+* `web-component` updated to version `4.14.3`
+* `web-js-sdk` updated to version `1.58.4`
+
+### Bug Fixes
+
+* SDK types compile without skipLibCheck or bundler resolution RELEASE ([#1627](https://github.com/descope/descope-js/issues/1627)) ([23b0639](https://github.com/descope/descope-js/commit/23b0639cf4ae7fbd1653568ee7b6fa82fca9b596)), closes [#1625](https://github.com/descope/descope-js/issues/1625) [#1068](https://github.com/descope/descope-js/issues/1068) [#1072](https://github.com/descope/descope-js/issues/1072) [#1077](https://github.com/descope/descope-js/issues/1077)
+
+## [0.30.17](https://github.com/descope/descope-js/compare/angular-sdk-0.30.16...angular-sdk-0.30.17) (2026-12-22)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.9`
+* `audit-management-widget` updated to version `0.9.30`
+* `role-management-widget` updated to version `0.10.30`
+* `user-management-widget` updated to version `0.22.13`
+* `user-profile-widget` updated to version `0.22.2`
+* `tenant-profile-widget` updated to version `0.11.38`
+* `applications-portal-widget` updated to version `0.9.30`
+* `web-component` updated to version `4.14.2`
+* `web-js-sdk` updated to version `1.58.3`
+* `core-js-sdk` updated to version `2.83.0`
+## [0.30.16](https://github.com/descope/descope-js/compare/angular-sdk-0.30.15...angular-sdk-0.30.16) (2026-12-21)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.8`
+* `audit-management-widget` updated to version `0.9.29`
+* `role-management-widget` updated to version `0.10.29`
+* `user-management-widget` updated to version `0.22.12`
+* `user-profile-widget` updated to version `0.22.1`
+* `tenant-profile-widget` updated to version `0.11.37`
+* `applications-portal-widget` updated to version `0.9.29`
+* `web-component` updated to version `4.14.1`
+* `web-js-sdk` updated to version `1.58.2`
+## [0.30.15](https://github.com/descope/descope-js/compare/angular-sdk-0.30.14...angular-sdk-0.30.15) (2026-12-20)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.7`
+* `audit-management-widget` updated to version `0.9.28`
+* `role-management-widget` updated to version `0.10.28`
+* `user-management-widget` updated to version `0.22.11`
+* `user-profile-widget` updated to version `0.22.0`
+* `tenant-profile-widget` updated to version `0.11.36`
+* `applications-portal-widget` updated to version `0.9.28`
+* `web-component` updated to version `4.14.0`
+## [0.30.14](https://github.com/descope/descope-js/compare/angular-sdk-0.30.13...angular-sdk-0.30.14) (2026-12-17)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.6`
+* `audit-management-widget` updated to version `0.9.27`
+* `role-management-widget` updated to version `0.10.27`
+* `user-management-widget` updated to version `0.22.10`
+* `user-profile-widget` updated to version `0.21.21`
+* `tenant-profile-widget` updated to version `0.11.35`
+* `applications-portal-widget` updated to version `0.9.27`
+* `web-component` updated to version `4.13.0`
+* `web-js-sdk` updated to version `1.58.1`
+* `core-js-sdk` updated to version `2.82.0`
+## [0.30.13](https://github.com/descope/descope-js/compare/angular-sdk-0.30.12...angular-sdk-0.30.13) (2026-12-16)
+
+### Dependency Updates
+
+* `user-management-widget` updated to version `0.22.9`
+* `user-profile-widget` updated to version `0.21.20`
+* `tenant-profile-widget` updated to version `0.11.34`
+* `web-component` updated to version `4.12.0`
+## [0.30.12](https://github.com/descope/descope-js/compare/angular-sdk-0.30.11...angular-sdk-0.30.12) (2026-12-14)
+
+### Dependency Updates
+
+* `user-management-widget` updated to version `0.22.8`
+* `user-profile-widget` updated to version `0.21.19`
+* `tenant-profile-widget` updated to version `0.11.33`
+* `web-component` updated to version `4.11.0`
+## [0.30.11](https://github.com/descope/descope-js/compare/angular-sdk-0.30.10...angular-sdk-0.30.11) (2026-12-14)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.5`
+* `audit-management-widget` updated to version `0.9.26`
+* `role-management-widget` updated to version `0.10.26`
+* `user-management-widget` updated to version `0.22.7`
+* `user-profile-widget` updated to version `0.21.18`
+* `tenant-profile-widget` updated to version `0.11.32`
+* `applications-portal-widget` updated to version `0.9.26`
+* `web-component` updated to version `4.10.4`
+## [0.30.10](https://github.com/descope/descope-js/compare/angular-sdk-0.30.9...angular-sdk-0.30.10) (2026-12-14)
+
+### Dependency Updates
+
+* `user-management-widget` updated to version `0.22.6`
+* `user-profile-widget` updated to version `0.21.17`
+* `tenant-profile-widget` updated to version `0.11.31`
+* `web-component` updated to version `4.10.3`
+## [0.30.9](https://github.com/descope/descope-js/compare/angular-sdk-0.30.8...angular-sdk-0.30.9) (2026-12-13)
+
+### Dependency Updates
+
+* `user-management-widget` updated to version `0.22.5`
+* `user-profile-widget` updated to version `0.21.16`
+* `tenant-profile-widget` updated to version `0.11.30`
+* `web-component` updated to version `4.10.2`
+## [0.30.8](https://github.com/descope/descope-js/compare/angular-sdk-0.30.7...angular-sdk-0.30.8) (2026-12-13)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.4`
+* `audit-management-widget` updated to version `0.9.25`
+* `role-management-widget` updated to version `0.10.25`
+* `user-management-widget` updated to version `0.22.4`
+* `user-profile-widget` updated to version `0.21.15`
+* `tenant-profile-widget` updated to version `0.11.29`
+* `applications-portal-widget` updated to version `0.9.25`
+* `web-component` updated to version `4.10.1`
+## [0.30.7](https://github.com/descope/descope-js/compare/angular-sdk-0.30.6...angular-sdk-0.30.7) (2026-12-10)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.3`
+* `audit-management-widget` updated to version `0.9.24`
+* `role-management-widget` updated to version `0.10.24`
+* `user-management-widget` updated to version `0.22.3`
+* `user-profile-widget` updated to version `0.21.14`
+* `tenant-profile-widget` updated to version `0.11.28`
+* `applications-portal-widget` updated to version `0.9.24`
+* `web-component` updated to version `4.10.0`
+* `web-js-sdk` updated to version `1.58.0`
+## [0.30.6](https://github.com/descope/descope-js/compare/angular-sdk-0.30.5...angular-sdk-0.30.6) (2026-12-10)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.2`
+* `audit-management-widget` updated to version `0.9.23`
+* `role-management-widget` updated to version `0.10.23`
+* `user-management-widget` updated to version `0.22.2`
+* `user-profile-widget` updated to version `0.21.13`
+* `tenant-profile-widget` updated to version `0.11.27`
+* `applications-portal-widget` updated to version `0.9.23`
+* `web-component` updated to version `4.9.2`
+* `web-js-sdk` updated to version `1.57.1`
+* `core-js-sdk` updated to version `2.81.0`
+## [0.30.5](https://github.com/descope/descope-js/compare/angular-sdk-0.30.4...angular-sdk-0.30.5) (2026-12-10)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.11.1`
+* `audit-management-widget` updated to version `0.9.22`
+* `role-management-widget` updated to version `0.10.22`
+* `user-management-widget` updated to version `0.22.1`
+* `user-profile-widget` updated to version `0.21.12`
+* `tenant-profile-widget` updated to version `0.11.26`
+* `applications-portal-widget` updated to version `0.9.22`
+* `web-component` updated to version `4.9.1`
+* `web-js-sdk` updated to version `1.57.0`
+* `core-js-sdk` updated to version `2.80.0`
+
+### Bug Fixes
+
+* **ci:** set descope-js repository url for npm provenance ([#1600](https://github.com/descope/descope-js/issues/1600)) ([46313c9](https://github.com/descope/descope-js/commit/46313c9083bbda3112006c69571b9b9b1a9e57c8))
+* **web-sdk:** warn on refresh token storage and restrict redirects and p ([#1571](https://github.com/descope/descope-js/issues/1571)) ([8353671](https://github.com/descope/descope-js/commit/835367110e78575b791c9808e61b107c01c2cf34))
+
+## [0.30.3](https://github.com/descope/descope-js/compare/angular-sdk-0.30.2...angular-sdk-0.30.3) (2026-12-03)
+
+### Dependency Updates
+
+* `user-management-widget` updated to version `0.21.21`
+* `user-profile-widget` updated to version `0.21.10`
+* `tenant-profile-widget` updated to version `0.11.24`
+* `web-component` updated to version `4.8.3`
+## [0.30.2](https://github.com/descope/descope-js/compare/angular-sdk-0.30.1...angular-sdk-0.30.2) (2026-12-02)
+
+### Dependency Updates
+
+* `user-management-widget` updated to version `0.21.20`
+* `user-profile-widget` updated to version `0.21.9`
+* `tenant-profile-widget` updated to version `0.11.23`
+* `web-component` updated to version `4.8.2`
+## [0.30.1](https://github.com/descope/descope-js/compare/angular-sdk-0.30.0...angular-sdk-0.30.1) (2026-11-30)
+
+### Dependency Updates
+
+* `user-management-widget` updated to version `0.21.19`
+* `user-profile-widget` updated to version `0.21.8`
+* `tenant-profile-widget` updated to version `0.11.22`
+* `web-component` updated to version `4.8.1`
+## [0.30.0](https://github.com/descope/descope-js/compare/angular-sdk-0.29.6...angular-sdk-0.30.0) (2026-11-26)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.10.20`
+* `audit-management-widget` updated to version `0.9.20`
+* `role-management-widget` updated to version `0.10.20`
+* `user-management-widget` updated to version `0.21.18`
+* `user-profile-widget` updated to version `0.21.7`
+* `tenant-profile-widget` updated to version `0.11.21`
+* `applications-portal-widget` updated to version `0.9.20`
+* `web-component` updated to version `4.8.0`
+* `web-js-sdk` updated to version `1.55.0`
+* `core-js-sdk` updated to version `2.79.0`
+
+### Features
+
+* **sdks:** add SSO single logout options to logout and logoutAll RELEASE ([#1568](https://github.com/descope/descope-js/issues/1568)) ([63b6e5b](https://github.com/descope/descope-js/commit/63b6e5b6e9abd03bfb38cad675b147f8e843b5f1))
+
+## [0.29.6](https://github.com/descope/descope-js/compare/angular-sdk-0.29.5...angular-sdk-0.29.6) (2026-11-17)
+
+### Dependency Updates
+
+* `user-management-widget` updated to version `0.21.17`
+* `user-profile-widget` updated to version `0.21.6`
+* `tenant-profile-widget` updated to version `0.11.20`
+* `web-component` updated to version `4.7.5`
+## [0.29.5](https://github.com/descope/descope-js/compare/angular-sdk-0.29.4...angular-sdk-0.29.5) (2026-11-17)
+
+### Dependency Updates
+
+* `user-management-widget` updated to version `0.21.16`
+* `user-profile-widget` updated to version `0.21.5`
+* `tenant-profile-widget` updated to version `0.11.19`
+* `web-component` updated to version `4.7.4`
+## [0.29.4](https://github.com/descope/descope-js/compare/angular-sdk-0.29.3...angular-sdk-0.29.4) (2026-11-12)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.10.19`
+* `audit-management-widget` updated to version `0.9.19`
+* `role-management-widget` updated to version `0.10.19`
+* `user-management-widget` updated to version `0.21.15`
+* `user-profile-widget` updated to version `0.21.4`
+* `tenant-profile-widget` updated to version `0.11.18`
+* `applications-portal-widget` updated to version `0.9.19`
+* `web-component` updated to version `4.7.3`
+* `web-js-sdk` updated to version `1.54.7`
+## [0.29.3](https://github.com/descope/descope-js/compare/angular-sdk-0.29.2...angular-sdk-0.29.3) (2026-11-12)
+
+### Dependency Updates
+
+* `user-management-widget` updated to version `0.21.14`
+* `user-profile-widget` updated to version `0.21.3`
+* `tenant-profile-widget` updated to version `0.11.17`
+* `web-component` updated to version `4.7.2`
+## [0.29.2](https://github.com/descope/descope-js/compare/angular-sdk-0.29.1...angular-sdk-0.29.2) (2026-11-12)
+
+### Dependency Updates
+
+* `user-management-widget` updated to version `0.21.13`
+* `user-profile-widget` updated to version `0.21.2`
+* `tenant-profile-widget` updated to version `0.11.16`
+* `web-component` updated to version `4.7.1`
+## [0.29.1](https://github.com/descope/descope-js/compare/angular-sdk-0.29.0...angular-sdk-0.29.1) (2026-11-08)
+
+### Dependency Updates
+
+* `access-key-management-widget` updated to version `0.10.18`
+* `audit-management-widget` updated to version `0.9.18`
+* `role-management-widget` updated to version `0.10.18`
+* `user-management-widget` updated to version `0.21.12`
+* `user-profile-widget` updated to version `0.21.1`
+* `tenant-profile-widget` updated to version `0.11.15`
+* `applications-portal-widget` updated to version `0.9.18`
+* `web-component` updated to version `4.7.0`
+* `web-js-sdk` updated to version `1.54.6`
+* `core-js-sdk` updated to version `2.78.0`
 ## [0.29.0](https://github.com/descope/descope-js/compare/angular-sdk-0.28.28...angular-sdk-0.29.0) (2026-11-05)
 
 ### Dependency Updates

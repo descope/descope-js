@@ -2,6 +2,98 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [1.58.6](https://github.com/descope/descope-js/compare/web-js-sdk-1.58.5...web-js-sdk-1.58.6) (2026-12-25)
+
+### Dependency Updates
+
+* `core-js-sdk` updated to version `2.84.0`
+## [1.58.5](https://github.com/descope/descope-js/compare/web-js-sdk-1.58.4...web-js-sdk-1.58.5) (2026-12-24)
+
+
+### Bug Fixes
+
+* **web-js-sdk:** keep the latest flow state after a failed next response RELEASE ([#1632](https://github.com/descope/descope-js/issues/1632)) ([5792de8](https://github.com/descope/descope-js/commit/5792de808692769736a49ff7275d35eca2d540c6))
+* **web-js-sdk:** refresh an OIDC session only at the OIDC token endpoint ([#1628](https://github.com/descope/descope-js/issues/1628)) ([794c64d](https://github.com/descope/descope-js/commit/794c64d8e58e80e211a947a9b682d375843256c7))
+
+## [1.58.4](https://github.com/descope/descope-js/compare/web-js-sdk-1.58.3...web-js-sdk-1.58.4) (2026-12-24)
+
+
+### Bug Fixes
+
+* SDK types compile without skipLibCheck or bundler resolution RELEASE ([#1627](https://github.com/descope/descope-js/issues/1627)) ([23b0639](https://github.com/descope/descope-js/commit/23b0639cf4ae7fbd1653568ee7b6fa82fca9b596)), closes [#1625](https://github.com/descope/descope-js/issues/1625) [#1068](https://github.com/descope/descope-js/issues/1068) [#1072](https://github.com/descope/descope-js/issues/1072) [#1077](https://github.com/descope/descope-js/issues/1077)
+
+## [1.58.3](https://github.com/descope/descope-js/compare/web-js-sdk-1.58.2...web-js-sdk-1.58.3) (2026-12-22)
+
+### Dependency Updates
+
+* `core-js-sdk` updated to version `2.83.0`
+## [1.58.2](https://github.com/descope/descope-js/compare/web-js-sdk-1.58.1...web-js-sdk-1.58.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* **web-js-sdk:** serialize refreshes across tabs and share in-flight refresh ([#1593](https://github.com/descope/descope-js/issues/1593)) ([356b0ba](https://github.com/descope/descope-js/commit/356b0ba569bf2362d8c0fdab283786966fc632a6))
+
+## [1.58.1](https://github.com/descope/descope-js/compare/web-js-sdk-1.58.0...web-js-sdk-1.58.1) (2026-12-17)
+
+### Dependency Updates
+
+* `core-js-sdk` updated to version `2.82.0`
+
+### Bug Fixes
+
+* **web-js-sdk:** do not skip try-refresh when a DSLI cookie or readable refresh token exists ([#1558](https://github.com/descope/descope-js/issues/1558)) ([b3b661e](https://github.com/descope/descope-js/commit/b3b661e4ae0df141cd36496ff268283be6ed9f93))
+
+## [1.58.0](https://github.com/descope/descope-js/compare/web-js-sdk-1.57.1...web-js-sdk-1.58.0) (2026-12-10)
+
+
+### Features
+
+* **web-component:** data source requests for flow components RELEASE ([#1506](https://github.com/descope/descope-js/issues/1506)) ([acc7da0](https://github.com/descope/descope-js/commit/acc7da06095b68489dc35facd5243176a8f44d4d)), closes [content#2512](https://github.com/descope/content/issues/2512) [backend#2936](https://github.com/descope/backend/issues/2936)
+
+## [1.57.1](https://github.com/descope/descope-js/compare/web-js-sdk-1.57.0...web-js-sdk-1.57.1) (2026-12-10)
+
+### Dependency Updates
+
+* `core-js-sdk` updated to version `2.81.0`
+## [1.57.0](https://github.com/descope/descope-js/compare/web-js-sdk-1.56.0...web-js-sdk-1.57.0) (2026-12-10)
+
+### Dependency Updates
+
+* `core-js-sdk` updated to version `2.80.0`
+
+### Features
+
+* add wallet APIs and handle wallet flow steps ([#1582](https://github.com/descope/descope-js/issues/1582)) ([c05a8cf](https://github.com/descope/descope-js/commit/c05a8cfa23634e1a705737b1cf5040771752b555))
+
+
+### Bug Fixes
+
+* **web-sdk:** warn on refresh token storage and restrict redirects and p ([#1571](https://github.com/descope/descope-js/issues/1571)) ([8353671](https://github.com/descope/descope-js/commit/835367110e78575b791c9808e61b107c01c2cf34))
+
+## [1.55.0](https://github.com/descope/descope-js/compare/web-js-sdk-1.54.7...web-js-sdk-1.55.0) (2026-11-26)
+
+### Dependency Updates
+
+* `core-js-sdk` updated to version `2.79.0`
+
+### Features
+
+* **sdks:** add SSO single logout options to logout and logoutAll RELEASE ([#1568](https://github.com/descope/descope-js/issues/1568)) ([63b6e5b](https://github.com/descope/descope-js/commit/63b6e5b6e9abd03bfb38cad675b147f8e843b5f1))
+* **web-js-sdk:** send authenticatorAttachment and add externalPasskey to JWTResponse ([#1563](https://github.com/descope/descope-js/issues/1563)) ([b03a9d2](https://github.com/descope/descope-js/commit/b03a9d27635db9a372321d062c12e03f815d3b89))
+
+## [1.54.7](https://github.com/descope/descope-js/compare/web-js-sdk-1.54.6...web-js-sdk-1.54.7) (2026-11-12)
+
+
+### Bug Fixes
+
+* **web-component:** keep the OIDC context when a magic link tab is refreshed RELEASE ([#1556](https://github.com/descope/descope-js/issues/1556)) ([8086e22](https://github.com/descope/descope-js/commit/8086e22a2557aa5b44841e222b1821e765fb73ce)), closes [#1514](https://github.com/descope/descope-js/issues/1514) [#1514](https://github.com/descope/descope-js/issues/1514) [#1514](https://github.com/descope/descope-js/issues/1514) [etc#460](https://github.com/descope/etc/issues/460) [etc#15556](https://github.com/descope/etc/issues/15556) [#1514](https://github.com/descope/descope-js/issues/1514) [#1514](https://github.com/descope/descope-js/issues/1514) [#1514](https://github.com/descope/descope-js/issues/1514) [#1514](https://github.com/descope/descope-js/issues/1514) [#1514](https://github.com/descope/descope-js/issues/1514) [#1514](https://github.com/descope/descope-js/issues/1514) [#1546](https://github.com/descope/descope-js/issues/1546)
+
+## [1.54.6](https://github.com/descope/descope-js/compare/web-js-sdk-1.54.5...web-js-sdk-1.54.6) (2026-11-08)
+
+### Dependency Updates
+
+* `core-js-sdk` updated to version `2.78.0`
 ## [1.54.5](https://github.com/descope/descope-js/compare/web-js-sdk-1.54.4...web-js-sdk-1.54.5) (2026-11-03)
 
 

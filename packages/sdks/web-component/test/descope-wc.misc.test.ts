@@ -215,6 +215,7 @@ describe('web-component', () => {
         {
           email: '',
           origin: 'http://localhost',
+          passkeyDomain: '',
         },
         false,
       ),

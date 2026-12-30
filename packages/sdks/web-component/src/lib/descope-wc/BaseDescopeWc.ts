@@ -38,6 +38,7 @@ import {
   passwordManagerMixin,
   emailVerificationMixin,
   validationTrackingMixin,
+  footerMixin,
 } from '../mixins';
 import {
   AutoFocusOptions,
@@ -51,6 +52,7 @@ import {
   FlowStatus,
   ProjectConfiguration,
   SdkConfig,
+  SSOQueryParams,
 } from '../types';
 
 // this is replaced in build time
@@ -67,6 +69,7 @@ const BaseClass = compose(
   injectStyleMixin,
   telemetryMixin,
   validationTrackingMixin,
+  footerMixin,
 )(HTMLElement);
 
 // this base class is responsible for WC initialization
@@ -78,6 +81,7 @@ class BaseDescopeWc extends BaseClass {
       'base-url',
       'tenant',
       'locale',
+      'locales',
       'debug',
       'storage-prefix',
       'preview',
@@ -89,6 +93,7 @@ class BaseDescopeWc extends BaseClass {
       'validate-on-blur',
       'send-session-token',
       'style-id',
+      'passkey-domain',
     ];
   }
 
@@ -105,6 +110,15 @@ class BaseDescopeWc extends BaseClass {
   #init = false;
 
   #customStorage: CustomStorage | undefined;
+
+  // The OIDC context this page copied from the run its URL continues (see
+  // handleUrlParams). Kept out of flow state, so this page renders and calls
+  // `next` exactly as before. Only a flow restart reads it.
+  #adoptedSsoQueryParams: Partial<SSOQueryParams> | null = null;
+
+  protected get adoptedSsoQueryParams() {
+    return this.#adoptedSsoQueryParams;
+  }
 
   flowStatus: FlowStatus = 'initial';
 
@@ -199,6 +213,8 @@ class BaseDescopeWc extends BaseClass {
     this.slotElement = document.createElement('slot');
     this.slotElement.classList.add('hidden');
     this.rootElement.appendChild(this.slotElement);
+
+    this.mountFooter();
   }
 
   get client() {
@@ -224,6 +240,11 @@ class BaseDescopeWc extends BaseClass {
     return this.getAttribute('locale') || undefined;
   }
 
+  // a preference list of locales (e.g. 'fr-CA,fr,en' or an OIDC ui_locales value 'fr-CA fr en'), used instead of `locale` when set
+  get locales() {
+    return this.getAttribute('locales') || undefined;
+  }
+
   get autoFocus(): AutoFocusOptions {
     const res = this.getAttribute('auto-focus') ?? 'true';
     if (res === 'skipFirstScreen') {
@@ -239,6 +260,11 @@ class BaseDescopeWc extends BaseClass {
   get storeLastAuthenticatedUser() {
     const res = this.getAttribute('store-last-authenticated-user') ?? 'true';
     return res === 'true';
+  }
+
+  // The passkey domain (WebAuthn RP ID) this page uses instead of the project's configured one
+  get passkeyDomain() {
+    return this.getAttribute('passkey-domain') || undefined;
   }
 
   get refreshCookieName() {
@@ -276,6 +302,10 @@ class BaseDescopeWc extends BaseClass {
 
   get outboundAppId() {
     return this.getAttribute('outbound-app-id');
+  }
+
+  get thirdPartyAppId() {
+    return this.getAttribute('third-party-app-id');
   }
 
   get outboundAppScopes() {
@@ -316,6 +346,7 @@ class BaseDescopeWc extends BaseClass {
       'base-url',
       'tenant',
       'locale',
+      'locales',
       'debug',
       'redirect-url',
       'auto-focus',
@@ -331,7 +362,9 @@ class BaseDescopeWc extends BaseClass {
       'style-id',
       'outbound-app-id',
       'outbound-app-scopes',
+      'third-party-app-id',
       'theme-override',
+      'passkey-domain',
     ];
 
     BaseDescopeWc.observedAttributes.forEach((attr: string) => {
@@ -342,6 +375,10 @@ class BaseDescopeWc extends BaseClass {
 
   #syncStateIdFromUrl() {
     const { stepId, executionId } = getRunIdsFromUrl(this.flowId);
+    // A url without run ids has no step to go to. This happens when routers
+    // (e.g. single-spa) fire popstate for our own url cleanup, and resetting
+    // here would restart the running flow
+    if (!executionId) return;
     this.#flowState.update({ stepId, executionId });
   }
 
@@ -601,7 +638,13 @@ class BaseDescopeWc extends BaseClass {
         this.shadowRoot.activeElement?.localName ?? '',
       );
 
-      if (e.key !== 'Enter' || isLinkEleFocused || isIgnoredElementFocused)
+      // a component that handled Enter itself (e.g. a toggle or a copy button) prevents its default
+      if (
+        e.key !== 'Enter' ||
+        e.defaultPrevented ||
+        isLinkEleFocused ||
+        isIgnoredElementFocused
+      )
         return;
 
       e.preventDefault();
@@ -713,7 +756,9 @@ class BaseDescopeWc extends BaseClass {
       redirectAuthCodeChallenge,
       redirectAuthInitiator,
       ssoQueryParams,
+      adoptedSsoQueryParams,
     } = handleUrlParams(this.flowId, this.projectId, this.loggerWrapper);
+    this.#adoptedSsoQueryParams = adoptedSsoQueryParams ?? null;
 
     // we want to update the state when user clicks on back in the browser
     window.addEventListener('popstate', this.#eventsCbRefs.popstate);
@@ -727,6 +772,8 @@ class BaseDescopeWc extends BaseClass {
 
     this.#flowState.subscribe(this.#onFlowChange.bind(this));
 
+    this.startFooter();
+
     this.#flowState.update({
       projectId: this.projectId,
       flowId: this.flowId,
@@ -734,6 +781,7 @@ class BaseDescopeWc extends BaseClass {
       tenant: this.tenantId,
       redirectUrl: this.redirectUrl,
       locale: this.locale,
+      locales: this.locales,
       stepId,
       executionId,
       token,

@@ -122,6 +122,59 @@ describe('DescopeComponent', () => {
     ).toEqual('true');
   });
 
+  it('passes allowed redirect origins to the web component', () => {
+    const allowedRedirectOrigins = ['https://accounts.example.com'];
+    fixture.componentRef.setInput(
+      'allowedRedirectOrigins',
+      allowedRedirectOrigins
+    );
+    fixture.detectChanges();
+
+    const webComponent = fixture.nativeElement.querySelector('descope-wc');
+    expect(webComponent.allowedRedirectOrigins).toBe(allowedRedirectOrigins);
+  });
+
+  it('passes theme override to the web component as JSON', () => {
+    const themeOverride = {
+      dark: {
+        globals: {
+          colors: {
+            primary: {
+              main: '#000',
+              dark: '#000',
+              light: '#fff',
+              highlight: '#111',
+              contrast: '#fff'
+            }
+          }
+        }
+      }
+    };
+    fixture.componentRef.setInput('themeOverride', themeOverride);
+    fixture.detectChanges();
+
+    const webComponent = fixture.nativeElement.querySelector('descope-wc');
+    expect(webComponent.getAttribute('theme-override')).toBe(
+      JSON.stringify(themeOverride)
+    );
+
+    fixture.componentRef.setInput('themeOverride', '{"light":{}}');
+    fixture.detectChanges();
+    expect(webComponent.getAttribute('theme-override')).toBe('{"light":{}}');
+  });
+
+  it('clears allowed redirect origins when the input is removed', () => {
+    fixture.componentRef.setInput('allowedRedirectOrigins', [
+      'https://a.example'
+    ]);
+    fixture.detectChanges();
+    fixture.componentRef.setInput('allowedRedirectOrigins', undefined);
+    fixture.detectChanges();
+
+    const webComponent = fixture.nativeElement.querySelector('descope-wc');
+    expect(webComponent.allowedRedirectOrigins).toEqual([]);
+  });
+
   it('should emit success when web component emits success', async () => {
     const html: HTMLElement = fixture.nativeElement;
     const webComponentHtml = html.querySelector('descope-wc')!;

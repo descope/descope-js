@@ -19,13 +19,12 @@ import { isPlatformBrowser } from '@angular/common';
 import { DescopeAuthService } from '../../services/descope-auth.service';
 import { from } from 'rxjs';
 import { baseHeaders } from '../../utils/constants';
-import { DescopeAuthConfig, ILogger } from '../../types/types';
+import { DescopeAuthConfig, ILogger, OverrideThemes } from '../../types/types';
 
 // Use "import type" to import only the TypeScript type information.
 // This is safe for SSR because it's completely erased at compile time and generates no runtime import.
 import type DescopeWebComponent from '@descope/web-component';
-import type { CustomStorage } from '@descope/web-component';
-import OverrideThemes from '@descope/web-component';
+import type { CustomStorage } from '@descope/web-js-sdk';
 
 // Node.ELEMENT_NODE, as a literal - the Node global is not guaranteed to exist
 // during server-side rendering.
@@ -58,6 +57,7 @@ const ELEMENT_NODE = 1;
         [attr.store-last-authenticated-user]="storeLastAuthenticatedUser"
         [attr.theme]="theme"
         [attr.locale]="locale"
+        [attr.locales]="locales"
         [attr.tenant]="tenant"
         [attr.telemetry-key]="telemetryKey"
         [attr.redirect-url]="redirectUrl"
@@ -67,7 +67,7 @@ const ELEMENT_NODE = 1;
         [attr.send-session-token]="sendSessionToken"
         [attr.debug]="debug"
         [attr.style-id]="styleId"
-        [attr.theme-override]="themeOverride"
+        [attr.theme-override]="themeOverrideString"
         [attr.client]="clientString"
         [attr.nonce]="nonceString"
         [attr.dismiss-screen-error-on-input]="dismissScreenErrorOnInput"
@@ -107,6 +107,17 @@ export class DescopeComponent implements OnInit, OnChanges, OnDestroy {
     return typeof this.nonce === 'string' ? this.nonce : undefined;
   }
 
+  get themeOverrideString(): string | undefined {
+    if (!this.themeOverride) return undefined;
+    // a JSON string still works, as before
+    if (typeof this.themeOverride === 'string') return this.themeOverride;
+    try {
+      return JSON.stringify(this.themeOverride);
+    } catch {
+      return undefined;
+    }
+  }
+
   get formString(): string | undefined {
     if (!this.form) return undefined;
     try {
@@ -125,10 +136,12 @@ export class DescopeComponent implements OnInit, OnChanges, OnDestroy {
   @Input() flowId!: string;
 
   @Input() locale: string;
+  @Input() locales: string;
   @Input() theme: 'light' | 'dark' | 'os';
   @Input() tenant: string;
   @Input() telemetryKey: string;
   @Input() redirectUrl: string;
+  @Input() allowedRedirectOrigins: string[];
   @Input() autoFocus: true | false | 'skipFirstScreen';
   @Input() validateOnBlur: boolean;
   @Input() restartOnError: boolean;
@@ -298,6 +311,9 @@ export class DescopeComponent implements OnInit, OnChanges, OnDestroy {
     if (this.errorTransformer) {
       this.webComponent.errorTransformer = this.errorTransformer;
     }
+
+    this.webComponent.allowedRedirectOrigins =
+      this.allowedRedirectOrigins ?? [];
 
     if (this.onScreenUpdate) {
       this.webComponent.onScreenUpdate = this.onScreenUpdate;

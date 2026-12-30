@@ -19,10 +19,12 @@ export class SignUpFlowComponent {
   projectId: string;
 
   @Input() locale: string;
+  @Input() locales: string;
   @Input() theme: 'light' | 'dark' | 'os';
   @Input() tenant: string;
   @Input() telemetryKey: string;
   @Input() redirectUrl: string;
+  @Input() allowedRedirectOrigins: string[];
   @Input() autoFocus: true | false | 'skipFirstScreen';
   @Input() validateOnBlur: boolean;
   @Input() restartOnError: boolean;

@@ -42,11 +42,13 @@ import {
   StepState,
 } from '../types';
 import {
+  adoptRunSsoContext,
   dropStaleSsoQueryParams,
   hasAnySsoQueryParam,
   restoreSsoQueryParams,
   storeSsoQueryParams,
   markScopeFirstInit,
+  sweepExpiredRunEntries,
 } from './oidcSession';
 
 const MD_COMPONENTS = ['descope-enriched-text'];
@@ -79,7 +81,7 @@ export function withRetry<TArgs extends any[], TReturn>(
         if (attempt < maxRetries) {
           // eslint-disable-next-line no-await-in-loop
           await new Promise((resolve) => {
-            setTimeout(resolve, timeoutMs * Math.pow(2, attempt + 1));
+            setTimeout(resolve, timeoutMs * 2 ** (attempt + 1));
           });
         }
       }
@@ -122,6 +124,12 @@ function resetUrlParam(paramName: string) {
 
 const getFlowIdFromExecId = (executionId: string) => {
   const regex = /(.*)\|#\|.*/;
+  return regex.exec(executionId)?.[1] || '';
+};
+
+// the run id part, after the flow id
+export const getIdFromExecId = (executionId: string) => {
+  const regex = /.*\|#\|(.*)/;
   return regex.exec(executionId)?.[1] || '';
 };
 
@@ -235,15 +243,6 @@ export function getExchangeErrorFromUrl() {
   return getUrlParam(URL_ERR_PARAM_NAME) || undefined;
 }
 
-// the opener origin Descope attests for this popup, written only on the redirect it builds for a flow popup.
-// more than one value means the URL was tampered with, so none of them is used
-function getPopupOpenerOriginFromUrl() {
-  const values = new URLSearchParams(window.location.search).getAll(
-    URL_POPUP_OPENER_ORIGIN_PARAM_NAME,
-  );
-  return values.length === 1 ? values[0] : undefined;
-}
-
 function toOrigin(value?: string) {
   try {
     const { origin } = new URL(value);
@@ -253,9 +252,19 @@ function toOrigin(value?: string) {
   }
 }
 
-// window.name is set by whoever opened this popup, so the opener origin it carries is only a claim.
-// Returns the origin to post to only when it is this page's own origin, or the opener origin
-// Descope attested for this popup after checking it against the project's approved domains.
+// the opener origin Descope attests for this popup, written only on the redirect it builds for a flow popup.
+// more than one value means the URL was tampered with, so none of them is used
+function getPopupOpenerOriginFromUrl() {
+  const values = new URLSearchParams(window.location.search).getAll(
+    URL_POPUP_OPENER_ORIGIN_PARAM_NAME,
+  );
+  return values.length === 1 ? values[0] : undefined;
+}
+
+// window.name is set by whoever opened this popup, so its origin is only a claim. We post to it only
+// when it is this page's origin, or when it equals the origin Descope attested on the redirect: the
+// backend writes that only after checking the flow request's Origin against the project's approved
+// domains, so an opener that names its own origin gets nothing unless that origin is approved.
 export function getTrustedPopupOpenerOrigin(openerOrigin: string) {
   const origin = toOrigin(openerOrigin);
   if (!origin) return undefined;
@@ -585,8 +594,22 @@ export const handleUrlParams = (
   const firstInitForScope = markScopeFirstInit(projectId, flowId);
 
   let effectiveSsoQueryParams: Partial<SSOQueryParams> = ssoQueryParams;
+  // a page opened from this flow's magic link or OAuth return continues a run
+  // and has no OIDC params of its own. Its run may have been started with them
+  // in another tab, so copy that context here for a later refresh of this page.
+  // Not used for this load, which behaves exactly as before.
+  let adoptedSsoQueryParams: Partial<SSOQueryParams> | null = null;
+  // every flow load, so run entries of logins that never finished do not wait
+  // for the next OIDC login to be removed
+  sweepExpiredRunEntries();
   if (hasAnySsoQueryParam(ssoQueryParams)) {
     storeSsoQueryParams(ssoQueryParams, projectId, flowId);
+  } else if (executionId) {
+    adoptedSsoQueryParams = adoptRunSsoContext(
+      getIdFromExecId(executionId),
+      projectId,
+      flowId,
+    );
   } else if (!executionFlowId) {
     const restored = firstInitForScope
       ? restoreSsoQueryParams(projectId, flowId)
@@ -612,6 +635,7 @@ export const handleUrlParams = (
     redirectAuthBackupCallbackUri,
     redirectAuthInitiator,
     ssoQueryParams: effectiveSsoQueryParams,
+    adoptedSsoQueryParams,
   };
 };
 
@@ -850,6 +874,29 @@ const createHiddenInput = (name: string, value: string, role?: string) => {
     input.setAttribute('role', role);
   }
   return input;
+};
+
+const UNSAFE_URL_PROTOCOLS = [
+  // eslint-disable-next-line no-script-url
+  'javascript:',
+  'data:',
+  'vbscript:',
+  'file:',
+  'blob:',
+];
+
+export const isUnsafeNavigationUrl = (value: string) => {
+  try {
+    // strip leading whitespace/control chars and inner tab/newline like browsers do
+    const cleaned = String(value)
+      // eslint-disable-next-line no-control-regex
+      .replace(/^[\u0000-\u0020]+/, '')
+      .replace(/[\t\n\r]/g, '');
+    const { protocol } = new URL(cleaned, window.location.href);
+    return UNSAFE_URL_PROTOCOLS.includes(protocol.toLowerCase());
+  } catch {
+    return true;
+  }
 };
 
 export const injectSamlIdpForm = (

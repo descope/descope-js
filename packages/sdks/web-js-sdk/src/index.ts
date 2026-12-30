@@ -42,11 +42,25 @@ export { hasOidcParamsInUrl } from './sdk/oidc/helpers';
 
 export type {
   JWTResponse,
+  LogoutOptions,
+  LogoutResponse,
   FlowStartOptions,
   FlowNextOptions,
   UserFamily,
+  WalletStartResponse,
+  WalletFinishResponse,
+  WalletRequestedClaim,
 } from '@descope/core-js-sdk';
 export type { OneTapConfig } from './sdk/fedcm';
+// the build inlines these from oidc-client-ts (a dev dependency); exporting
+// them lets SDKs built on this one name them in their own types
+export type {
+  CreateSigninRequestArgs,
+  CreateSignoutRequestArgs,
+  IdTokenClaims,
+  SigninResponse,
+  SignoutRequestArgs,
+} from 'oidc-client-ts';
 export type { CookieConfig } from './enhancers/withPersistTokens/types';
 export type { FlowNonceOptions } from './enhancers/withFlowNonce/types';
 export type { AutoRefreshConfig } from './enhancers/withAutoRefresh/types';

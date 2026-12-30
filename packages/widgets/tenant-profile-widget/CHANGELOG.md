@@ -2,6 +2,174 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [0.11.43](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.42...tenant-profile-widget-0.11.43) (2026-12-27)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.14.7`
+* `sdk-mixins` updated to version `0.31.1`
+## [0.11.42](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.41...tenant-profile-widget-0.11.42) (2026-12-25)
+
+### Dependency Updates
+
+* `core-js-sdk` updated to version `2.84.0`
+* `web-js-sdk` updated to version `1.58.6`
+* `web-component` updated to version `4.14.6`
+## [0.11.41](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.40...tenant-profile-widget-0.11.41) (2026-12-24)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.14.5`
+## [0.11.40](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.39...tenant-profile-widget-0.11.40) (2026-12-24)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.5`
+* `web-component` updated to version `4.14.4`
+## [0.11.39](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.38...tenant-profile-widget-0.11.39) (2026-12-24)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.4`
+* `web-component` updated to version `4.14.3`
+## [0.11.38](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.37...tenant-profile-widget-0.11.38) (2026-12-22)
+
+### Dependency Updates
+
+* `core-js-sdk` updated to version `2.83.0`
+* `web-js-sdk` updated to version `1.58.3`
+* `web-component` updated to version `4.14.2`
+## [0.11.37](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.36...tenant-profile-widget-0.11.37) (2026-12-21)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.2`
+* `web-component` updated to version `4.14.1`
+## [0.11.36](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.35...tenant-profile-widget-0.11.36) (2026-12-20)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.14.0`
+* `sdk-helpers` updated to version `0.13.0`
+* `sdk-mixins` updated to version `0.31.0`
+* `sdk-component-drivers` updated to version `0.20.0`
+## [0.11.35](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.34...tenant-profile-widget-0.11.35) (2026-12-17)
+
+### Dependency Updates
+
+* `core-js-sdk` updated to version `2.82.0`
+* `web-js-sdk` updated to version `1.58.1`
+* `web-component` updated to version `4.13.0`
+## [0.11.34](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.33...tenant-profile-widget-0.11.34) (2026-12-16)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.12.0`
+## [0.11.33](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.32...tenant-profile-widget-0.11.33) (2026-12-14)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.11.0`
+## [0.11.32](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.31...tenant-profile-widget-0.11.32) (2026-12-14)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.10.4`
+* `sdk-mixins` updated to version `0.30.4`
+## [0.11.31](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.30...tenant-profile-widget-0.11.31) (2026-12-14)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.10.3`
+## [0.11.30](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.29...tenant-profile-widget-0.11.30) (2026-12-13)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.10.2`
+## [0.11.29](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.28...tenant-profile-widget-0.11.29) (2026-12-13)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.10.1`
+* `sdk-mixins` updated to version `0.30.3`
+## [0.11.28](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.27...tenant-profile-widget-0.11.28) (2026-12-10)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.58.0`
+* `web-component` updated to version `4.10.0`
+## [0.11.27](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.26...tenant-profile-widget-0.11.27) (2026-12-10)
+
+### Dependency Updates
+
+* `core-js-sdk` updated to version `2.81.0`
+* `web-js-sdk` updated to version `1.57.1`
+* `web-component` updated to version `4.9.2`
+## [0.11.26](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.25...tenant-profile-widget-0.11.26) (2026-12-10)
+
+### Dependency Updates
+
+* `core-js-sdk` updated to version `2.80.0`
+* `web-js-sdk` updated to version `1.57.0`
+* `web-component` updated to version `4.9.1`
+* `sdk-helpers` updated to version `0.12.1`
+* `sdk-mixins` updated to version `0.30.2`
+* `sdk-component-drivers` updated to version `0.19.2`
+## [0.11.24](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.23...tenant-profile-widget-0.11.24) (2026-12-03)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.8.3`
+## [0.11.23](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.22...tenant-profile-widget-0.11.23) (2026-12-02)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.8.2`
+## [0.11.22](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.21...tenant-profile-widget-0.11.22) (2026-11-30)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.8.1`
+## [0.11.21](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.20...tenant-profile-widget-0.11.21) (2026-11-26)
+
+### Dependency Updates
+
+* `core-js-sdk` updated to version `2.79.0`
+* `web-js-sdk` updated to version `1.55.0`
+* `web-component` updated to version `4.8.0`
+## [0.11.20](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.19...tenant-profile-widget-0.11.20) (2026-11-17)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.7.5`
+## [0.11.19](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.18...tenant-profile-widget-0.11.19) (2026-11-17)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.7.4`
+## [0.11.18](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.17...tenant-profile-widget-0.11.18) (2026-11-12)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.54.7`
+* `web-component` updated to version `4.7.3`
+## [0.11.17](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.16...tenant-profile-widget-0.11.17) (2026-11-12)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.7.2`
+## [0.11.16](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.15...tenant-profile-widget-0.11.16) (2026-11-12)
+
+### Dependency Updates
+
+* `web-component` updated to version `4.7.1`
+## [0.11.15](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.14...tenant-profile-widget-0.11.15) (2026-11-08)
+
+### Dependency Updates
+
+* `core-js-sdk` updated to version `2.78.0`
+* `web-js-sdk` updated to version `1.54.6`
+* `web-component` updated to version `4.7.0`
 ## [0.11.14](https://github.com/descope/descope-js/compare/tenant-profile-widget-0.11.13...tenant-profile-widget-0.11.14) (2026-11-05)
 
 ### Dependency Updates

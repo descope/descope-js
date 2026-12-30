@@ -2,6 +2,55 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [2.84.0](https://github.com/descope/descope-js/compare/core-js-sdk-2.83.0...core-js-sdk-2.84.0) (2026-12-25)
+
+
+### Features
+
+* **core-js-sdk:** accept optional ssoAppId in selectTenant ([#1631](https://github.com/descope/descope-js/issues/1631)) ([fa2bb72](https://github.com/descope/descope-js/commit/fa2bb72bbc1041bd9853029247e41e16d4ce13e8))
+
+## [2.83.0](https://github.com/descope/descope-js/compare/core-js-sdk-2.82.0...core-js-sdk-2.83.0) (2026-12-22)
+
+
+### Features
+
+* **core-js-sdk:** expose user's per-tenant status in user tenant associations ([#1624](https://github.com/descope/descope-js/issues/1624)) ([502d018](https://github.com/descope/descope-js/commit/502d0181f572999507fac412b4a3baadee8d5640))
+
+## [2.82.0](https://github.com/descope/descope-js/compare/core-js-sdk-2.81.0...core-js-sdk-2.82.0) (2026-12-17)
+
+
+### Features
+
+* **web-component:** passkey-domain attribute for flows ([#1614](https://github.com/descope/descope-js/issues/1614)) ([e78b276](https://github.com/descope/descope-js/commit/e78b27650895b96d94aea1b94295cb1826616f4b))
+
+## [2.81.0](https://github.com/descope/descope-js/compare/core-js-sdk-2.80.0...core-js-sdk-2.81.0) (2026-12-10)
+
+
+### Features
+
+* add wallet APIs and handle wallet flow steps ([#1582](https://github.com/descope/descope-js/issues/1582)) ([c05a8cf](https://github.com/descope/descope-js/commit/c05a8cfa23634e1a705737b1cf5040771752b555))
+* **core-js-sdk:** add resource option to access key exchange RELEASE ([#1598](https://github.com/descope/descope-js/issues/1598)) ([9ddd8b3](https://github.com/descope/descope-js/commit/9ddd8b3f5efdb66a13589931f734c413acecb310))
+
+
+### Bug Fixes
+
+* **core-js-sdk:** redact authorization headers, cookies and tokens in fe ([#1570](https://github.com/descope/descope-js/issues/1570)) ([6874f5e](https://github.com/descope/descope-js/commit/6874f5e27c62a660f2f5c5f25670ce9cbfbd9f9d))
+
+## [2.79.0](https://github.com/descope/descope-js/compare/core-js-sdk-2.78.0...core-js-sdk-2.79.0) (2026-11-26)
+
+
+### Features
+
+* **sdks:** add SSO single logout options to logout and logoutAll RELEASE ([#1568](https://github.com/descope/descope-js/issues/1568)) ([63b6e5b](https://github.com/descope/descope-js/commit/63b6e5b6e9abd03bfb38cad675b147f8e843b5f1))
+* **web-js-sdk:** send authenticatorAttachment and add externalPasskey to JWTResponse ([#1563](https://github.com/descope/descope-js/issues/1563)) ([b03a9d2](https://github.com/descope/descope-js/commit/b03a9d27635db9a372321d062c12e03f815d3b89))
+
+## [2.78.0](https://github.com/descope/descope-js/compare/core-js-sdk-2.77.0...core-js-sdk-2.78.0) (2026-11-08)
+
+
+### Features
+
+* **web-component:** support browser email verification in flows ([#1547](https://github.com/descope/descope-js/issues/1547)) ([8d9f5c5](https://github.com/descope/descope-js/commit/8d9f5c5a9700329f05cac86ada9df6f19ee3e201))
+
 ## [2.77.0](https://github.com/descope/descope-js/compare/core-js-sdk-2.76.0...core-js-sdk-2.77.0) (2026-10-17)
 
 

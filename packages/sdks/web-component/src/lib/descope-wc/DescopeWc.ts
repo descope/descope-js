@@ -1,9 +1,14 @@
-import { getUserLocale } from '@descope/sdk-helpers';
+import {
+  getUserLocale,
+  parseLocales,
+  resolveUserLocale,
+} from '@descope/sdk-helpers';
 import {
   clearFingerprintData,
   ensureFingerprintIds,
 } from '@descope/web-js-sdk';
 import {
+  CLIENT_SIGNALS_SCRIPT_ID,
   CUSTOM_INTERACTIONS,
   DESCOPE_ATTRIBUTE_EXCLUDE_FIELD,
   DESCOPE_ATTRIBUTE_EXCLUDE_NEXT_BUTTON,
@@ -16,6 +21,7 @@ import {
   FLOW_TIMED_OUT_ERROR_CODE,
   NONCE_VALIDATION_ERROR_CODE,
   POLLING_STATUS_NOT_FOUND_ERROR_CODE,
+  REDIRECT_UNLOCK_TIMEOUT_MS,
   RESPONSE_ACTIONS,
   SDK_SCRIPTS_LOAD_TIMEOUT,
   URL_CODE_PARAM_NAME,
@@ -26,9 +32,11 @@ import {
 } from '../constants';
 import {
   clearPreviousExternalInputs,
+  clearSsoContextOnAppRedirect,
   clearSsoQueryParams,
   getAnimationDirection,
   getElementDescopeAttributes,
+  getIdFromExecId,
   getScriptResultPath,
   getTrustedPopupOpenerOrigin,
   handleAutoFocus,
@@ -37,7 +45,10 @@ import {
   injectWsFedIdpForm,
   isConditionalLoginSupported,
   leadingDebounce,
+  linkRunToSsoContext,
   openCenteredPopup,
+  isUnsafeNavigationUrl,
+  pickSsoQueryParams,
   setTOTPVariable,
   showFirstScreenOnExecutionInit,
   State,
@@ -82,6 +93,7 @@ import {
   StepState,
   FlowJWTResponse,
 } from '../types';
+import { createDataSources, DATA_SOURCE_EVENT } from '../helpers/dataSources';
 import BaseDescopeWc from './BaseDescopeWc';
 
 // Resolved with, not thrown: timeoutPromise rejects with a plain Error, which
@@ -126,7 +138,15 @@ class DescopeWc extends BaseDescopeWc {
     ref: typeof this,
   ) => boolean | Promise<boolean>;
 
+  // opt-in redirect origin allowlist. When non-empty, flow redirects may only go to
+  // these origins, the page origin, or the redirect-url origin. Entries must be
+  // full origins (for example, https://accounts.example.com), not URL paths.
+  allowedRedirectOrigins: string[] = [];
+
   #sdkScriptsLoading = null;
+
+  // script id -> its flow-scripts download, while it is still downloading
+  #sdkScriptDownloads = new Map<string, Promise<unknown>>();
 
   constructor() {
     const flowState = new State<FlowState>({
@@ -151,12 +171,38 @@ class DescopeWc extends BaseDescopeWc {
     );
   }
 
+  // true while a redirect is unloading the page, components stay locked until then
+  #isLeavingPage = false;
+
+  #redirectUnlockTimeout: ReturnType<typeof setTimeout>;
+
   #eventsCbRefs = {
     visibilitychange: this.#syncStateWithVisibility.bind(this),
+    dataSource: (e: CustomEvent) => this.#dataSources.handleEvent(e),
   };
+
+  // Screen components get data through the data sources they ship with
+  // (@descope/components-data-sources). The components run them; the SDK only sends their
+  // requests to /v1/flow/ds/<name> with the flow and component identity.
+  #dataSources = createDataSources({
+    getFlowState: () => this.flowState.current,
+    post: (path, body) =>
+      this.sdk.httpClient.post(path, body, { disableRetry: true }),
+    logger: this.loggerWrapper,
+  });
 
   #syncStateWithVisibility() {
     if (!document.hidden) {
+      // a mobile browser may open the url in another app and keep this page
+      // iPadOS sends a Mac user agent, only the touch points tell it apart
+      const isIpad =
+        /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+      if (this.#isLeavingPage && (this.#isMobileOrTablet() || isIpad)) {
+        this.#isLeavingPage = false;
+        clearTimeout(this.#redirectUnlockTimeout);
+        this.#dispatch('popupclosed', {});
+      }
+
       // Defer the update a bit, it won't work otherwise
       setTimeout(() => {
         // Trigger state update that will redirect/resume polling and pending deferred actions
@@ -261,7 +307,7 @@ class DescopeWc extends BaseDescopeWc {
       this.nativeCallbacks.screenNext = null;
       screenNext?.(interactionId, form);
     } else {
-      // expected: 'oauthNative', 'webauthnCreate', 'webauthnGet', 'failure'
+      // expected: 'oauthNative', 'webauthnCreate', 'webauthnGet', 'walletGet', 'failure'
       this.nativeCallbacks.complete?.(response);
     }
   }
@@ -303,7 +349,15 @@ class DescopeWc extends BaseDescopeWc {
       .filter((module): module is ScriptModule => !!module);
   }
 
-  loadSdkScripts(scripts: ClientScript[]) {
+  loadSdkScripts(requestedScripts: ClientScript[]) {
+    // A preview (the console flow editor) runs in the admin's own browser, so
+    // client signals collected there would describe the admin, not an end user.
+    // Every script load goes through here, so this one check covers them all.
+    const scripts = this.preview
+      ? requestedScripts?.filter(
+          (script) => script.id !== CLIENT_SIGNALS_SCRIPT_ID,
+        )
+      : requestedScripts;
     if (!scripts?.length) {
       return null;
     }
@@ -335,66 +389,95 @@ class DescopeWc extends BaseDescopeWc {
     this.loggerWrapper.debug(
       `Preparing to load scripts: ${scripts.map((s) => s.id).join(', ')}`,
     );
-    const promises = Promise.all(
-      scripts?.map(async (script) => {
-        const scriptElement = this.shadowRoot.querySelector(
-          `[data-script-id="${script.id}"]`,
-        ) as ScriptElement;
-        if (scriptElement) {
-          this.loggerWrapper.debug('Script already loaded', script.id);
-          const { moduleRes } = scriptElement;
-          moduleRes?.start?.();
-          return moduleRes;
+    const loadScript = async (script: ClientScript): Promise<unknown> => {
+      const scriptElement = this.shadowRoot.querySelector(
+        `[data-script-id="${script.id}"]`,
+      ) as ScriptElement;
+      if (scriptElement) {
+        this.loggerWrapper.debug('Script already loaded', script.id);
+        const { moduleRes } = scriptElement;
+        moduleRes?.start?.();
+        return moduleRes;
+      }
+      if (!globalThis.descope?.[script.id]) {
+        // The script element above is only added once the download is done, so a
+        // second load of the same script during the download (e.g. the flow
+        // config and the first screen both list it) waits for that download and
+        // then reuses the element the first load created.
+        const pendingDownload = this.#sdkScriptDownloads.get(script.id);
+        if (pendingDownload) {
+          await pendingDownload;
+          return loadScript(script);
         }
-        if (!globalThis.descope?.[script.id]) {
-          await this.injectNpmLib(
-            '@descope/flow-scripts',
-            '1.0.21', // currently using a fixed version when loading scripts
-            `dist/${script.id}.js`,
+        const download = this.injectNpmLib(
+          '@descope/flow-scripts',
+          '1.0.34', // currently using a fixed version when loading scripts
+          `dist/${script.id}.js`,
+        );
+        this.#sdkScriptDownloads.set(script.id, download);
+        try {
+          await download;
+        } finally {
+          this.#sdkScriptDownloads.delete(script.id);
+        }
+      }
+      const module = globalThis.descope?.[script.id];
+      return new Promise((resolve, reject) => {
+        try {
+          // call the module loading function
+          const moduleRes = module(
+            script.initArgs as any,
+            { baseUrl: this.baseUrl, ref: this },
+            createScriptCallback(script, resolve),
+            this.loggerWrapper,
           );
-        }
-        const module = globalThis.descope?.[script.id];
-        return new Promise((resolve, reject) => {
-          try {
-            // call the module loading function
-            const moduleRes = module(
-              script.initArgs as any,
-              { baseUrl: this.baseUrl, ref: this },
-              createScriptCallback(script, resolve),
-              this.loggerWrapper,
-            );
-            // some modules do not return a ScriptModule object
-            if (moduleRes) {
-              const newScriptElement = document.createElement(
-                'div',
-              ) as ScriptElement;
-              newScriptElement.setAttribute('data-script-id', script.id);
-              newScriptElement.moduleRes = moduleRes;
-              this.shadowRoot.appendChild(newScriptElement);
-              const subscriptionToken = this.nextRequestStatus.subscribe(() => {
-                this.loggerWrapper.debug('Stopping script', script.id);
-                // if the script is stopped successfully, we want to remove it from the DOM
-                // to allow the script element to be re-created on the next request
-                if (moduleRes.stop?.()) {
-                  this.nextRequestStatus.unsubscribe(subscriptionToken);
-                  this.loggerWrapper.debug('Removing script', script.id);
-                  this.shadowRoot.removeChild(newScriptElement);
-                }
-              });
-              // Modules that implement `present` mint their token when presented
-              // (awaited before the next call), not while loading, so they never
-              // invoke the callback here. Consider them loaded once constructed,
-              // otherwise loading always races SDK_SCRIPTS_LOAD_TIMEOUT and the
-              // first submit is delayed by the remainder of that timeout.
-              if (typeof moduleRes.present === 'function') {
-                resolve(script.id);
+          // some modules do not return a ScriptModule object
+          if (moduleRes) {
+            const newScriptElement = document.createElement(
+              'div',
+            ) as ScriptElement;
+            newScriptElement.setAttribute('data-script-id', script.id);
+            newScriptElement.moduleRes = moduleRes;
+            this.shadowRoot.appendChild(newScriptElement);
+            const subscriptionToken = this.nextRequestStatus.subscribe(() => {
+              this.loggerWrapper.debug('Stopping script', script.id);
+              // if the script is stopped successfully, we want to remove it from the DOM
+              // to allow the script element to be re-created on the next request
+              if (moduleRes.stop?.()) {
+                this.nextRequestStatus.unsubscribe(subscriptionToken);
+                this.loggerWrapper.debug('Removing script', script.id);
+                this.shadowRoot.removeChild(newScriptElement);
               }
+            });
+            // Modules that implement `present` mint their token when presented
+            // (awaited before the next call), not while loading, so they never
+            // invoke the callback here. Consider them loaded once constructed,
+            // otherwise loading always races SDK_SCRIPTS_LOAD_TIMEOUT and the
+            // first submit is delayed by the remainder of that timeout.
+            if (typeof moduleRes.present === 'function') {
+              resolve(script.id);
             }
-          } catch (e) {
-            reject(e);
           }
-        });
-      }),
+        } catch (e) {
+          reject(e);
+        }
+      });
+    };
+
+    const promises = Promise.all(
+      (scripts ?? []).map((script) =>
+        // One blocked script must not cut the batch short. Promise.all rejects on
+        // the first failure, which would settle the whole load while healthy
+        // scripts are still downloading, so those never get refreshed and their
+        // results never reach the first submit.
+        loadScript(script).catch((e) => {
+          this.loggerWrapper.warn(
+            `Sdk script ${script.id} failed to load, continuing without it`,
+            (e as Error)?.message,
+          );
+          return null;
+        }),
+      ),
     );
 
     let timeoutId: ReturnType<typeof setTimeout>;
@@ -406,9 +489,22 @@ class DescopeWc extends BaseDescopeWc {
     });
 
     // clear the timer once scripts load, otherwise the timeout warning is logged even on success
-    return Promise.race([promises, toPromise]).finally(() =>
-      clearTimeout(timeoutId),
-    );
+    return Promise.race([promises, toPromise])
+      .finally(() => clearTimeout(timeoutId))
+      .catch((e) => {
+        // Last resort. Each script already carries its own catch above, so this
+        // should not fire - but a rejection here would be unrecoverable. Callers
+        // either await this through `#sdkScriptsLoading` before a submit, where a
+        // rejection leaves the submit button stuck in its loading state with no
+        // way back, or do not await it at all, where it becomes an unhandled
+        // rejection. Carry on without the scripts: the backend already handles a
+        // missing token.
+        this.loggerWrapper.warn(
+          'Sdk scripts failed to load, continuing without them',
+          (e as Error)?.message,
+        );
+        return null;
+      });
   }
 
   get isDismissScreenErrorOnInput() {
@@ -465,8 +561,11 @@ class DescopeWc extends BaseDescopeWc {
   #subscribeStepState() {
     this.stepState?.subscribe(
       this.onStepChange.bind(this),
+      // direction only picks the transition animation - on its own it must not re-render the
+      // screen, e.g. a failed verify returning the same step would restart the screen's timers
       ({
         screenState: { errorText, errorType, ...screenState } = {},
+        direction,
         ...state
       }) => ({ ...state, screenState }),
     );
@@ -536,6 +635,13 @@ class DescopeWc extends BaseDescopeWc {
         'visibilitychange',
         this.#eventsCbRefs.visibilitychange,
       );
+
+      // contentRootElement outlives screen changes, so one delegated listener
+      // serves every render; the stable ref makes a re-init a no-op
+      this.contentRootElement.addEventListener(
+        DATA_SOURCE_EVENT,
+        this.#eventsCbRefs.dataSource,
+      );
     }
     await super.init?.();
   }
@@ -555,6 +661,7 @@ class DescopeWc extends BaseDescopeWc {
     this.flowState.unsubscribeAll();
     this.stepState.unsubscribeAll();
     this.#resetPollingTimeout();
+    clearTimeout(this.#redirectUnlockTimeout);
     this.#conditionalUiAbortController?.abort();
     this.#conditionalUiAbortController = null;
     this.clearEmailVerification();
@@ -563,19 +670,30 @@ class DescopeWc extends BaseDescopeWc {
       'visibilitychange',
       this.#eventsCbRefs.visibilitychange,
     );
-  }
+    this.contentRootElement.removeEventListener(
+      DATA_SOURCE_EVENT,
+      this.#eventsCbRefs.dataSource,
+    );
 
-  async getHtmlFilenameWithLocale(locale: string, screenId: string) {
-    let filenameWithLocale: string;
-    const userLocale = getUserLocale(locale); // use provided locals, otherwise use browser locale
-    const targetLocales = await this.getTargetLocales();
-
-    if (targetLocales.includes(userLocale.locale)) {
-      filenameWithLocale = `${screenId}-${userLocale.locale}.html`;
-    } else if (targetLocales.includes(userLocale.fallback)) {
-      filenameWithLocale = `${screenId}-${userLocale.fallback}.html`;
+    // Tell the SDK script modules that want it. Other modules are left running, because
+    // nothing calls start() again when the element is attached again.
+    try {
+      this.loadSdkScriptsModules().forEach((module) => {
+        try {
+          module.onDisconnect?.();
+        } catch (e) {
+          this.loggerWrapper.error(
+            `Failed to run onDisconnect of ${module.id} script module`,
+            e?.message,
+          );
+        }
+      });
+    } catch (e) {
+      this.loggerWrapper.error(
+        'Failed to run onDisconnect of script modules',
+        e?.message,
+      );
     }
-    return filenameWithLocale;
   }
 
   async getPageContent(htmlFilename: string, htmlLocaleFilename: string) {
@@ -617,6 +735,10 @@ class DescopeWc extends BaseDescopeWc {
       this.flowState.update({
         stepId: null,
         executionId: null,
+        // a page continuing a run from a magic link has no OIDC params in flow
+        // state, so a restart would lose the context. Use the adopted one
+        // (only ever set on such a page, null everywhere else).
+        ...this.adoptedSsoQueryParams,
       });
     } else {
       this.loggerWrapper.error(
@@ -750,6 +872,14 @@ class DescopeWc extends BaseDescopeWc {
     }
   }
 
+  async #runWalletRequest(requests: FlowState['walletRequests']) {
+    const outcome = await this.sdk.wallet.helpers.get(requests);
+    if (outcome.failure === 'WalletFailed') {
+      this.loggerWrapper.warn('Wallet request failed', outcome.failureMessage);
+    }
+    return outcome;
+  }
+
   async onFlowChange(
     currentState: FlowState,
     prevState: FlowState,
@@ -773,11 +903,14 @@ class DescopeWc extends BaseDescopeWc {
       exchangeError,
       webauthnTransactionId,
       webauthnOptions,
+      walletTransactionId,
+      walletRequests,
       redirectAuthCodeChallenge,
       redirectAuthCallbackUrl,
       redirectAuthBackupCallbackUri,
       redirectAuthInitiator,
       locale,
+      locales,
       samlIdpResponseUrl,
       samlIdpResponseSamlResponse,
       samlIdpResponseRelayState,
@@ -790,11 +923,24 @@ class DescopeWc extends BaseDescopeWc {
       ...ssoQueryParams
     } = currentState;
 
+    // a run started with an OIDC context: remember it for the run, so a page
+    // that continues this run from a magic link can recover it on a refresh
+    if (isChanged('executionId') && executionId) {
+      linkRunToSsoContext(
+        getIdFromExecId(executionId),
+        pickSsoQueryParams(ssoQueryParams),
+        projectId,
+        flowId,
+      );
+    }
+
     let startScreenId: string;
     let startScreenName: string;
     let conditionInteractionId: string;
     const abTestingKey = getABTestingKey();
     const { outboundAppId, outboundAppScopes } = this;
+    const thirdPartyAppId =
+      this.thirdPartyAppId || ssoQueryParams.thirdPartyAppId;
     const loginId = this.sdk.getLastUserLoginId();
     // Switching flows: turn tracking off before we know the new flow's setting,
     // so the previous flow's "on" cannot carry over while the config resolves.
@@ -804,6 +950,17 @@ class DescopeWc extends BaseDescopeWc {
     const flowConfig = await this.getFlowConfig();
     this.#syncValidationTracking(flowConfig, executionId, isChanged);
     const projectConfig = await this.getProjectConfig();
+    // resolve the locales preference list, otherwise the provided locale or the browser locale, against the flow target locales
+    const resolvedLocale = resolveUserLocale(
+      locale,
+      locales,
+      await this.getTargetLocales(),
+    );
+    // the locale reported to the server and to the screen: the entry picked from the locales preference list,
+    // otherwise the provided locale or the full browser locale (all keep their region even when only their language part is a target locale)
+    const userLocale = parseLocales(locales).length
+      ? resolvedLocale.requestedLocale
+      : getUserLocale(locale).locale;
     const flowVersions = Object.entries(projectConfig.flows || {}).reduce(
       // pass also current versions for all flows, it may be used as a part of the current flow
       (acc, [key, value]) => {
@@ -889,18 +1046,25 @@ class DescopeWc extends BaseDescopeWc {
       }
 
       // As an optimization - we want to show the first screen if it is possible
-      if (!showFirstScreenOnExecutionInit(startScreenId, ssoQueryParams)) {
+      if (
+        !showFirstScreenOnExecutionInit(startScreenId, {
+          ...ssoQueryParams,
+          thirdPartyAppId,
+        })
+      ) {
         const sdkResp = await this.sdk.flow.start(
           flowId,
           {
             tenant,
             redirectAuth,
             ...ssoQueryParams,
+            thirdPartyAppId,
             client: this.client,
             ...(redirectUrl && { redirectUrl }),
             lastAuth: getLastAuth(loginId, this.loggerWrapper),
+            preview: this.preview,
             abTestingKey,
-            locale: getUserLocale(locale).locale,
+            locale: userLocale,
             nativeOptions,
             outboundAppId,
             outboundAppScopes,
@@ -911,6 +1075,7 @@ class DescopeWc extends BaseDescopeWc {
           flowVersions,
           {
             origin: this.#origin,
+            ...this.#passkeyDomainInput,
             ...this.formConfigValues,
             ...(code ? { exchangeCode: code, idpInitiated: true } : {}),
             ...(ssoQueryParams.descopeIdpInitiated && { idpInitiated: true }),
@@ -968,6 +1133,7 @@ class DescopeWc extends BaseDescopeWc {
           exchangeCode: code,
           exchangeError,
           origin: this.#origin,
+          ...this.#passkeyDomainInput,
         },
       );
       this.#handleSdkResponse(sdkResp);
@@ -989,6 +1155,7 @@ class DescopeWc extends BaseDescopeWc {
       samlIdpResponseUrl &&
       samlProps.some((samlProp) => isChanged(samlProp))
     ) {
+      if (this.#skipUnsafeNavigation(samlIdpResponseUrl)) return;
       if (!samlIdpResponseSamlResponse) {
         this.loggerWrapper.error('Did not get saml idp params data to load');
         return;
@@ -1013,6 +1180,7 @@ class DescopeWc extends BaseDescopeWc {
       wsFedIdpResponseUrl &&
       wsFedProps.some((wsFedProp) => isChanged(wsFedProp))
     ) {
+      if (this.#skipUnsafeNavigation(wsFedIdpResponseUrl)) return;
       if (!wsFedIdpResponseWresult) {
         this.loggerWrapper.error('Did not get wsfed idp params data to load');
         return;
@@ -1047,6 +1215,10 @@ class DescopeWc extends BaseDescopeWc {
         });
         return;
       }
+      if (this.#skipUnsafeNavigation(redirectTo)) {
+        this.flowState.update({ redirectTo: 'no-op' });
+        return;
+      }
 
       this.loggerWrapper.debug(`Redirect is popup ${redirectIsPopup}`);
       if (redirectIsPopup) {
@@ -1076,8 +1248,9 @@ class DescopeWc extends BaseDescopeWc {
             'Received popup message',
             JSON.stringify(event.data),
           );
+          // shouldUsePopupPostMessage already checked that popup-origin parses
           const expectedOrigin = usePostMessageFallback
-            ? this.popupOrigin
+            ? new URL(this.popupOrigin).origin
             : window.location.origin;
 
           if (event.origin !== expectedOrigin) {
@@ -1133,15 +1306,35 @@ class DescopeWc extends BaseDescopeWc {
           };
         }
       } else {
-        this.handleRedirect(redirectTo);
-        // on web we should not get here as when a redirect is performed the contents of the page immediately change,
-        // but on mobile, there is usually no redirect in place, instead the url is opened in a new browser tab
-        // while the flow continues to run inside a webview.
-        // so we need to reset the loading state of the components, otherwise, they'll be stuck in loading state
-        // and become unclickable, and we need to reset the flow state to allow the user to click the button more than once
-        // otherwise consecutive next response will not cause any change to the state and thus will not be handled
+        // the final redirect back to the app ends an OIDC login, so its stored
+        // context goes now, but only once the redirect passed validation. A magic
+        // link page keeps its adopted context out of flow state, so it is passed in separately.
+        this.#isLeavingPage = false;
+        clearTimeout(this.#redirectUnlockTimeout);
+        if (this.#isRedirectAllowed(redirectTo)) {
+          clearSsoContextOnAppRedirect(
+            redirectTo,
+            getIdFromExecId(executionId),
+            {
+              ...this.adoptedSsoQueryParams,
+              ...pickSsoQueryParams(ssoQueryParams),
+            },
+            projectId,
+            flowId,
+          );
+          this.handleRedirect(redirectTo);
+        }
+        // otherwise a second response with the same url changes nothing and is not handled
         this.flowState.update({ redirectTo: 'no-op' });
-        this.#dispatch('popupclosed', {});
+        // unlock only if the page stays, e.g. a mobile webview opening the url in a browser tab
+        if (this.#isLeavingPage) {
+          this.#redirectUnlockTimeout = setTimeout(() => {
+            this.#isLeavingPage = false;
+            this.#dispatch('popupclosed', {});
+          }, REDIRECT_UNLOCK_TIMEOUT_MS);
+        } else {
+          this.#dispatch('popupclosed', {});
+        }
       }
       return;
     }
@@ -1171,6 +1364,29 @@ class DescopeWc extends BaseDescopeWc {
         projectConfig.componentsVersion,
         {
           transactionId: webauthnTransactionId,
+          ...outcome,
+        },
+      );
+      this.#handleSdkResponse(sdkResp);
+    }
+
+    if (action === RESPONSE_ACTIONS.walletGet) {
+      if (!walletTransactionId || !walletRequests?.length) {
+        this.loggerWrapper.error(
+          'Did not get wallet transaction id or requests',
+        );
+        return;
+      }
+
+      const outcome = await this.#runWalletRequest(walletRequests);
+      const sdkResp = await this.sdk.flow.next(
+        executionId,
+        stepId,
+        CUSTOM_INTERACTIONS.submit,
+        flowConfig.version,
+        projectConfig.componentsVersion,
+        {
+          transactionId: walletTransactionId,
           ...outcome,
         },
       );
@@ -1223,10 +1439,9 @@ class DescopeWc extends BaseDescopeWc {
     const readyScreenId = startScreenId || screenId;
 
     // get the right filename according to the user locale and flow target locales
-    const filenameWithLocale: string = await this.getHtmlFilenameWithLocale(
-      locale,
-      readyScreenId,
-    );
+    const filenameWithLocale = resolvedLocale.available
+      ? `${readyScreenId}-${resolvedLocale.locale}.html`
+      : undefined;
 
     const {
       oidcLoginHint,
@@ -1265,7 +1480,7 @@ class DescopeWc extends BaseDescopeWc {
       oidcErrorRedirectUri,
       oidcResource,
       action,
-      locale: getUserLocale(locale).locale,
+      locale: userLocale,
     };
 
     const lastAuth = getLastAuth(loginId, this.loggerWrapper);
@@ -1273,7 +1488,12 @@ class DescopeWc extends BaseDescopeWc {
     // If there is a start screen id, next action should start the flow
     // But if any of the sso params are not empty, this optimization doesn't happen
     // because Descope may decide not to show the first screen (in cases like a user is already logged in) - this is more relevant for SSO scenarios
-    if (showFirstScreenOnExecutionInit(startScreenId, ssoQueryParams)) {
+    if (
+      showFirstScreenOnExecutionInit(startScreenId, {
+        ...ssoQueryParams,
+        thirdPartyAppId,
+      })
+    ) {
       stepStateUpdate.next = async (interactionId, inputs) => {
         const screenScripts = flowConfig?.clientScripts || [];
         await this.#runSdkScriptsModules(screenScripts);
@@ -1284,12 +1504,13 @@ class DescopeWc extends BaseDescopeWc {
             tenant,
             redirectAuth,
             ...ssoQueryParams,
+            thirdPartyAppId,
             lastAuth,
             preview: this.preview,
             abTestingKey,
             client: this.client,
             ...(redirectUrl && { redirectUrl }),
-            locale: getUserLocale(locale).locale,
+            locale: userLocale,
             nativeOptions,
             outboundAppId,
             outboundAppScopes,
@@ -1300,6 +1521,7 @@ class DescopeWc extends BaseDescopeWc {
           flowVersions,
           {
             origin: this.#origin,
+            ...this.#passkeyDomainInput,
             ...this.formConfigValues,
             ...this.getComponentsContext(),
             ...transformScreenInputs(inputs),
@@ -1332,6 +1554,7 @@ class DescopeWc extends BaseDescopeWc {
           projectConfig.componentsVersion,
           {
             origin: this.#origin,
+            ...this.#passkeyDomainInput,
             ...this.getComponentsContext(),
             ...transformScreenInputs(input),
           },
@@ -1351,11 +1574,93 @@ class DescopeWc extends BaseDescopeWc {
     this.stepState.update(stepStateUpdate);
   }
 
+  // non-navigable schemes and embedded credentials are always blocked. The origin
+  // allowlist is opt-in: it applies only once allowedRedirectOrigins is set, and
+  // then also permits the page origin and the redirect-url origin
+  #isRedirectAllowed(redirectTo: string): boolean {
+    let destination: URL;
+    try {
+      destination = new URL(redirectTo, window.location.href);
+    } catch (e) {
+      this.loggerWrapper.error('Blocked unsafe redirect URL');
+      return false;
+    }
+
+    if (
+      isUnsafeNavigationUrl(redirectTo) ||
+      !!destination.username ||
+      !!destination.password
+    ) {
+      this.loggerWrapper.error('Blocked unsafe redirect URL');
+      return false;
+    }
+
+    if (
+      !Array.isArray(this.allowedRedirectOrigins) ||
+      !this.allowedRedirectOrigins.length
+    ) {
+      return true;
+    }
+
+    if (
+      window.location.protocol === 'https:' &&
+      destination.protocol !== 'https:'
+    ) {
+      this.loggerWrapper.error('Blocked unsafe redirect URL');
+      return false;
+    }
+
+    let configuredOrigin: string | undefined;
+    try {
+      const configuredRedirect = this.redirectUrl;
+      if (configuredRedirect) {
+        const url = new URL(configuredRedirect, window.location.href);
+        if (
+          (url.protocol === 'https:' || url.protocol === 'http:') &&
+          !url.username &&
+          !url.password
+        ) {
+          configuredOrigin = url.origin;
+        }
+      }
+    } catch (e) {
+      // Ignore an invalid redirect-url; same-origin navigation remains safe.
+    }
+    // an opaque destination origin ("null") must never match an opaque page origin
+    if (
+      destination.origin === 'null' ||
+      (destination.origin !== window.location.origin &&
+        destination.origin !== configuredOrigin &&
+        !this.allowedRedirectOrigins.includes(destination.origin))
+    ) {
+      this.loggerWrapper.error('Blocked redirect to untrusted origin');
+      return false;
+    }
+    return true;
+  }
+
   // this function is used to handle redirects in the web component
   // it can be overridden by the user to handle redirects in a custom way
-  // eslint-disable-next-line class-methods-use-this
   handleRedirect = (redirectTo: string) => {
+    if (!this.#isRedirectAllowed(redirectTo)) return;
+    // native webviews, custom app schemes and #fragment changes keep the current page
+    const target = new URL(redirectTo, window.location.href);
+    const isSameDocument =
+      target.href.includes('#') &&
+      target.href.split('#')[0] === window.location.href.split('#')[0];
+    this.#isLeavingPage =
+      !(window as any).descopeBridge &&
+      /^https?:$/.test(target.protocol) &&
+      !isSameDocument;
     window.location.assign(redirectTo);
+  };
+
+  // skips navigation to non-navigable schemes and resets the loading state
+  #skipUnsafeNavigation = (url: string) => {
+    if (!isUnsafeNavigationUrl(url)) return false;
+    this.loggerWrapper.error('Blocked unsafe redirect URL');
+    this.#dispatch('popupclosed', {});
+    return true;
   };
 
   #toggleScreenVisibility = (isCustomScreen: boolean) => {
@@ -1607,11 +1912,12 @@ class DescopeWc extends BaseDescopeWc {
       // the flow is done, so a stored OIDC context has served its purpose and
       // must not leak into an unrelated visit later in this tab.
       // Note: an OIDC flow does NOT reach here. It ends on the RESPONSE_ACTIONS
-      // .redirect branch in onFlowChange with a non-completed status, so
-      // its entry is left to expire on the 10 minute cap instead. Measured
-      // against the local stack, not assumed. That is safe because the backend
-      // deletes the state_id on success, so a later restore of it cannot
-      // authorize anything, it only errors.
+      // .redirect branch in onFlowChange with a non-completed status (measured
+      // against the local stack, not assumed). That branch removes the entries
+      // when the redirect goes back to the app (clearSsoContextOnAppRedirect).
+      // Otherwise they expire: 10 minutes, or a day for OIDC with an error
+      // redirect. That is safe because the backend deletes the state_id on
+      // success, so a later restore of it cannot authorize anything, it only errors.
       clearSsoQueryParams(this.projectId, this.flowId);
       this.#dispatch('success', payload);
       return;
@@ -1641,9 +1947,13 @@ class DescopeWc extends BaseDescopeWc {
       setLastAuth(lastAuth, true);
     }
 
-    if (openInNewTabUrl) {
+    // we should not return here so the screen will be rendered
+    if (openInNewTabUrl && isUnsafeNavigationUrl(openInNewTabUrl)) {
+      this.loggerWrapper.warn(
+        'Open in new tab skipped: unsupported URL scheme',
+      );
+    } else if (openInNewTabUrl) {
       window.open(openInNewTabUrl, '_blank');
-      // we should not return here so the screen will be rendered
     }
 
     const {
@@ -1653,6 +1963,7 @@ class DescopeWc extends BaseDescopeWc {
       screen,
       redirect,
       webauthn,
+      wallet,
       error,
       samlIdpResponse,
       wsFedIdpResponse,
@@ -1700,6 +2011,8 @@ class DescopeWc extends BaseDescopeWc {
       screenState: screen?.state,
       webauthnTransactionId: webauthn?.transactionId,
       webauthnOptions: webauthn?.options,
+      walletTransactionId: wallet?.transactionId,
+      walletRequests: wallet?.requests,
       samlIdpResponseUrl: samlIdpResponse?.url,
       samlIdpResponseSamlResponse: samlIdpResponse?.samlResponse,
       samlIdpResponseRelayState: samlIdpResponse?.relayState,
@@ -1712,26 +2025,32 @@ class DescopeWc extends BaseDescopeWc {
     });
   };
 
-  // we want to get the start params only if we don't have it already
-  #getWebauthnConditionalUiStartParams = withMemCache(async () => {
-    try {
-      const startResp = await this.sdk.webauthn.signIn.start(
-        '',
-        window.location.origin,
-      ); // when using conditional UI we need to call start without identifier
-      if (!startResp.ok) {
-        this.loggerWrapper.warn(
-          'Webauthn start failed',
-          startResp?.error?.errorMessage,
-        );
+  // we want to get the start params only if we don't have it already for this passkey domain
+  #getWebauthnConditionalUiStartParams = withMemCache(
+    async (passkeyDomain?: string) => {
+      try {
+        const startResp = await this.sdk.webauthn.signIn.start(
+          '',
+          window.location.origin,
+          undefined,
+          undefined,
+          undefined,
+          passkeyDomain,
+        ); // when using conditional UI we need to call start without identifier
+        if (!startResp.ok) {
+          this.loggerWrapper.warn(
+            'Webauthn start failed',
+            startResp?.error?.errorMessage,
+          );
+        }
+        return startResp.data;
+      } catch (err) {
+        this.loggerWrapper.warn('Webauthn start failed', err.message);
       }
-      return startResp.data;
-    } catch (err) {
-      this.loggerWrapper.warn('Webauthn start failed', err.message);
-    }
 
-    return undefined;
-  });
+      return undefined;
+    },
+  );
 
   /**
    * this is needed because Conditional UI does not work on all input names
@@ -1769,7 +2088,8 @@ class DescopeWc extends BaseDescopeWc {
 
     if (conditionalUiInput && (await isConditionalLoginSupported())) {
       const { options, transactionId } =
-        (await this.#getWebauthnConditionalUiStartParams()) || {};
+        (await this.#getWebauthnConditionalUiStartParams(this.passkeyDomain)) ||
+        {};
 
       if (options && transactionId) {
         this.#handleConditionalUiInput(conditionalUiInput);
@@ -1819,14 +2139,10 @@ class DescopeWc extends BaseDescopeWc {
   }
 
   async onStepChange(currentState: StepState, prevState: StepState) {
-    const {
-      htmlFilename,
-      htmlLocaleFilename,
-      direction,
-      next,
-      screenState,
-      screenId,
-    } = currentState;
+    const { htmlFilename, htmlLocaleFilename, next, screenState, screenId } =
+      currentState;
+    // left out of the subscription selector, so read it from the full state
+    const { direction } = this.stepState.current;
 
     this.loggerWrapper.debug('Rendering a flow screen');
 
@@ -2005,6 +2321,11 @@ class DescopeWc extends BaseDescopeWc {
     };
   }
 
+  // sent wherever origin is sent, empty when unset so a flow drops the domain an earlier page named
+  get #passkeyDomainInput() {
+    return { passkeyDomain: this.passkeyDomain || '' };
+  }
+
   get #origin() {
     return this.nativeOptions?.origin || window.location.origin;
   }
@@ -2064,6 +2385,30 @@ class DescopeWc extends BaseDescopeWc {
       })),
     );
 
+    // Each input sends one value under its name. An input that needs to send more
+    // (e.g. the login ID suggest sends impersonateTenantId with the picked login ID)
+    // exposes them as `extraFormValues`, a { name: string } object merged into the
+    // form. Values that aren't strings are ignored, and an extra value never replaces a
+    // field another input (or an earlier extra value) already sends.
+    const names = new Set(values.map(({ name }) => name));
+    inputs.forEach((input) => {
+      const { extraFormValues } = input as unknown as {
+        extraFormValues?: unknown;
+      };
+      if (
+        !extraFormValues ||
+        typeof extraFormValues !== 'object' ||
+        Array.isArray(extraFormValues)
+      ) {
+        return;
+      }
+      Object.entries(extraFormValues).forEach(([name, value]) => {
+        if (typeof value !== 'string' || names.has(name)) return;
+        names.add(name);
+        values.push({ name, value });
+      });
+    });
+
     // reduce to object
     return values.reduce(
       (acc, val) => ({
@@ -2093,6 +2438,10 @@ class DescopeWc extends BaseDescopeWc {
     // available.
     const screenClientScripts =
       this.flowState.current?.screenState?.clientScripts || [];
+
+    // left over when the user came back from a previous redirect
+    clearTimeout(this.#redirectUnlockTimeout);
+    this.#isLeavingPage = false;
 
     // Set in the click task - from the nextRequestStatus subscriber below they
     // land a task late and a second submit slips through. #handleSubmit reads
@@ -2157,6 +2506,8 @@ class DescopeWc extends BaseDescopeWc {
 
       this.#prevPageShowListener = (e) => {
         if (e.persisted) {
+          window.removeEventListener('pageshow', this.#prevPageShowListener);
+          clearTimeout(this.#redirectUnlockTimeout);
           this.logger.debug(
             'Page was loaded from cache, restoring components state',
           );
@@ -2164,9 +2515,7 @@ class DescopeWc extends BaseDescopeWc {
         }
       };
       // we want to restore the components state when the page is shown from cache
-      window.addEventListener('pageshow', this.#prevPageShowListener, {
-        once: true,
-      });
+      window.addEventListener('pageshow', this.#prevPageShowListener);
 
       // we want to restore the components state when the screenId is updated
       const unsubscribeScreenIdUpdates = this.stepState?.subscribe(
@@ -2286,6 +2635,7 @@ class DescopeWc extends BaseDescopeWc {
             // is performed in the native app, so a custom origin needs to be injected
             // into the webauthn request data.
             origin: this.#origin,
+            ...this.#passkeyDomainInput,
             ...(evpToken && { evpToken }),
           };
 
@@ -2466,7 +2816,8 @@ class DescopeWc extends BaseDescopeWc {
   protected shouldUsePopupPostMessage(): boolean {
     if (!this.popupOrigin) return false;
     try {
-      // validate origin format
+      // validate origin format. popup-origin is set by the app, not the popup, and
+      // onPostMessage still accepts messages from that origin only
       // eslint-disable-next-line no-new
       new URL(this.popupOrigin);
     } catch {
@@ -2491,7 +2842,7 @@ class DescopeWc extends BaseDescopeWc {
 
     const message = { data: { code, exchangeError }, action: 'code' };
 
-    // PostMessage fallback path (for cross-origin popups)
+    // postMessage fallback: same-origin opener, or a cross-origin opener Descope attested
     if (targetOrigin) {
       this.loggerWrapper.debug(
         'Using postMessage fallback to notify opener in origin',
@@ -2504,7 +2855,7 @@ class DescopeWc extends BaseDescopeWc {
           'Failed to send postMessage fallback (likely COOP isolation)',
           (err as any)?.message,
         );
-        // If blocked by COOP, we cannot communicate cross-origin; log & abort silently
+        // If blocked by COOP, log and leave the fallback channel untouched.
       }
     } else {
       // BroadcastChannel path (original behavior)

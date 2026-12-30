@@ -63,6 +63,43 @@ describe('Descope.vue', () => {
     expect(descopeWc.attributes('style-id')).toBe('test-style-id');
   });
 
+  it('passes allowed redirect origins to the web component', () => {
+    const allowedRedirectOrigins = ['https://accounts.example.com'];
+    const wrapper = mount(Descope, {
+      props: { flowId: 'test-flow-id', allowedRedirectOrigins },
+    });
+
+    const element = wrapper.find('descope-wc').element;
+    expect(
+      'allowedRedirectOrigins' in element && element.allowedRedirectOrigins,
+    ).toEqual(allowedRedirectOrigins);
+  });
+
+  it('passes theme override to the web component as JSON', () => {
+    const themeOverride = {
+      dark: {
+        globals: {
+          colors: {
+            primary: {
+              main: '#000',
+              dark: '#000',
+              light: '#fff',
+              highlight: '#111',
+              contrast: '#fff',
+            },
+          },
+        },
+      },
+    };
+    const wrapper = mount(Descope, {
+      props: { flowId: 'test-flow-id', themeOverride },
+    });
+
+    expect(wrapper.find('descope-wc').attributes('theme-override')).toBe(
+      JSON.stringify(themeOverride),
+    );
+  });
+
   it('renders a DescopeWc component with empty props', () => {
     const wrapper = mount(Descope, {
       props: {

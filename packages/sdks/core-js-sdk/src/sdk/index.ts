@@ -21,6 +21,9 @@ import withEmailVerification from './emailVerification';
 import withPassword from './password';
 import {
   JWTResponse,
+  LogoutOptions,
+  SelectTenantOptions,
+  LogoutResponse,
   TenantsResponse,
   UserHistoryResponse,
   UserResponse,
@@ -31,6 +34,7 @@ import {
   isStringOrUndefinedValidator,
 } from './validations';
 import withWebauthn from './webauthn';
+import withWallet from './wallet';
 import {
   isArrayOrBool,
   isString,
@@ -42,6 +46,18 @@ const withJwtValidations = withValidations(stringNonEmpty('token'));
 const withOptionalTokenValidations = withValidations(
   isStringOrUndefinedValidator('token'),
 );
+
+// Sends only the options that are set, so a plain logout keeps sending an empty body
+const logoutBody = (options?: LogoutOptions) => {
+  const body = {};
+  if (options?.ssoLogout) {
+    body['ssoLogout'] = true;
+  }
+  if (options?.redirectUrl) {
+    body['redirectUrl'] = options.redirectUrl;
+  }
+  return body;
+};
 
 /** Returns Descope SDK with all available operations */
 export default (httpClient: HttpClient) => ({
@@ -56,6 +72,7 @@ export default (httpClient: HttpClient) => ({
   totp: withTotp(httpClient),
   notp: withNotp(httpClient),
   webauthn: withWebauthn(httpClient),
+  wallet: withWallet(httpClient),
   password: withPassword(httpClient),
   flow: withFlow(httpClient),
   emailVerification: withEmailVerification(httpClient),
@@ -90,31 +107,44 @@ export default (httpClient: HttpClient) => ({
    * Selects a tenant for the current session
    * @param tenantId The tenant to select
    * @param token A valid refresh token
+   * @param options Set `ssoAppId` to the application the selection is for, used when the project restores the last selected tenant
    * @returns The updated authentication info (JWTs). The session token will be updated with the selected tenant under the "dct" claim
    */
   selectTenant: withValidations(
     [isString('tenantId')],
     [isStringOrUndefined('"token" must be string or undefined')],
-  )((tenantId: string, token?: string) =>
-    transformResponse<JWTResponse>(
-      httpClient.post(apiPaths.selectTenant, { tenant: tenantId }, { token }),
-    ),
-  ),
+  )((tenantId: string, token?: string, options?: SelectTenantOptions) => {
+    const body = { tenant: tenantId };
+    if (options?.ssoAppId) {
+      body['ssoAppId'] = options.ssoAppId;
+    }
+    return transformResponse<JWTResponse>(
+      httpClient.post(apiPaths.selectTenant, body, { token }),
+    );
+  }),
   /**
    * Logs out the current session
    * @param token A valid refresh token
+   * @param options Set `ssoLogout` to also log the user out of the SSO identity provider
+   * @returns `ssoLogoutUrl` when the browser should be sent to the identity provider to finish the logout
    */
-  logout: withOptionalTokenValidations((token?: string) =>
-    transformResponse<never>(httpClient.post(apiPaths.logout, {}, { token })),
+  logout: withOptionalTokenValidations(
+    (token?: string, options?: LogoutOptions) =>
+      transformResponse<LogoutResponse>(
+        httpClient.post(apiPaths.logout, logoutBody(options), { token }),
+      ),
   ),
   /**
    * Logs out all sessions for the current user
    * @param token A valid refresh token
+   * @param options Set `ssoLogout` to also log the user out of the SSO identity provider
+   * @returns `ssoLogoutUrl` when the browser should be sent to the identity provider to finish the logout
    */
-  logoutAll: withOptionalTokenValidations((token?: string) =>
-    transformResponse<never>(
-      httpClient.post(apiPaths.logoutAll, {}, { token }),
-    ),
+  logoutAll: withOptionalTokenValidations(
+    (token?: string, options?: LogoutOptions) =>
+      transformResponse<LogoutResponse>(
+        httpClient.post(apiPaths.logoutAll, logoutBody(options), { token }),
+      ),
   ),
   /**
    * Returns the current user details
