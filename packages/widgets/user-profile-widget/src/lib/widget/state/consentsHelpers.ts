@@ -14,9 +14,9 @@ const describeScopes = ({ scopes, scopeDescriptions }: InboundAppConsent) =>
       scope,
   );
 
-// for grouping: trims \s without U+FEFF, plus U+0085
+// for grouping: trims \s without U+FEFF, plus U+0085, in linear time
 const trimName = (name: string) =>
-  name.replace(/^(?:(?!\uFEFF)[\s\u0085])+|(?:(?!\uFEFF)[\s\u0085])+$/g, '');
+  name.match(/\P{White_Space}(?:[\s\S]*\P{White_Space})?/u)?.[0] || '';
 
 // for grouping: ignores case, but keeps U+0130 as it is
 const lowerName = (name: string) =>

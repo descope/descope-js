@@ -318,6 +318,14 @@ describe('user profile inbound apps', () => {
       expect(rowsOf(first, second)).toBe(rows);
     });
 
+    it('groups names with a long blank run inside quickly', () => {
+      const name = `a${' '.repeat(100000)}b`;
+      const start = performance.now();
+
+      expect(rowsOf(name, name)).toBe(1);
+      expect(performance.now() - start).toBeLessThan(1000);
+    });
+
     it('drops a consent with no app id', () => {
       const rows = getConsentsList(
         stateOf([consent('', 'Ghost'), consent('app-1', 'Real')]),
@@ -354,6 +362,8 @@ describe('user profile inbound apps', () => {
       );
 
       expect(shown.trim()).toBe('Evil');
+      // the padding itself must be gone, not only trimmed by this test
+      expect(nameOf(appName).length).toBeLessThanOrEqual(6);
     });
 
     it('removes direction controls from the row and the members', () => {
