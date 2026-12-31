@@ -164,6 +164,9 @@ export interface ScreenState {
   // `serverOnlyComponentsState`. Absent on old backends and when the
   // project has no live condition on this screen.
   liveConditions?: LiveConditionsState;
+  // Each targets one button, which is pressed when the condition becomes met.
+  // Kept apart from the state lists: a click is an event, not a state.
+  clickConditions?: RealtimeComponentsCondition[];
 }
 
 export interface LiveConditionsState {
@@ -267,6 +270,7 @@ export type CustomScreenState = Omit<
   | 'sentTo'
   | 'sso'
   | 'selfProvisionDomains'
+  | 'clickConditions'
 > & {
   error?: {
     text: ScreenState['errorText'];

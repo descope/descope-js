@@ -1121,3 +1121,525 @@ describe('web-component real-time conditions integration', () => {
     expect(evaluateMock).not.toHaveBeenCalled();
   });
 });
+
+describe('web-component click conditions integration', () => {
+  const STORAGE_KEY = 'dls_click_conditions_1_otpSignInEmail';
+  const PAGE = `
+    <input name="code" id="code" />
+    <input name="lock" id="lock" />
+    <descope-button id="go">Go</descope-button>
+    <descope-button id="other">Other</descope-button>
+  `;
+
+  const rule = (operator: string, form: string, value?: string) => ({
+    atomicConditions: [
+      {
+        operator,
+        target: { kind: 'form', form },
+        ...(value !== undefined && { predicate: { kind: 'value', value } }),
+      },
+    ],
+  });
+
+  const click = (id = 'go') => ({
+    componentIds: [id],
+    action: 'click',
+    rules: [rule('equal', 'form.code', 'x')],
+  });
+
+  // a screen whose condition is met at load unless `code` says otherwise
+  const screenResponse = (extra = {}) =>
+    generateSdkResponse({
+      screenState: {
+        form: { code: 'x' },
+        clickConditions: [click()],
+      },
+      ...extra,
+    });
+
+  const errorResponse = () =>
+    screenResponse({
+      screenState: {
+        errorText: 'bad',
+        form: { code: 'x' },
+        clickConditions: [click()],
+      },
+    });
+
+  const tag = (flowId = 'otpSignInEmail', attrs = '') =>
+    `<descope-wc project-id="1" flow-id="${flowId}" ${attrs}></descope-wc>`;
+
+  const run = async () => jest.advanceTimersByTimeAsync(5000);
+
+  const getEl = (id: string, index = 0) =>
+    document
+      .querySelectorAll('descope-wc')
+      [index].shadowRoot.querySelector(`[id="${id}"]`) as any;
+
+  const type = async (id: string, value: string) => {
+    const el = getEl(id);
+    el.value = value;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+
+  const mount = async (html = tag()) => {
+    document.body.innerHTML = html;
+    await waitFor(
+      () => expect(screen.getAllByShadowText('Go').length).toBeGreaterThan(0),
+      { timeout: WAIT_TIMEOUT },
+    );
+  };
+
+  beforeEach(() => {
+    setupWebComponentTestEnv();
+    window.sessionStorage.clear();
+    fixtures.pageContent = PAGE;
+    startMock.mockReturnValue(screenResponse());
+    nextMock.mockReturnValue(errorResponse());
+  });
+
+  afterEach(() => {
+    teardownWebComponentTestEnv();
+  });
+
+  it('presses a button that a live condition hides, and counts the press', async () => {
+    const rules = [rule('is-true', 'liveConditions.0')];
+    startMock.mockReturnValue(
+      screenResponse({
+        screenState: {
+          form: { code: 'x' },
+          clickConditions: [{ componentIds: ['go'], action: 'click', rules }],
+          liveConditions: {
+            inputs: ['code'],
+            values: { 'liveConditions.0': true },
+            serverOnlyComponentsState: {},
+            realtimeComponentsConditions: [
+              { id: 'h', componentIds: ['go'], action: 'hide', rules },
+            ],
+          },
+        },
+      }),
+    );
+    await mount();
+    await run();
+    expect(nextMock).toHaveBeenCalledTimes(1);
+    expect(window.sessionStorage.getItem(STORAGE_KEY)).toContain('"presses":1');
+  });
+
+  const liveState = (value: boolean) => ({
+    inputs: ['email'],
+    values: { 'liveConditions.0': value },
+    serverOnlyComponentsState: {},
+    realtimeComponentsConditions: [],
+  });
+
+  const slowSender = () => {
+    const resolvers: ((value: unknown) => void)[] = [];
+    sdk.flow.evaluateScreenConditions = jest.fn().mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolvers.push(resolve);
+        }),
+    );
+    return () =>
+      resolvers[0]({
+        ok: true,
+        data: { values: { 'liveConditions.0': false } },
+      });
+  };
+
+  it.each([
+    ['the clicked value', 'code', 'xy'],
+    ['a live input', 'email', 'a@b.com.au'],
+  ])(
+    'does not submit when %s changes while it waits for a live answer',
+    async (_, field, value) => {
+      fixtures.pageContent = `${PAGE}<input name="email" id="email" />`;
+      startMock.mockReturnValue(
+        screenResponse({
+          screenState: {
+            form: { code: '' },
+            clickConditions: [click()],
+            liveConditions: liveState(false),
+          },
+        }),
+      );
+      const answerFirst = slowSender();
+      await mount();
+      await run();
+      await type('email', 'a@b.com');
+      await type('code', 'x');
+      // pressed, and now waiting for the live answer
+      await jest.advanceTimersByTimeAsync(1100);
+      await type(field, value);
+      answerFirst();
+      await jest.advanceTimersByTimeAsync(10);
+      expect(nextMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it('does not submit on a wait that ends with no answer', async () => {
+    fixtures.pageContent = `${PAGE}<input name="email" id="email" />`;
+    startMock.mockReturnValue(
+      screenResponse({
+        screenState: {
+          form: { code: '' },
+          clickConditions: [click()],
+          liveConditions: liveState(false),
+        },
+      }),
+    );
+    sdk.flow.evaluateScreenConditions = jest
+      .fn()
+      .mockImplementation(() => new Promise(() => {}));
+    await mount();
+    await run();
+    await type('email', 'a@b.com');
+    await type('code', 'x');
+    // pressed, and now waiting for the live answer
+    await jest.advanceTimersByTimeAsync(1100);
+    await type('code', 'xy');
+    await run();
+    expect(nextMock).not.toHaveBeenCalled();
+  });
+
+  it('does not press before a slow live answer, and presses when it arrives', async () => {
+    fixtures.pageContent = `${PAGE}<input name="email" id="email" />`;
+    startMock.mockReturnValue(
+      screenResponse({
+        screenState: {
+          form: { code: '' },
+          clickConditions: [click()],
+          liveConditions: liveState(false),
+        },
+      }),
+    );
+    let answer: (value: unknown) => void;
+    sdk.flow.evaluateScreenConditions = jest.fn().mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    );
+    await mount();
+    await run();
+    await type('email', 'a@b.com');
+    await type('code', 'x');
+    await run();
+    expect(nextMock).not.toHaveBeenCalled();
+    answer({ ok: true, data: { values: { 'liveConditions.0': false } } });
+    await run();
+    expect(nextMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not use an older live answer after a live request failed', async () => {
+    fixtures.pageContent = `${PAGE}<input name="email" id="email" />`;
+    const clickConditions = [
+      {
+        componentIds: ['go'],
+        action: 'click',
+        rules: [rule('is-true', 'liveConditions.0')],
+      },
+    ];
+    const response = screenResponse({
+      screenState: {
+        form: {},
+        clickConditions,
+        liveConditions: liveState(true),
+      },
+    });
+    startMock.mockReturnValue(response);
+    nextMock.mockReturnValue(response);
+    sdk.flow.evaluateScreenConditions = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { values: { 'liveConditions.0': false } },
+      })
+      .mockRejectedValue(new Error('network'));
+    await mount();
+    await run();
+    expect(nextMock).toHaveBeenCalledTimes(1);
+    await type('email', 'a@a.com');
+    await run();
+    await type('email', 'b@b.com');
+    await run();
+    // the failure put the render answer (true) back, it is not for this value
+    await type('email', 'a@a.com');
+    await run();
+    expect(nextMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('presses once, and not again when the error returns the same screen', async () => {
+    await mount();
+    await run();
+    await run();
+    expect(nextMock).toHaveBeenCalledTimes(1);
+    expect(nextMock.mock.calls[0]).toEqual(expect.arrayContaining(['go']));
+  });
+
+  it('does not press again in a new instance of the same run, and does in a new run', async () => {
+    await mount();
+    await run();
+    await mount();
+    await run();
+    expect(nextMock).toHaveBeenCalledTimes(1);
+
+    startMock.mockReturnValue(screenResponse({ executionId: '1' }));
+    nextMock.mockReturnValue(screenResponse({ executionId: '1' }));
+    await mount();
+    await run();
+    expect(nextMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps two flows on one page apart', async () => {
+    await mount(tag() + tag('versioned-flow'));
+    await run();
+    await run();
+    expect(nextMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not press again after A -> B -> A', async () => {
+    nextMock
+      .mockReturnValueOnce(screenResponse({ screenId: '1', screenState: {} }))
+      .mockReturnValue(screenResponse());
+    await mount();
+    fixtures.pageContent = '<descope-button id="back">Back</descope-button>';
+    await run();
+    await waitFor(() => screen.getByShadowText('Back'), {
+      timeout: WAIT_TIMEOUT,
+    });
+    fixtures.pageContent = PAGE;
+    await run();
+    getEl('back').click();
+    await waitFor(() => screen.getByShadowText('Go'), {
+      timeout: WAIT_TIMEOUT,
+    });
+    await run();
+    expect(nextMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('presses on the next screen right after the previous press', async () => {
+    nextMock
+      .mockReturnValueOnce(screenResponse({ screenId: '1' }))
+      .mockReturnValue(screenResponse({ screenId: '1' }));
+    await mount();
+    await run();
+    await run();
+    expect(nextMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not press after a submit by hand that failed', async () => {
+    startMock.mockReturnValue(
+      screenResponse({
+        screenState: { form: { code: '' }, clickConditions: [click()] },
+      }),
+    );
+    await mount();
+    await run();
+    await type('code', 'x');
+    getEl('go').click();
+    await run();
+    expect(nextMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('presses a button that was blocked during a failed submit by hand, once it is freed', async () => {
+    startMock.mockReturnValue(
+      screenResponse({
+        screenState: {
+          form: { code: 'x', lock: 'y' },
+          componentsState: { go: 'disable' },
+          realtimeComponentsConditions: [
+            {
+              componentIds: ['go'],
+              action: 'disable',
+              rules: [rule('equal', 'form.lock', 'y')],
+            },
+          ],
+          clickConditions: [click()],
+        },
+      }),
+    );
+    nextMock.mockReturnValue(generateSdkResponse({ ok: false }));
+    fixtures.pageContent = PAGE.replace('id="lock"', 'id="lock" value="y"');
+    await mount();
+    await run();
+    getEl('other').click();
+    await run();
+    expect(nextMock).toHaveBeenCalledTimes(1);
+
+    await type('lock', '');
+    await run();
+    await run();
+    expect(nextMock).toHaveBeenCalledTimes(2);
+    expect(nextMock.mock.calls[1]).toEqual(expect.arrayContaining(['go']));
+  });
+
+  it('presses once more after a restart caused by a timeout', async () => {
+    let executionId = 0;
+    startMock.mockImplementation(() => {
+      executionId += 1;
+      return screenResponse({ executionId: String(executionId) });
+    });
+    nextMock
+      .mockReturnValueOnce(
+        generateSdkResponse({ requestErrorCode: 'E102004', ok: false }),
+      )
+      .mockReturnValue(screenResponse({ executionId: '2', stepId: '0' }));
+    await mount(tag('otpSignInEmail', 'restart-on-error="true"'));
+    await run();
+    await run();
+    expect(startMock).toHaveBeenCalledTimes(2);
+    expect(nextMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops at 3 presses when each press restarts the flow', async () => {
+    let executionId = 0;
+    startMock.mockImplementation(() => {
+      executionId += 1;
+      return screenResponse({ executionId: String(executionId) });
+    });
+    nextMock.mockReturnValue(
+      generateSdkResponse({ requestErrorCode: 'E102004', ok: false }),
+    );
+    await mount(tag('otpSignInEmail', 'restart-on-error="true"'));
+    for (let i = 0; i < 5; i += 1) {
+      // eslint-disable-next-line no-await-in-loop
+      await run();
+    }
+    expect(nextMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('sends one request when a passcode auto submits on the same screen', async () => {
+    fixtures.pageContent = `${PAGE}<descope-passcode id="pc" name="pc" data-auto-submit="true"></descope-passcode>`;
+    startMock.mockReturnValue(
+      screenResponse({
+        screenState: { form: { code: '' }, clickConditions: [click()] },
+      }),
+    );
+    await mount();
+    await run();
+    await type('code', 'x');
+    // the unregistered element has no shadow root, which the passcode cleanup reads
+    getEl('pc').attachShadow({ mode: 'open' });
+    getEl('pc').checkValidity = () => true;
+    await type('pc', '123456');
+    await run();
+    expect(nextMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not press again after an error when storage throws', async () => {
+    const setItem = jest
+      .spyOn(Storage.prototype, 'setItem')
+      .mockImplementation((key: string) => {
+        if (key === STORAGE_KEY) throw new Error('full');
+      });
+    startMock.mockReturnValue(
+      screenResponse({
+        screenState: { form: { code: '' }, clickConditions: [click()] },
+      }),
+    );
+    await mount();
+    await run();
+    await type('code', 'x');
+    await run();
+    await run();
+    expect(nextMock).toHaveBeenCalledTimes(1);
+    setItem.mockRestore();
+  });
+
+  it('ignores a stored record of a wrong shape', async () => {
+    window.sessionStorage.setItem(
+      STORAGE_KEY,
+      '{"executionId":"0","steps":null}',
+    );
+    await mount();
+    await run();
+    expect(nextMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes no storage key on a screen with only a hide rule', async () => {
+    startMock.mockReturnValue(
+      screenResponse({
+        screenState: {
+          form: { code: '' },
+          realtimeComponentsConditions: [
+            {
+              componentIds: ['go'],
+              action: 'hide',
+              rules: [rule('equal', 'form.code', 'y')],
+            },
+          ],
+        },
+      }),
+    );
+    nextMock.mockReturnValue(screenResponse({ screenState: {} }));
+    await mount();
+    await run();
+    await type('code', 'x');
+    getEl('go').click();
+    await run();
+    expect(nextMock).toHaveBeenCalledTimes(1);
+    expect(window.sessionStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
+  it('checks the fields without showing errors while the user types', async () => {
+    fixtures.pageContent = `${PAGE}<input name="zip" id="zip" required />`;
+    startMock.mockReturnValue(
+      screenResponse({
+        screenState: { form: { code: '' }, clickConditions: [click()] },
+      }),
+    );
+    await mount();
+    await run();
+    const report = jest.fn();
+    getEl('zip').reportValidity = report;
+    await type('code', 'x');
+    await run();
+    expect(nextMock).not.toHaveBeenCalled();
+    expect(report).not.toHaveBeenCalled();
+
+    await type('zip', '12345');
+    await run();
+    expect(nextMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('recomputes a stale validity of a Descope field before the silent check', async () => {
+    fixtures.pageContent = `${PAGE}<descope-text-field name="first" id="first"></descope-text-field><input name="zip" id="zip" />`;
+    startMock.mockReturnValue(
+      screenResponse({
+        screenState: { form: { code: '' }, clickConditions: [click()] },
+      }),
+    );
+    await mount();
+    await run();
+    // filled by code: invalid until its validity is computed again
+    let stale = true;
+    getEl('first').checkValidity = () => !stale;
+    getEl('first').setCustomValidity = () => {
+      stale = false;
+    };
+    const native = jest.fn();
+    getEl('zip').setCustomValidity = native;
+    await type('code', 'x');
+    await run();
+    expect(nextMock).toHaveBeenCalledTimes(1);
+    expect(native).not.toHaveBeenCalled();
+  });
+
+  it('frees the screen when the browser blocks the popup', async () => {
+    const response = screenResponse({ action: 'redirect' });
+    response.data.redirect = { url: 'https://idp.test', isPopup: true } as any;
+    nextMock.mockReturnValue(response);
+    (window.open as jest.Mock).mockReturnValue(null);
+    await mount();
+    const onClosed = jest.fn();
+    document
+      .querySelector('descope-wc')
+      .addEventListener('popupclosed', onClosed);
+    await run();
+    expect(onClosed).toHaveBeenCalled();
+    expect(getEl('go')).not.toHaveAttribute('loading');
+    expect(getEl('other')).toBeEnabled();
+  });
+});

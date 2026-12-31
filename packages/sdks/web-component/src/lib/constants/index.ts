@@ -16,6 +16,10 @@ export const URL_REDIRECT_AUTH_INITIATOR_PARAM_NAME = 'ra-initiator';
 export const DESCOPE_ATTRIBUTE_PREFIX = 'data-descope-';
 export const DESCOPE_ATTRIBUTE_EXCLUDE_FIELD = 'data-exclude-field';
 export const DESCOPE_ATTRIBUTE_EXCLUDE_NEXT_BUTTON = 'data-exclude-next';
+// the buttons that submit the screen when clicked
+export const NEXT_BUTTON_SELECTOR = `descope-button:not([${DESCOPE_ATTRIBUTE_EXCLUDE_NEXT_BUTTON}]), [data-type="button"]:not([${DESCOPE_ATTRIBUTE_EXCLUDE_NEXT_BUTTON}])`;
+export const DESCOPE_CLICK_CONDITIONS_SESSION_STORAGE_KEY_PREFIX =
+  'dls_click_conditions';
 export const DESCOPE_LAST_AUTH_LOCAL_STORAGE_KEY = 'dls_last_auth';
 export const DESCOPE_LAST_SUBMITTED_LOGIN_ID_SESSION_STORAGE_KEY =
   'dls_last_submitted_login_id';

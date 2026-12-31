@@ -225,3 +225,11 @@ describe('transformStepStateForCustomScreen — data', () => {
     expect(res.form).toEqual({ email: 'a@b.com' });
   });
 });
+
+describe('transformStepStateForCustomScreen — click conditions', () => {
+  it('does not expose them to a custom screen', () => {
+    const out = build({ clickConditions: [] });
+    expect(out).not.toHaveProperty('clickConditions');
+    expect(out.data).toBeUndefined();
+  });
+});

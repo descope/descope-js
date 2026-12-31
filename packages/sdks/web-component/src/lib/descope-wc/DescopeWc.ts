@@ -11,7 +11,7 @@ import {
   CLIENT_SIGNALS_SCRIPT_ID,
   CUSTOM_INTERACTIONS,
   DESCOPE_ATTRIBUTE_EXCLUDE_FIELD,
-  DESCOPE_ATTRIBUTE_EXCLUDE_NEXT_BUTTON,
+  NEXT_BUTTON_SELECTOR,
   DESCOPE_ATTRIBUTE_OPT_IN_LAST_USED,
   DESCOPE_LAST_AUTH_BADGE_COMPONENT,
   ELEMENT_TYPE_ATTRIBUTE,
@@ -739,6 +739,7 @@ class DescopeWc extends BaseDescopeWc {
   async #handleFlowRestart() {
     this.loggerWrapper.debug('Trying to restart the flow');
     const prevCompVersion = await this.getComponentsVersion();
+    this.restartClickMemory();
     this.reset();
     const compVersion = await this.getComponentsVersion();
 
@@ -1239,6 +1240,13 @@ class DescopeWc extends BaseDescopeWc {
         // this width is below the breakpoint of most providers
         this.loggerWrapper.debug('Opening redirect in popup');
         const popup = openCenteredPopup(redirectTo, '?', 598, 700);
+        if (!popup) {
+          // e.g. a press that did not start with a user gesture
+          this.loggerWrapper.warn('Popup was blocked by the browser');
+          this.flowState.update({ redirectTo: 'no-op' });
+          this.#dispatch('popupclosed', { abandoned: true });
+          return;
+        }
         const usePostMessageFallback = this.shouldUsePopupPostMessage();
         // mark popup so sending side knows to use postMessage and what origin to send to
         if (usePostMessageFallback) {
@@ -2247,7 +2255,7 @@ class DescopeWc extends BaseDescopeWc {
         // populated .value / .checked properties rather than the unpopulated DOM
         // at mount — otherwise on screen N a form key carried over from screen
         // N-1 (e.g. `form.text`) reads as empty and conditions evaluate wrong.
-        this.initRealtimeConditions(rootElement, screenState);
+        this.initRealtimeConditions(rootElement, screenState, screenId);
 
         this.#dispatchPageEvents({
           isFirstScreen,
@@ -2344,7 +2352,12 @@ class DescopeWc extends BaseDescopeWc {
     return this.nativeOptions?.origin || window.location.origin;
   }
 
-  #validateInputs() {
+  // for click conditions, which must not move the focus while the user types
+  areInputsValid() {
+    return this.#validateInputs(true);
+  }
+
+  #validateInputs(silent = false) {
     let isValid = true;
     const invalidInputs: HTMLInputElement[] = [];
     Array.from(this.shadowRoot.querySelectorAll('*[name]'))
@@ -2359,10 +2372,19 @@ class DescopeWc extends BaseDescopeWc {
         ) {
           return;
         }
-        input.reportValidity?.();
+        if (!silent) input.reportValidity?.();
+        // A Descope component refreshes its validity only on input / change, so
+        // one that was filled by code still says "required". An empty custom
+        // message recomputes it. A custom error that was set on purpose stays.
+        else if (
+          input.localName.startsWith('descope-') &&
+          !input.validity?.customError
+        ) {
+          input.setCustomValidity?.('');
+        }
         // Collect from the validity reportValidity just computed - avoids an
         // extra checkValidity() call (and the extra `invalid` event it fires).
-        if (input.validity && !input.validity.valid) {
+        if (!silent && input.validity && !input.validity.valid) {
           invalidInputs.push(input);
         }
         // Elements that carry a `name` but cannot validate (e.g. descope-enriched-text)
@@ -2623,17 +2645,25 @@ class DescopeWc extends BaseDescopeWc {
         return;
       }
 
+      // read before any await, it is gone after
+      const clickStillHolds = this.getClickPressCheck();
+
       // Only on screens with live conditions: wait for the answer that is
       // still on its way. If it hides the clicked button, the screen changed
-      // under the click, so do not submit.
+      // under the click, so do not submit. A click condition also presses a
+      // hidden button, but must still be met.
       if (this.hasLiveConditions()) {
-        await this.waitForPendingLiveConditions();
+        const answered = await this.waitForPendingLiveConditions();
         // a second click may have passed the first check while we waited
         if (
           !submitter.isConnected ||
           submitter.getAttribute('loading') === 'true' ||
           submitter.getAttribute('disabled') === 'true' ||
-          isHiddenByCondition(submitter, this.contentRootElement)
+          (clickStillHolds
+            ? // we press nothing the server did not answer for yet, the
+              // answer presses again
+              !answered || !clickStillHolds(submitter)
+            : isHiddenByCondition(submitter, this.contentRootElement))
         ) {
           this.loggerWrapper.debug(
             'Submitter changed while waiting for live conditions, ignoring',
@@ -2649,6 +2679,8 @@ class DescopeWc extends BaseDescopeWc {
         const submitterId = submitter?.getAttribute('id');
         this.#trackLastUsed(submitter, submitterId, screenId);
 
+        // before the other components get disabled for the request
+        this.noteSubmitStart(!!clickStillHolds);
         const resetComponentsState =
           this.#handleComponentsLoadingState(submitter);
 
@@ -2811,9 +2843,7 @@ class DescopeWc extends BaseDescopeWc {
     // hydrating the page
     // Adding event listeners to all buttons without the exclude attribute
     this.contentRootElement
-      .querySelectorAll(
-        `descope-button:not([${DESCOPE_ATTRIBUTE_EXCLUDE_NEXT_BUTTON}]), [data-type="button"]:not([${DESCOPE_ATTRIBUTE_EXCLUDE_NEXT_BUTTON}]`,
-      )
+      .querySelectorAll(NEXT_BUTTON_SELECTOR)
       .forEach((button: HTMLButtonElement) => {
         // eslint-disable-next-line no-param-reassign
         button.onclick = () => {

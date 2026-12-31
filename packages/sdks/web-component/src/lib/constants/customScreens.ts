@@ -16,4 +16,5 @@ export const EXCLUDED_STATE_KEYS = [
   'sentTo',
   'sso',
   'selfProvisionDomains',
+  'clickConditions',
 ];
