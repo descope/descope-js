@@ -5,10 +5,7 @@ import {
   withMemCache,
 } from '@descope/sdk-helpers';
 import { loggerMixin } from '@descope/sdk-mixins';
-import {
-  getConsentsList,
-  getConsentsListError,
-} from '../../../state/selectors';
+import { getConsentsList } from '../../../state/selectors';
 import { flowRunnerMixin, FlowRunner } from '../../flowRunnerMixin';
 import { stateManagementMixin } from '../../stateManagementMixin';
 import { initWidgetRootMixin } from './initWidgetRootMixin';
@@ -30,21 +27,18 @@ export const initInboundAppsMixin = createSingletonMixin(
       });
 
       async onWidgetRootReady() {
+        await super.onWidgetRootReady?.();
+
         this.consentsList = new InboundAppsListDriver(
           () => this.shadowRoot?.querySelector('descope-inbound-apps'),
           { logger: this.logger },
         );
-        this.consentsList.hideEmptyState();
-
-        await super.onWidgetRootReady?.();
 
         if (this.consentsList.isExists) {
           if (this.consentsList.revokeFlowId)
             this.consentsList.setAllowRevoke();
           await this.actions.searchConsents();
           this.updateConsentsList(getConsentsList(this.state));
-          if (!getConsentsListError(this.state))
-            this.consentsList.showEmptyState();
 
           this.#revokeRunner = this.createFlowRunner({
             dataId: 'inbound-apps-revoke-consent',

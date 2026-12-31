@@ -18,8 +18,6 @@ type Detail = { id: string; action: string };
 export class InboundAppsListDriver extends BaseDriver {
   nodeName = 'descope-inbound-apps';
 
-  #emptyState: { ele: HTMLElement; display: string }[] = [];
-
   set data(data: Data) {
     if (this.ele) this.ele.data = data;
   }
@@ -40,24 +38,6 @@ export class InboundAppsListDriver extends BaseDriver {
 
   setAllowRevoke() {
     this.ele?.setAttribute('allow-revoke', 'true');
-  }
-
-  hideEmptyState() {
-    this.#emptyState = Array.from(
-      this.ele?.querySelectorAll<HTMLElement>(
-        ':scope > [slot="empty-state"]',
-      ) || [],
-    ).map((ele) => ({ ele, display: ele.style.display }));
-    this.#emptyState.forEach(({ ele }) => {
-      ele.style.display = 'none';
-    });
-  }
-
-  showEmptyState() {
-    this.#emptyState.forEach(({ ele, display }) => {
-      ele.style.display = display;
-    });
-    this.#emptyState = [];
   }
 
   onRevokeClick(cb: (detail: Detail) => void) {

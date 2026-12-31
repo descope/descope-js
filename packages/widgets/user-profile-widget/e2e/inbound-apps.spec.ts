@@ -309,31 +309,6 @@ test.describe('inbound apps section', () => {
       .not.toContain(activeConsent.appId);
   });
 
-  // runs also while the installed component is not released yet
-  test('hides the empty text until a load that worked', async ({ page }) => {
-    const emptyText = 'You have no connected apps';
-    await page.route('*/**/root.html', (route) =>
-      route.fulfill({
-        body: rootMockWithInboundApps.replace(
-          '></descope-inbound-apps>',
-          `><div slot="empty-state">${emptyText}</div></descope-inbound-apps>`,
-        ),
-      }),
-    );
-    await page.route(searchConsentsPath, (route) =>
-      route.fulfill({ status: 500, json: { errorDescription: 'boom' } }),
-    );
-    await openWidget(page);
-    await expect(page.getByText('Failed to load connected apps')).toBeVisible();
-    await expect(page.getByText(emptyText)).toBeHidden();
-
-    await page.route(searchConsentsPath, (route) =>
-      route.fulfill({ json: { consents: [] } }),
-    );
-    await openWidget(page);
-    await expect(page.getByText(emptyText)).toBeVisible();
-  });
-
   test.describe('real component', () => {
     test.skip(
       !uiDist && !installedHasInboundApps(),
@@ -653,95 +628,39 @@ test.describe('inbound apps section', () => {
       await expect(page.getByText(loadError)).toHaveCount(0);
     });
 
-    const useRoot = (page, attributes = '', content = '') =>
-      page.route('*/**/root.html', (route) =>
+    test('shows the empty-state slot after the last app is revoked', async ({
+      page,
+    }) => {
+      await page.route('*/**/root.html', (route) =>
         route.fulfill({
           body: inboundAppsElement(
-            `revoke-flow-id="inbound-apps-revoke-consent" ${attributes}`,
+            'revoke-flow-id="inbound-apps-revoke-consent"',
           ).replace(
             '></descope-inbound-apps>',
-            `>${content}</descope-inbound-apps>`,
+            `><div slot="empty-state">${emptyText}</div></descope-inbound-apps>`,
           ),
         }),
       );
-    const emptySlot = `<div slot="empty-state">${emptyText}</div>`;
-
-    // records a paint of the empty text, however short
-    const watchEmptyText = (page) =>
-      page.addInitScript(() => {
-        const tick = () => {
-          const slot = document
-            .querySelector('descope-user-profile-widget')
-            ?.shadowRoot?.querySelector<HTMLElement>('[slot="empty-state"]');
-          if (slot?.offsetHeight) (window as any).emptyTextSeen = true;
-          requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
-      });
-    const emptyTextSeen = (page) =>
-      page.evaluate(() => !!(window as any).emptyTextSeen);
-
-    test('shows no empty text while the first search hangs', async ({
-      page,
-    }) => {
-      await useRoot(page, '', emptySlot);
-      await watchEmptyText(page);
-      await page.route(searchConsentsPath, () => {});
-      await page.goto(`http://localhost:${widgetPort}`);
-
-      await expect(page.getByText(emptyText)).toBeAttached();
-      // nothing to wait for: the text must stay away for a while
-      // eslint-disable-next-line playwright/no-wait-for-timeout
-      await page.waitForTimeout(1000);
-      expect(await emptyTextSeen(page)).toBe(false);
-    });
-
-    test('shows an error and no empty text when the first load fails', async ({
-      page,
-    }) => {
-      await useRoot(page, '', emptySlot);
-      await watchEmptyText(page);
-      const api = await useConsents(page, []);
-      api.fail = true;
-      await openRealWidget(page);
-
-      await expect(page.getByText(loadError)).toBeVisible();
-      await expect(rows(page)).toHaveCount(0);
-      expect(await emptyTextSeen(page)).toBe(false);
-    });
-
-    test('keeps the empty text after the last app, when a later load fails', async ({
-      page,
-    }) => {
-      await useRoot(page, '', emptySlot);
-      let searches = 0;
-      await page.route(searchConsentsPath, async (route) => {
-        searches += 1;
-        if (searches === 1)
-          return route.fulfill({ json: { consents: [app(1)] } });
-        if (searches === 2) return route.fulfill({ json: { consents: [] } });
-        await new Promise((resolve) => {
-          setTimeout(resolve, 700);
-        });
-        return route.fulfill({
-          status: 500,
-          json: { errorDescription: 'boom' },
-        });
-      });
+      const api = await useConsents(page, [app(1)]);
       await openRealWidget(page);
       await expect(page.getByText(emptyText)).toBeHidden();
 
       await revokeButton(page, 'App 1').click();
-      // the flow reports success twice, so there are two reloads
-      await flow(page).evaluate((element) => {
-        element.dispatchEvent(new CustomEvent('success'));
-        element.dispatchEvent(new CustomEvent('success'));
-      });
+      api.consents = [];
+      await finishFlow(page).click();
 
-      await expect(page.getByText(loadError)).toBeVisible();
-      expect(searches).toBe(3);
+      await expect(rows(page)).toHaveCount(0);
       await expect(page.getByText(emptyText)).toBeVisible();
     });
+
+    const useRoot = (page, attributes: string) =>
+      page.route('*/**/root.html', (route) =>
+        route.fulfill({
+          body: inboundAppsElement(
+            `revoke-flow-id="inbound-apps-revoke-consent" ${attributes}`,
+          ),
+        }),
+      );
 
     for (const [condition, attribute] of [
       ['disable', 'disabled'],
