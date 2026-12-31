@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { OutboundApplicationsComponent } from './outbound-applications.component';
+import OutboundApplicationsWidget from '@descope/outbound-applications-widget';
 import { DescopeAuthConfig } from '../../types/types';
 
 jest.mock('@descope/web-js-sdk');
@@ -59,5 +60,27 @@ describe('OutboundApplicationsComponent', () => {
     widget.dispatchEvent(new CustomEvent('ready'));
 
     expect(readySpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('should send load error details only to the logger', async () => {
+    const error = new Error('load failed');
+    (OutboundApplicationsWidget as unknown as jest.Mock).mockImplementationOnce(
+      () => {
+        throw error;
+      }
+    );
+    const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+    component.logger = { error: jest.fn() };
+
+    fixture.detectChanges();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(component.logger.error).toHaveBeenCalledWith(
+      expect.any(String),
+      error
+    );
+    expect(consoleSpy).toHaveBeenCalledTimes(1);
+    expect(consoleSpy).not.toHaveBeenCalledWith(expect.anything(), error);
+    consoleSpy.mockRestore();
   });
 });

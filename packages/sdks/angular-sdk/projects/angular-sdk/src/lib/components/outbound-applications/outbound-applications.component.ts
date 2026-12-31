@@ -53,8 +53,13 @@ export class OutboundApplicationsComponent extends BaseLazyWidgetComponent {
       const DescopeOutboundApplicationsWidget = WidgetModule.default;
       return new DescopeOutboundApplicationsWidget() as unknown as HTMLElement;
     } catch (error) {
+      // error details go only to the app's logger, not to the browser console
+      this.logger?.error?.(
+        'Failed to load Outbound Applications widget:',
+        error
+      );
       // eslint-disable-next-line no-console
-      console.error('Failed to load Outbound Applications widget:', error);
+      console.error('Failed to load Outbound Applications widget');
       return null;
     }
   }
