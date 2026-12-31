@@ -668,22 +668,35 @@ test.describe('inbound apps section', () => {
       test(`a page condition "${condition}" makes revoke do nothing`, async ({
         page,
       }) => {
+        let componentsState = {};
         await page.route('**/v1/mgmt/widget/components-state', async (route) =>
-          route.fulfill({
-            json: { componentsState: { 'consents-list': condition } },
-          }),
+          route.fulfill({ json: { componentsState } }),
         );
         await useConsents(page, [app(1)]);
+        const revoke = revokeControl(page, 'App 1');
+        const actions = [
+          () => revoke.click({ force: true }),
+          () => revoke.press('Enter'),
+          () => revoke.press('Space'),
+        ];
+
+        // with no condition each of them opens the flow, so they do reach it
+        for (const act of actions) {
+          // a fresh page each time, so the flow is opened by this action
+          await openRealWidget(page);
+          await act();
+          await expect(finishFlow(page)).toBeVisible();
+        }
+
+        componentsState = { 'consents-list': condition };
         await openRealWidget(page);
         await expect(page.locator('descope-inbound-apps')).toHaveAttribute(
           attribute,
           'true',
         );
 
-        const revoke = revokeControl(page, 'App 1');
-        await revoke.click({ force: true });
-        for (const key of ['Enter', 'Space']) {
-          await revoke.press(key);
+        for (const act of actions) {
+          await act();
         }
         // nothing to wait for: a flow must not open a moment later either
         // eslint-disable-next-line playwright/no-wait-for-timeout
