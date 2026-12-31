@@ -149,6 +149,7 @@ export const initOutboundAppsListMixin = createSingletonMixin(
           this.#disconnectModal.close();
           this.actions.getConnectedOutboundApps({
             userId: getUserId(this.state),
+            tenantId: this.tenantId,
           });
         });
       }

@@ -22,7 +22,6 @@ DESCOPE_THEME=      # "light" / "dark" / "os", default: "light"
 <descope-outbound-applications-widget
   base-url="<DESCOPE_BASE_URL>"
   project-id="<DESCOPE_PROJECT_ID>"
-  tenant="<DESCOPE_TENANT>"
   debug="<DEBUG_MODE>"
   theme="<DESCOPE_THEME>"
   widget-id="<DESCOPE_WIDGET_ID>"
@@ -36,6 +35,8 @@ DESCOPE_THEME=      # "light" / "dark" / "os", default: "light"
   descopeWidgetEle.logout = onLogout;
 </script>
 ```
+
+`tenant` is an optional attribute. Set it to show the user's connections in the context of a specific tenant, omit it to show the user-level connections.
 
 ### Authenticate
 

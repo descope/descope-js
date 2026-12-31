@@ -210,7 +210,10 @@ export type ApplicationsPortalProps = Omit<WidgetProps, 'tenant'> & {
 
 export type TenantProfileProps = WidgetProps;
 
-export type OutboundApplicationsProps = WidgetProps;
+export type OutboundApplicationsProps = Omit<WidgetProps, 'tenant'> & {
+  // If tenant is not provided - the user-level connections will be used
+  tenant?: string;
+};
 
 export type { ILogger };
 export type DefaultFlowProps = Omit<DescopeProps, 'flowId'>;

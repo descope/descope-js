@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, Page, test } from '@playwright/test';
 import { listenForWidgetReady, waitForWidgetReady } from '@descope/e2e-helpers';
 import { componentsPort, widgetPort } from '../playwright.config';
 import mockTheme from '../test/mocks/mockTheme';
@@ -19,6 +19,30 @@ const configContent = {
 
 const apiPath = (prop: 'outboundApps' | 'user', path: string) =>
   `**/*${apiPaths[prop][path]}`;
+
+const mountWithTenant = (page: Page) =>
+  page.addInitScript(() => {
+    // Mount the widget with a tenant. The demo app sets `tenant` from its
+    // build-time DESCOPE_TENANT (empty for this widget) right after
+    // createElement, so pin the attribute on this one element rather than
+    // just setting it - otherwise the shell immediately clears it again.
+    const originalCreateElement = document.createElement.bind(document);
+    document.createElement = function patchedCreateElement(
+      ...args: Parameters<Document['createElement']>
+    ) {
+      const element = originalCreateElement(...args);
+      if (args[0] === 'descope-outbound-applications-widget') {
+        const originalSetAttribute = element.setAttribute.bind(element);
+        element.setAttribute = (name: string, value: string) =>
+          originalSetAttribute(
+            name,
+            name === 'tenant' ? 'mocktenantid' : value,
+          );
+        originalSetAttribute('tenant', 'mocktenantid');
+      }
+      return element;
+    } as Document['createElement'];
+  });
 
 test.describe('widget', () => {
   test.beforeEach(async ({ page }) => {
@@ -317,28 +341,7 @@ test.describe('widget', () => {
           }),
       );
 
-      await page.addInitScript(() => {
-        // Mount the widget with a tenant. The demo app sets `tenant` from its
-        // build-time DESCOPE_TENANT (empty for this widget) right after
-        // createElement, so pin the attribute on this one element rather than
-        // just setting it - otherwise the shell immediately clears it again.
-        const originalCreateElement = document.createElement.bind(document);
-        document.createElement = function patchedCreateElement(
-          ...args: Parameters<Document['createElement']>
-        ) {
-          const element = originalCreateElement(...args);
-          if (args[0] === 'descope-outbound-applications-widget') {
-            const originalSetAttribute = element.setAttribute.bind(element);
-            element.setAttribute = (name: string, value: string) =>
-              originalSetAttribute(
-                name,
-                name === 'tenant' ? 'mocktenantid' : value,
-              );
-            originalSetAttribute('tenant', 'mocktenantid');
-          }
-          return element;
-        } as Document['createElement'];
-      });
+      await mountWithTenant(page);
 
       await page.reload();
       await waitForWidgetReady(page);
@@ -350,6 +353,49 @@ test.describe('widget', () => {
         .getByText('Disconnect');
 
       await expect(disconnectBtn).toBeVisible();
+    });
+
+    test('keeps the tenant when refetching after disconnect', async ({
+      page,
+    }) => {
+      const tenantScopedPath =
+        apiPath('outboundApps', 'connectedOutboundApps') +
+        `?userId=${mockUser.userId}&tenantId=mocktenantid`;
+
+      await page.route(tenantScopedPath, async (route) =>
+        route.fulfill({ json: { appIds: ['obapp1'] } }),
+      );
+
+      await page.addInitScript(() => {
+        window.customElements.define(
+          'descope-wc',
+          class extends HTMLElement {
+            connectedCallback() {
+              setTimeout(() => {
+                this.dispatchEvent(new CustomEvent('success'));
+              }, 1000);
+            }
+          },
+        );
+      });
+      await mountWithTenant(page);
+
+      await page.reload();
+      await waitForWidgetReady(page);
+
+      const app = page
+        .locator('descope-list-item')
+        .filter({ hasText: 'Github' });
+      const disconnectBtn = app.getByText('Disconnect');
+      await expect(disconnectBtn).toBeVisible();
+
+      // only the tenant-scoped response reports the app as disconnected
+      await page.route(tenantScopedPath, async (route) =>
+        route.fulfill({ json: { appIds: [] } }),
+      );
+      await disconnectBtn.click();
+
+      await expect(app.getByText('Connect', { exact: true })).toBeVisible();
     });
   });
 });

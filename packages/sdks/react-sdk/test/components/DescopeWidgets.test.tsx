@@ -184,6 +184,22 @@ describe('Descope Widgets', () => {
     expect(widget).toHaveAttribute('widget-id', 'widget1');
   });
 
+  it('render Outbound Applications without a tenant', async () => {
+    renderWithProvider(<OutboundApplications widgetId="widget1" />);
+
+    await waitFor(() =>
+      expect(
+        document.querySelector('descope-outbound-applications-widget'),
+      ).toBeInTheDocument(),
+    );
+
+    const widget = document.querySelector(
+      'descope-outbound-applications-widget',
+    );
+    expect(widget).not.toHaveAttribute('tenant');
+    expect(widget).toHaveAttribute('widget-id', 'widget1');
+  });
+
   it('render User Profile', async () => {
     renderWithProvider(
       <UserProfile widgetId="widget1" />,

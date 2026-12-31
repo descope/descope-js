@@ -692,6 +692,21 @@ The `ApplicationsPortal` lets you embed an applications portal component in your
 Example:
 [My User Profile](./projects/demo-app/src/app/my-applications-portal/my-applications-portal.component.html)
 
+#### OutboundApplications
+
+The `OutboundApplications` widget lists the outbound applications available to the logged-in user and lets them connect to or disconnect from each one.
+
+The `tenant` input is optional. Set it to show the user's connections in the context of a specific tenant, omit it to show the user-level connections.
+
+###### Usage
+
+```angular2html
+<outbound-applications widgetId="outbound-applications-widget" />
+```
+
+Example:
+[My Outbound Applications](./projects/demo-app/src/app/my-outbound-applications/my-outbound-applications.component.html)
+
 ## OIDC Login
 
 Descope also supports OIDC login. To enable OIDC login, pass `oidcConfig` to the `DescopeAuthConfig` configuration.

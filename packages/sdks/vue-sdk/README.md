@@ -505,6 +505,27 @@ import { ApplicationsPortal } from '@descope/vue-sdk';
 Example:
 [User Profile](./example/components/MyApplicationsPortal.vue)
 
+#### Outbound Applications
+
+The `OutboundApplications` widget lists the outbound applications available to the logged-in user and lets them connect to or disconnect from each one.
+
+The `tenant` prop is optional. Set it to show the user's connections in the context of a specific tenant, omit it to show the user-level connections.
+
+###### Usage
+
+```vue
+<template>
+  <OutboundApplications widget-id="outbound-applications-widget" />
+</template>
+
+<script setup>
+import { OutboundApplications } from '@descope/vue-sdk';
+</script>
+```
+
+Example:
+[Outbound Applications](./example/components/MyOutboundApplications.vue)
+
 ## Code Example
 
 You can find an example Vue app in the [example folder](./example).
