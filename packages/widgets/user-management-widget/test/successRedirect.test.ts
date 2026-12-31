@@ -1,4 +1,7 @@
-import { getSuccessRedirectUrl } from '../src/lib/widget/mixins/initMixin/initComponentsMixins/initGenericFlowButtonMixin';
+import {
+  getSuccessRedirectUrl,
+  leavesPage,
+} from '../src/lib/widget/mixins/initMixin/initComponentsMixins/initGenericFlowButtonMixin';
 
 const successEvent = (flowOutput?: Record<string, unknown>) =>
   ({ detail: { flowOutput } }) as unknown as CustomEvent;
@@ -56,4 +59,20 @@ describe('getSuccessRedirectUrl', () => {
   ])('returns null for %s', (_, e) => {
     expect(getSuccessRedirectUrl(e)).toBeNull();
   });
+});
+
+describe('leavesPage', () => {
+  it.each(['https://app.example/home', 'http://localhost:3000/', '/profile'])(
+    'treats %s as leaving the page',
+    (url) => {
+      expect(leavesPage(url)).toBe(true);
+    },
+  );
+
+  it.each(['myapp://cb', 'com.acme.app:/oauth2redirect'])(
+    'keeps the widget on screen for %s, so the user list refreshes',
+    (url) => {
+      expect(leavesPage(url)).toBe(false);
+    },
+  );
 });

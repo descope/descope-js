@@ -56,6 +56,17 @@ export const getSuccessRedirectUrl = (e: CustomEvent): string | null => {
   }
 };
 
+// An http(s) redirect replaces the page; a custom app scheme hands off to the
+// app (or does nothing without a handler) and the widget stays on screen
+export const leavesPage = (url: string): boolean => {
+  try {
+    const { protocol } = new URL(url, window.location.href);
+    return protocol === 'https:' || protocol === 'http:';
+  } catch {
+    return false;
+  }
+};
+
 export const initGenericFlowButtonMixin = createSingletonMixin(
   <T extends CustomElementConstructor>(superclass: T) =>
     class InitGenericFlowButtonMixinClass extends compose(
@@ -154,7 +165,7 @@ export const initGenericFlowButtonMixin = createSingletonMixin(
           const redirectUrl = getSuccessRedirectUrl(e);
           if (redirectUrl) {
             window.location.assign(redirectUrl);
-            return;
+            if (leavesPage(redirectUrl)) return;
           }
           this.actions.searchUsers();
         });
