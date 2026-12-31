@@ -2,6 +2,16 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [4.15.0](https://github.com/descope/descope-js/compare/web-component-4.14.7...web-component-4.15.0) (2026-12-31)
+
+### Dependency Updates
+
+* `web-js-sdk` updated to version `1.59.0`
+
+### Features
+
+* **web-component:** re-check live screen conditions while typing RELEASE ([#1596](https://github.com/descope/descope-js/issues/1596)) ([ef6ff97](https://github.com/descope/descope-js/commit/ef6ff97337d6cc4f05783bb00455321b93ee46cb)), closes [backend#4349](https://github.com/descope/backend/issues/4349) [descope/backend#5028](https://github.com/descope/backend/issues/5028)
+
 ## [4.14.7](https://github.com/descope/descope-js/compare/web-component-4.14.6...web-component-4.14.7) (2026-12-27)
 
 ### Dependency Updates
