@@ -2,6 +2,13 @@
 
 This file was generated using [@jscutlery/semver](https://github.com/jscutlery/semver).
 
+## [2.85.0](https://github.com/descope/descope-js/compare/core-js-sdk-2.84.0...core-js-sdk-2.85.0) (2026-12-31)
+
+
+### Features
+
+* **web-component:** re-check live screen conditions while typing RELEASE ([#1596](https://github.com/descope/descope-js/issues/1596)) ([ef6ff97](https://github.com/descope/descope-js/commit/ef6ff97337d6cc4f05783bb00455321b93ee46cb)), closes [backend#4349](https://github.com/descope/backend/issues/4349) [descope/backend#5028](https://github.com/descope/backend/issues/5028)
+
 ## [2.84.0](https://github.com/descope/descope-js/compare/core-js-sdk-2.83.0...core-js-sdk-2.84.0) (2026-12-25)
 
 
