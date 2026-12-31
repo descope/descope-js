@@ -1000,7 +1000,6 @@ test.describe('live conditions (real backend)', () => {
     expect(lastInputs()).toEqual({ externalId: KNOWN_EMAIL });
 
     // a partial value of the known email: no user, the text hides again
-    // (that no lookup runs for it is proved by the Go test, not visible here)
     answer = liveAnswer(page);
     await hybrid.fill(KNOWN_EMAIL.slice(0, 6));
     await answer;
