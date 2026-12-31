@@ -28,11 +28,24 @@ describe('getSuccessRedirectUrl', () => {
     'JaVaScRiPt:alert(1)',
     'data:text/html,<script>alert(1)</script>',
     'vbscript:msgbox(1)',
-  ])('rejects the non-http(s) url %s', (url) => {
+    'file:///etc/passwd',
+    'blob:https://app.example/uuid',
+    // eslint-disable-next-line no-script-url
+    ' java\tscript:alert(1)',
+  ])('rejects the unsafe url %s', (url) => {
     expect(
       getSuccessRedirectUrl(successEvent({ onSuccessRedirectUrl: url })),
     ).toBeNull();
   });
+
+  it.each(['myapp://cb', 'com.acme.app:/oauth2redirect'])(
+    'follows the approved custom app scheme %s',
+    (url) => {
+      expect(
+        getSuccessRedirectUrl(successEvent({ onSuccessRedirectUrl: url })),
+      ).toBe(url);
+    },
+  );
 
   it.each([
     ['no detail', {} as unknown as CustomEvent],

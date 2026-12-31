@@ -25,14 +25,32 @@ import {
   getSelectedUsersUserIds,
 } from '../../../state/selectors';
 
+// Same blocklist as the web component's isUnsafeNavigationUrl and auth
+// hosting's getSafeRedirectUrl (not exported, so mirrored here)
+const UNSAFE_PROTOCOLS = [
+  // eslint-disable-next-line no-script-url
+  'javascript:',
+  'data:',
+  'vbscript:',
+  'file:',
+  'blob:',
+];
+
 // The flow's End can set `onSuccessRedirectUrl` (same output auth hosting
-// honors). Only http(s) is followed: location.assign runs javascript: URLs
+// honors). The backend approves it first; here only the schemes
+// location.assign must never run are blocked, so approved custom app
+// schemes (myapp://cb) are followed
 export const getSuccessRedirectUrl = (e: CustomEvent): string | null => {
   const url = e?.detail?.flowOutput?.onSuccessRedirectUrl;
   if (typeof url !== 'string' || !url) return null;
   try {
-    const { protocol } = new URL(url, window.location.href);
-    return protocol === 'https:' || protocol === 'http:' ? url : null;
+    // browsers drop leading control chars and inner tab/newline
+    const cleaned = url
+      // eslint-disable-next-line no-control-regex
+      .replace(/^[\u0000-\u0020]+/, '')
+      .replace(/[\t\n\r]/g, '');
+    const { protocol } = new URL(cleaned, window.location.href);
+    return UNSAFE_PROTOCOLS.includes(protocol.toLowerCase()) ? null : url;
   } catch {
     return null;
   }
