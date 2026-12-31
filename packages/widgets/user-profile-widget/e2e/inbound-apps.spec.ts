@@ -668,6 +668,8 @@ test.describe('inbound apps section', () => {
       test(`a page condition "${condition}" makes revoke do nothing`, async ({
         page,
       }) => {
+        // loads the widget four times
+        test.slow();
         let componentsState = {};
         await page.route('**/v1/mgmt/widget/components-state', async (route) =>
           route.fulfill({ json: { componentsState } }),
