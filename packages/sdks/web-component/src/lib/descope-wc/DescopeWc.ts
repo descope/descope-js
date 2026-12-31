@@ -89,6 +89,7 @@ import {
   NextFnReturnPromiseValue,
   ScriptElement,
   ScriptModule,
+  Sdk,
   SdkConfig,
   StepState,
   FlowJWTResponse,
@@ -169,6 +170,19 @@ class DescopeWc extends BaseDescopeWc {
         return { ok: res.ok, retryable: res.code >= 500 || res.code === 429 };
       },
     );
+
+    // Live conditions are re-evaluated by the server for the current step
+    // while the user types. Any failure resolves to undefined, so the mixin goes
+    // back to the render-time answers.
+    this.setLiveConditionsSender(async (inputs) => {
+      const { executionId, stepId } = this.flowState.current;
+      const res = await this.sdk.flow.evaluateScreenConditions(
+        executionId,
+        stepId,
+        inputs as Parameters<Sdk['flow']['evaluateScreenConditions']>[2],
+      );
+      return res.ok ? res.data?.values : undefined;
+    });
   }
 
   // true while a redirect is unloading the page, components stay locked until then
@@ -2609,6 +2623,25 @@ class DescopeWc extends BaseDescopeWc {
         return;
       }
 
+      // Only on screens with live conditions: wait for the answer that is
+      // still on its way. If it hides the clicked button, the screen changed
+      // under the click, so do not submit.
+      if (this.hasLiveConditions()) {
+        await this.waitForPendingLiveConditions();
+        // a second click may have passed the first check while we waited
+        if (
+          !submitter.isConnected ||
+          submitter.getAttribute('loading') === 'true' ||
+          submitter.getAttribute('disabled') === 'true' ||
+          isHiddenByCondition(submitter, this.contentRootElement)
+        ) {
+          this.loggerWrapper.debug(
+            'Submitter changed while waiting for live conditions, ignoring',
+          );
+          return;
+        }
+      }
+
       if (
         submitter.getAttribute('formnovalidate') === 'true' ||
         this.#validateInputs()
@@ -2648,6 +2681,7 @@ class DescopeWc extends BaseDescopeWc {
         } catch (e) {
           // no new screen will render, so clear the loading state here
           resetComponentsState();
+          this.nextRequestStatus.update({ isLoading: false });
           throw e;
         }
       }

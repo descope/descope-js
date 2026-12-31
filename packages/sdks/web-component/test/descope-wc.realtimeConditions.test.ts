@@ -2,6 +2,7 @@
 // @ts-nocheck
 
 import {
+  sdk,
   setupWebComponentTestEnv,
   teardownWebComponentTestEnv,
   startMock,
@@ -16,8 +17,14 @@ import { fireEvent, waitFor } from '@testing-library/dom';
 import { screen } from 'shadow-dom-testing-library';
 
 import '../src/lib/descope-wc';
+// eslint-disable-next-line import/no-namespace
+import * as helpers from '../src/lib/helpers/helpers';
 
-import { REALTIME_CONDITION_DEBOUNCE_MS } from '../src/lib/helpers/realtime-conditions/config';
+import {
+  LIVE_CONDITION_DEBOUNCE_MS,
+  LIVE_CONDITION_SUBMIT_WAIT_MS,
+  REALTIME_CONDITION_DEBOUNCE_MS,
+} from '../src/lib/helpers/realtime-conditions/config';
 
 describe('web-component real-time conditions integration', () => {
   beforeEach(() => {
@@ -620,5 +627,497 @@ describe('web-component real-time conditions integration', () => {
     expect(zip2).toHaveClass('hidden');
     expect(pin2).toHaveAttribute('disabled', 'true');
     expect(note2).toHaveAttribute('readonly', 'true');
+  });
+
+  // The same screen comes back after a failed submit. Errors alone do not
+  // re-render the screen, so the listeners from the first render must still
+  // work, and live calls must resume once the request is no longer loading.
+  it.each([
+    [
+      'returns the same screen with an error',
+      (screenState: object) => {
+        nextMock.mockReturnValueOnce(
+          generateSdkResponse({
+            screenId: '0',
+            screenState: { ...screenState, errorText: 'Something went wrong' },
+          }),
+        );
+        return nextMock;
+      },
+    ],
+    [
+      'throws before the request',
+      (_: object, wc: any) => {
+        // Stands in for any throw inside the submit, such as a client script
+        // or handling the response.
+        const thrown = jest.fn().mockRejectedValue(new Error('boom'));
+        // eslint-disable-next-line no-param-reassign
+        wc.emailVerificationToken = thrown;
+        return thrown;
+      },
+    ],
+  ])(
+    'keeps live conditions working after a failed submit that %s',
+    async (_, failSubmit) => {
+      // A thrown submit is rethrown from the click handler and nothing catches
+      // it, which would crash the test run. Catch it where the handler is built.
+      const realDebounce = helpers.leadingDebounce;
+      const debounceSpy = jest
+        .spyOn(helpers, 'leadingDebounce')
+        .mockImplementation((fn, wait) =>
+          realDebounce(
+            function caught(...args) {
+              const res = fn.apply(this, args) as unknown as
+                | Promise<void>
+                | undefined;
+              res?.catch?.(() => {});
+            } as typeof fn,
+            wait,
+          ),
+        );
+      const liveRule = {
+        id: 'cc-live',
+        componentIds: ['_note'],
+        action: 'hide',
+        rules: [
+          {
+            atomicConditions: [
+              {
+                operator: 'is-true',
+                target: { kind: 'form', form: 'liveConditions.0' },
+              },
+            ],
+          },
+        ],
+      };
+      const screenState = {
+        form: { email: 'a@b.com' },
+        componentsState: {},
+        liveConditions: {
+          realtimeComponentsConditions: [liveRule],
+          serverOnlyComponentsState: {},
+          values: { 'liveConditions.0': false },
+          inputs: ['email'],
+        },
+      };
+
+      const evaluateMock = jest.fn().mockResolvedValue({
+        ok: true,
+        data: { values: { 'liveConditions.0': true } },
+      });
+      sdk.flow.evaluateScreenConditions = evaluateMock;
+
+      fixtures.pageContent = `
+      <input name="email" value="a@b.com" />
+      <span id="_note">NOTE</span>
+      <descope-button id="next-btn">go</descope-button>
+    `;
+      startMock.mockReturnValue(
+        generateSdkResponse({ screenId: '0', screenState }),
+      );
+
+      document.body.innerHTML = `<descope-wc project-id="1" flow-id="otpSignInEmail"></descope-wc>`;
+
+      const note = await waitFor(() => screen.getByShadowText('NOTE'), {
+        timeout: WAIT_TIMEOUT,
+      });
+      jest.advanceTimersByTime(0);
+      const wc = document.querySelector('descope-wc') as any;
+      // The submit handler was built when the element was created, so the
+      // spy is no longer needed.
+      debounceSpy.mockRestore();
+      expect(note).not.toHaveClass('hidden');
+
+      // Submit fails: no new screen renders.
+      const failed = failSubmit(screenState, wc);
+      fireEvent.click(screen.getByShadowText('go'));
+      await waitFor(() => expect(failed).toHaveBeenCalledTimes(1), {
+        timeout: WAIT_TIMEOUT,
+      });
+      await waitFor(
+        () => expect(wc.nextRequestStatus.current.isLoading).toBe(false),
+        {
+          timeout: WAIT_TIMEOUT,
+        },
+      );
+      // Same DOM node: the error did not re-render the screen.
+      expect(wc.shadowRoot.querySelector('[id="_note"]')).toBe(note);
+      jest.advanceTimersByTime(0);
+      evaluateMock.mockClear();
+
+      // The user edits the email: a live call goes out after the debounce and
+      // its answer is applied.
+      const email = wc.shadowRoot.querySelector(
+        'input[name="email"]',
+      ) as HTMLInputElement;
+      email.value = 'new@b.com';
+      email.dispatchEvent(new Event('input', { bubbles: true }));
+      jest.advanceTimersByTime(LIVE_CONDITION_DEBOUNCE_MS + 5);
+
+      await waitFor(() => expect(evaluateMock).toHaveBeenCalledTimes(1), {
+        timeout: WAIT_TIMEOUT,
+      });
+      expect(evaluateMock.mock.calls[0][2]).toEqual({ email: 'new@b.com' });
+      jest.advanceTimersByTime(REALTIME_CONDITION_DEBOUNCE_MS + 5);
+      await waitFor(
+        () =>
+          expect(wc.shadowRoot.querySelector('[id="_note"]')).toHaveClass(
+            'hidden',
+          ),
+        { timeout: WAIT_TIMEOUT },
+      );
+    },
+  );
+
+  // A click while the live answer is still on its way waits for it, and does
+  // not submit when the answer hides the clicked button.
+  describe('submit while a live check is pending', () => {
+    const mkScreen = (liveHides: string) => ({
+      form: { email: 'a@b.com' },
+      componentsState: {},
+      liveConditions: {
+        realtimeComponentsConditions: [
+          {
+            id: 'cc-live',
+            componentIds: [liveHides],
+            action: 'hide',
+            rules: [
+              {
+                atomicConditions: [
+                  {
+                    operator: 'is-true',
+                    target: { kind: 'form', form: 'liveConditions.0' },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+        serverOnlyComponentsState: {},
+        values: { 'liveConditions.0': false },
+        inputs: ['email'],
+      },
+    });
+
+    const open = async (liveHides: string, extraHtml = '') => {
+      let answer!: (v: object) => void;
+      const evaluateMock = jest.fn().mockImplementation(
+        () =>
+          new Promise((r) => {
+            answer = r;
+          }),
+      );
+      sdk.flow.evaluateScreenConditions = evaluateMock;
+      fixtures.pageContent = `
+        <input name="email" value="a@b.com" />
+        <span id="_note">NOTE</span>
+        <descope-button id="next-btn">go</descope-button>
+        ${extraHtml}
+      `;
+      startMock.mockReturnValue(
+        generateSdkResponse({
+          screenId: '0',
+          screenState: mkScreen(liveHides),
+        }),
+      );
+      document.body.innerHTML = `<descope-wc project-id="1" flow-id="otpSignInEmail"></descope-wc>`;
+      await waitFor(() => screen.getByShadowText('NOTE'), {
+        timeout: WAIT_TIMEOUT,
+      });
+      jest.advanceTimersByTime(0);
+      const wc = document.querySelector('descope-wc') as any;
+      const email = wc.shadowRoot.querySelector(
+        'input[name="email"]',
+      ) as HTMLInputElement;
+      // typed, the typing pause has not ended yet
+      email.value = 'new@b.com';
+      email.dispatchEvent(new Event('input', { bubbles: true }));
+      nextMock.mockClear();
+      return {
+        evaluateMock,
+        answer: (v: object) => answer({ ok: true, data: { values: v } }),
+      };
+    };
+
+    it('submits only after the answer arrives', async () => {
+      const { evaluateMock, answer } = await open('_note');
+
+      fireEvent.click(screen.getByShadowText('go'));
+      await waitFor(() => expect(evaluateMock).toHaveBeenCalledTimes(1), {
+        timeout: WAIT_TIMEOUT,
+      });
+      expect(nextMock).not.toHaveBeenCalled();
+
+      answer({ 'liveConditions.0': true });
+      await waitFor(() => expect(nextMock).toHaveBeenCalledTimes(1), {
+        timeout: WAIT_TIMEOUT,
+      });
+    });
+
+    it('submits once when the button is clicked twice while waiting', async () => {
+      const { evaluateMock, answer } = await open('_note');
+
+      fireEvent.click(screen.getByShadowText('go'));
+      await waitFor(() => expect(evaluateMock).toHaveBeenCalledTimes(1), {
+        timeout: WAIT_TIMEOUT,
+      });
+      // past the 100ms click debounce, still inside the wait
+      jest.advanceTimersByTime(150);
+      fireEvent.click(screen.getByShadowText('go'));
+      expect(nextMock).not.toHaveBeenCalled();
+
+      answer({ 'liveConditions.0': true });
+      await waitFor(() => expect(nextMock).toHaveBeenCalledTimes(1), {
+        timeout: WAIT_TIMEOUT,
+      });
+      jest.advanceTimersByTime(LIVE_CONDITION_DEBOUNCE_MS + 5);
+      expect(nextMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not submit when the answer hides the clicked button', async () => {
+      const { evaluateMock, answer } = await open('next-btn');
+
+      fireEvent.click(screen.getByShadowText('go'));
+      await waitFor(() => expect(evaluateMock).toHaveBeenCalledTimes(1), {
+        timeout: WAIT_TIMEOUT,
+      });
+      answer({ 'liveConditions.0': true });
+      await waitFor(
+        () => expect(screen.getByShadowText('go')).toHaveClass('hidden'),
+        { timeout: WAIT_TIMEOUT },
+      );
+      jest.advanceTimersByTime(LIVE_CONDITION_DEBOUNCE_MS + 5);
+      expect(nextMock).not.toHaveBeenCalled();
+    });
+
+    const pressEnter = () => {
+      const rootEle = document
+        .getElementsByTagName('descope-wc')[0]
+        .shadowRoot.querySelector('#root');
+      fireEvent.keyDown(rootEle, { key: 'Enter', code: 13, charCode: 13 });
+    };
+
+    it('Enter submits only after the answer arrives', async () => {
+      const { evaluateMock, answer } = await open('_note');
+
+      pressEnter();
+      await waitFor(() => expect(evaluateMock).toHaveBeenCalledTimes(1), {
+        timeout: WAIT_TIMEOUT,
+      });
+      expect(nextMock).not.toHaveBeenCalled();
+
+      answer({ 'liveConditions.0': true });
+      await waitFor(() => expect(nextMock).toHaveBeenCalledTimes(1), {
+        timeout: WAIT_TIMEOUT,
+      });
+    });
+
+    it('Enter clicks the button the answer reveals', async () => {
+      const { evaluateMock, answer } = await open(
+        'next-btn',
+        '<descope-button id="sso-btn">sso</descope-button>',
+      );
+      const wc = document.querySelector('descope-wc') as any;
+      const sso = wc.shadowRoot.querySelector('#sso-btn') as HTMLElement;
+      const ssoClick = jest.spyOn(sso, 'click');
+
+      pressEnter();
+      await waitFor(() => expect(evaluateMock).toHaveBeenCalledTimes(1), {
+        timeout: WAIT_TIMEOUT,
+      });
+      expect(ssoClick).not.toHaveBeenCalled();
+
+      // the answer hides "go", so "sso" is the only button left
+      answer({ 'liveConditions.0': true });
+      await waitFor(() => expect(ssoClick).toHaveBeenCalledTimes(1), {
+        timeout: WAIT_TIMEOUT,
+      });
+    });
+
+    it('Enter does not click a button that left the page while waiting', async () => {
+      const { evaluateMock, answer } = await open('_note');
+      const wc = document.querySelector('descope-wc') as any;
+      const go = wc.shadowRoot.querySelector('#next-btn') as HTMLElement;
+      const goClick = jest.spyOn(go, 'click');
+
+      pressEnter();
+      await waitFor(() => expect(evaluateMock).toHaveBeenCalledTimes(1), {
+        timeout: WAIT_TIMEOUT,
+      });
+      // a new screen replaces this one before the answer lands
+      go.remove();
+      answer({ 'liveConditions.0': true });
+      await jest.advanceTimersByTimeAsync(LIVE_CONDITION_DEBOUNCE_MS + 5);
+      expect(goClick).not.toHaveBeenCalled();
+    });
+
+    it('Enter submits nothing when the answer does not arrive in time', async () => {
+      const { evaluateMock } = await open('_note');
+
+      pressEnter();
+      await waitFor(() => expect(evaluateMock).toHaveBeenCalledTimes(1), {
+        timeout: WAIT_TIMEOUT,
+      });
+      // past the wait cap, the request is still open
+      // long enough for a click to finish its own wait too
+      await jest.advanceTimersByTimeAsync(LIVE_CONDITION_SUBMIT_WAIT_MS * 3);
+      expect(nextMock).not.toHaveBeenCalled();
+    });
+
+    it('Enter does not submit a button the answer hides', async () => {
+      const { evaluateMock, answer } = await open('next-btn');
+
+      pressEnter();
+      await waitFor(() => expect(evaluateMock).toHaveBeenCalledTimes(1), {
+        timeout: WAIT_TIMEOUT,
+      });
+      answer({ 'liveConditions.0': true });
+      await waitFor(
+        () => expect(screen.getByShadowText('go')).toHaveClass('hidden'),
+        { timeout: WAIT_TIMEOUT },
+      );
+      jest.advanceTimersByTime(LIVE_CONDITION_DEBOUNCE_MS + 5);
+      expect(nextMock).not.toHaveBeenCalled();
+    });
+
+    // Live calls and flow/next share one flow nonce, and only next rotates it.
+    // A live call sent while next is running could carry a nonce that next just
+    // used up, so none may go out until the submit ends.
+    it('sends no live call while the submit is running', async () => {
+      const { evaluateMock, answer } = await open('_note');
+      // the submit stays in flight: next never answers
+      nextMock.mockReturnValueOnce(new Promise(() => {}));
+
+      fireEvent.click(screen.getByShadowText('go'));
+      await waitFor(() => expect(evaluateMock).toHaveBeenCalledTimes(1), {
+        timeout: WAIT_TIMEOUT,
+      });
+      answer({ 'liveConditions.0': true });
+      await waitFor(() => expect(nextMock).toHaveBeenCalledTimes(1), {
+        timeout: WAIT_TIMEOUT,
+      });
+
+      // typing while next is in flight
+      const wc = document.querySelector('descope-wc') as any;
+      const email = wc.shadowRoot.querySelector(
+        'input[name="email"]',
+      ) as HTMLInputElement;
+      email.value = 'other@b.com';
+      email.dispatchEvent(new Event('input', { bubbles: true }));
+      jest.advanceTimersByTime(LIVE_CONDITION_DEBOUNCE_MS + 5);
+
+      expect(evaluateMock).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  // Without liveConditions a click submits at once, even on a button that a
+  // client-side rule hides: a click submits as before (the Enter key skips
+  // hidden buttons on every screen, see descope-wc.enterKey.test.ts).
+  it('submits at once and ignores the hidden state when the screen has no liveConditions', async () => {
+    const evaluateMock = jest.fn();
+    sdk.flow.evaluateScreenConditions = evaluateMock;
+    fixtures.pageContent = `
+      <input name="email" value="a@b.com" />
+      <span id="_note">NOTE</span>
+      <descope-button id="next-btn">go</descope-button>
+    `;
+    startMock.mockReturnValue(
+      generateSdkResponse({
+        screenId: '0',
+        screenState: {
+          form: { email: 'a@b.com' },
+          componentsState: { 'next-btn': 'hide' },
+          realtimeComponentsConditions: [
+            {
+              id: 'cc1',
+              componentIds: ['next-btn'],
+              action: 'hide',
+              rules: [
+                {
+                  atomicConditions: [
+                    {
+                      operator: 'not-empty',
+                      target: { kind: 'form', form: 'form.email' },
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      }),
+    );
+    document.body.innerHTML = `<descope-wc project-id="1" flow-id="otpSignInEmail"></descope-wc>`;
+    await waitFor(() => screen.getByShadowText('NOTE'), {
+      timeout: WAIT_TIMEOUT,
+    });
+    jest.advanceTimersByTime(0);
+    expect(screen.getByShadowText('go')).toHaveClass('hidden');
+    nextMock.mockClear();
+
+    fireEvent.click(screen.getByShadowText('go'));
+
+    await waitFor(() => expect(nextMock).toHaveBeenCalledTimes(1), {
+      timeout: WAIT_TIMEOUT,
+    });
+    expect(evaluateMock).not.toHaveBeenCalled();
+  });
+
+  // The server leaves liveConditions out when the feature is off for the
+  // screen: the screen must then behave exactly as it did before.
+  it('keeps client-side rules working and does not call the live endpoint when the screen has no liveConditions', async () => {
+    const evaluateMock = jest.fn();
+    sdk.flow.evaluateScreenConditions = evaluateMock;
+    fixtures.pageContent = `
+      <input name="email" value="a@b.com" />
+      <span id="_note">NOTE</span>
+    `;
+    startMock.mockReturnValue(
+      generateSdkResponse({
+        screenId: '0',
+        screenState: {
+          form: { email: 'a@b.com' },
+          componentsState: {},
+          // an ordinary client-side rule: hide the note when email is empty
+          realtimeComponentsConditions: [
+            {
+              id: 'cc1',
+              componentIds: ['_note'],
+              action: 'hide',
+              rules: [
+                {
+                  atomicConditions: [
+                    {
+                      operator: 'empty',
+                      target: { kind: 'form', form: 'form.email' },
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      }),
+    );
+    document.body.innerHTML = `<descope-wc project-id="1" flow-id="otpSignInEmail"></descope-wc>`;
+    const note = await waitFor(() => screen.getByShadowText('NOTE'), {
+      timeout: WAIT_TIMEOUT,
+    });
+    jest.advanceTimersByTime(0);
+    const wc = document.querySelector('descope-wc') as any;
+    expect(note).not.toHaveClass('hidden');
+    const email = wc.shadowRoot.querySelector(
+      'input[name="email"]',
+    ) as HTMLInputElement;
+    email.value = '';
+    email.dispatchEvent(new Event('input', { bubbles: true }));
+    jest.advanceTimersByTime(
+      LIVE_CONDITION_DEBOUNCE_MS + REALTIME_CONDITION_DEBOUNCE_MS + 50,
+    );
+    // the rule ran, so the input listener was attached
+    await waitFor(() => expect(note).toHaveClass('hidden'), {
+      timeout: WAIT_TIMEOUT,
+    });
+    expect(evaluateMock).not.toHaveBeenCalled();
   });
 });

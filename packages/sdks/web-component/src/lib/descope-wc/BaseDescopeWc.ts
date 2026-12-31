@@ -29,6 +29,7 @@ import {
   extractNestedAttribute,
   transformFlowInputFormData,
 } from '../helpers/flowInputs';
+import { isHiddenByCondition } from '../helpers/realtime-conditions/applier';
 import { setCustomStorage } from '../helpers/storage';
 import { IsChanged } from '../helpers/state';
 import {
@@ -630,7 +631,7 @@ class BaseDescopeWc extends BaseClass {
   handleKeyPress() {
     this.logger.debug('Enable key press handler');
     // we want to simulate submit when the user presses Enter
-    this.rootElement.onkeydown = (e) => {
+    this.rootElement.onkeydown = async (e) => {
       // we do not want to submit the form if the focus is on a link element
       const isLinkEleFocused =
         !!this.shadowRoot.activeElement?.getAttribute('href');
@@ -648,8 +649,30 @@ class BaseDescopeWc extends BaseClass {
         return;
 
       e.preventDefault();
-      const buttons: NodeListOf<HTMLButtonElement> =
-        this.rootElement.querySelectorAll('descope-button');
+      // Enter right after typing: let the pending live answer land first, so we
+      // pick the button the user will see (e.g. SSO instead of Continue). Only
+      // on live screens, so every other screen still clicks synchronously.
+      // The buttons are listed before the wait, so a screen that replaces this
+      // one meanwhile is never clicked: its buttons are not in the list.
+      const screenButtons = Array.from(
+        this.rootElement.querySelectorAll<HTMLButtonElement>('descope-button'),
+      );
+      // No answer in time: do nothing. A button the user has not seen in its
+      // final state may lead somewhere else in the flow. Enter works again
+      // once the request settles or the user types a new value.
+      if (
+        this.hasLiveConditions() &&
+        !(await this.waitForPendingLiveConditions())
+      ) {
+        this.logger.debug('Enter ignored: live conditions answer is late');
+        return;
+      }
+      // buttons a condition has hidden are not part of what the user sees
+      const buttons = screenButtons.filter(
+        (button) =>
+          button.isConnected &&
+          !isHiddenByCondition(button, this.contentRootElement),
+      );
 
       // in case there is a single button on the page, click on it
       if (

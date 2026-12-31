@@ -3,7 +3,12 @@ import { HttpClient } from '../../httpClient';
 import { transformResponse } from '../helpers';
 import { FlowResponse, Options, SdkResponse } from '../types';
 import { stringNonEmpty, withValidations } from '../validations';
-import { FlowInput, FlowValidationEvent, NextOptions } from './types';
+import {
+  FlowInput,
+  FlowValidationEvent,
+  ScreenConditionsResponse,
+  NextOptions,
+} from './types';
 
 const withStartValidations = withValidations(stringNonEmpty('flowId'));
 const withNextValidations = withValidations(
@@ -12,6 +17,10 @@ const withNextValidations = withValidations(
   stringNonEmpty('interactionId'),
 );
 const withEventValidations = withValidations(stringNonEmpty('executionId'));
+const withScreenConditionsValidations = withValidations(
+  stringNonEmpty('executionId'),
+  stringNonEmpty('stepId'),
+);
 
 const withFlow = (httpClient: HttpClient) => ({
   start: withStartValidations(
@@ -83,6 +92,28 @@ const withFlow = (httpClient: HttpClient) => ({
           apiPaths.flow.event,
           { executionId, events },
           { keepalive, disableRetry: true },
+        ),
+      ),
+  ),
+  /**
+   * Re-evaluate the current screen's live conditions for the typed values.
+   * Read-only: the flow does not advance. Returns one boolean per live
+   * condition key (`liveConditions.<n>`).
+   *
+   * disableRetry: best-effort. On failure the caller goes back to the
+   * render-time answers and sends again on the next input, so a retry would only add load.
+   */
+  evaluateScreenConditions: withScreenConditionsValidations(
+    (
+      executionId: string,
+      stepId: string,
+      inputs: FlowInput,
+    ): Promise<SdkResponse<ScreenConditionsResponse>> =>
+      transformResponse(
+        httpClient.post(
+          apiPaths.flow.screenConditions,
+          { executionId, stepId, inputs },
+          { disableRetry: true },
         ),
       ),
   ),
