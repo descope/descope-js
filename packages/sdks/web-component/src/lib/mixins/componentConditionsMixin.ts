@@ -420,6 +420,7 @@ export const componentConditionsMixin = createSingletonMixin(
         const runtime = this.#rtRuntime;
         const { clicks, root } = runtime;
         if (!clicks || !root) return;
+        readFormValues(root, clicks.conditions, runtime.snapshot);
 
         clicks.used = clicks.conditions.map((condition, i) => {
           if (
@@ -709,7 +710,8 @@ export const componentConditionsMixin = createSingletonMixin(
           `${DESCOPE_CLICK_CONDITIONS_SESSION_STORAGE_KEY_PREFIX}_${host.projectId}_${host.flowId}`,
           executionId ?? '',
         );
-        const screenKey = screenId || stepId || '';
+        // two steps can render the same screen
+        const screenKey = `${stepId ?? ''}_${screenId ?? ''}`;
         const { used } = this.#clickMemory.get(screenKey);
         const clicks: ClickRuntime = {
           conditions,
@@ -795,6 +797,8 @@ export const componentConditionsMixin = createSingletonMixin(
         if (!clicks.canStore && !clicks.typed) return;
         const { presses } = this.#clickMemory.get(clicks.screenKey);
         if (presses >= CLICK_CONDITION_MAX_PRESSES) return;
+        // a field may have been changed by code, with no input event
+        readFormValues(root, clicks.conditions, runtime.snapshot);
 
         clicks.conditions.some((condition, i) => {
           if (!hasAnswer(runtime, condition)) return false;

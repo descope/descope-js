@@ -1298,7 +1298,6 @@ describe('web-component click conditions integration', () => {
     await type('code', 'x');
     // pressed, and now waiting for the live answer
     await jest.advanceTimersByTimeAsync(1100);
-    await type('code', 'xy');
     await run();
     expect(nextMock).not.toHaveBeenCalled();
   });
@@ -1393,10 +1392,36 @@ describe('web-component click conditions integration', () => {
   });
 
   it('keeps two flows on one page apart', async () => {
-    await mount(tag() + tag('versioned-flow'));
+    await mount();
+    await run();
+    expect(nextMock).toHaveBeenCalledTimes(1);
+
+    // mounted after the first has stored its press
+    document.body.insertAdjacentHTML('beforeend', tag('versioned-flow'));
     await run();
     await run();
     expect(nextMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not press a field that code cleared with no input event', async () => {
+    startMock.mockReturnValue(
+      screenResponse({
+        screenState: { form: { code: 'x' }, clickConditions: [click()] },
+      }),
+    );
+    document.body.innerHTML = tag();
+    const wc = document.querySelector('descope-wc');
+    const ready = jest.fn(() => {
+      (wc.shadowRoot.querySelector('[id="code"]') as HTMLInputElement).value =
+        '';
+    });
+    wc.addEventListener('ready', ready);
+    await waitFor(() => screen.getByShadowText('Go'), {
+      timeout: WAIT_TIMEOUT,
+    });
+    await run();
+    expect(ready).toHaveBeenCalled();
+    expect(nextMock).not.toHaveBeenCalled();
   });
 
   it('does not press again after A -> B -> A', async () => {

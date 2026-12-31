@@ -69,8 +69,15 @@ const nextRequestStatusStubMixin = createSingletonMixin(
 
       rtTestStepId = 'S1';
 
+      rtTestExecutionId = '';
+
       get flowState() {
-        return { current: { stepId: this.rtTestStepId } };
+        return {
+          current: {
+            stepId: this.rtTestStepId,
+            executionId: this.rtTestExecutionId,
+          },
+        };
       }
     },
 );
@@ -2602,15 +2609,49 @@ describe('componentConditionsMixin click conditions', () => {
     expect(log).toHaveLength(4);
   });
 
-  it('does not throw on a bad stored record', () => {
-    const { code, log, init } = setup([click('btn')]);
+  it.each([
+    [
+      'keeps the good steps next to a null one',
+      '{"S1_A":{"used":[0],"presses":1},"B":null}',
+      [],
+    ],
+    ['drops a step whose used is not a list', '{"S1_A":{"used":{}}}', ['btn']],
+  ])('reads a bad stored record: %s', (_, steps, pressed) => {
+    const { code, log, init, host } = setup([click('btn')]);
+    (host as any).rtTestExecutionId = '1';
     window.sessionStorage.setItem(
       'dls_click_conditions_undefined_undefined',
-      '{"executionId":"1","steps":{"A":{"used":"x"},"B":null}}',
+      `{"executionId":"1","steps":${steps}}`,
     );
     code.value = 'go';
     expect(() => init()).not.toThrow();
     advance(150);
+    expect(log).toEqual(pressed);
+  });
+
+  it('keeps the press memory of two steps that render one screen apart', () => {
+    const { code, log, init, host } = setup([click('btn')]);
+    (host as any).rtTestExecutionId = '1';
+    code.value = 'go';
+    init();
+    advance(150);
+    finishRequest(host as any, code.parentElement);
+
+    (host as any).rtTestStepId = 'S2';
+    init();
+    advance(150);
+    expect(log).toEqual(['btn', 'btn']);
+  });
+
+  it('does not press again after a submit by hand of a value code set', () => {
+    const { code, log, init, host, root } = setup([click('btn')]);
+    (host as any).rtTestExecutionId = '1';
+    init();
+    advance(150);
+    code.value = 'go';
+    (root.querySelector('[id="btn"]') as HTMLElement).click();
+    finishRequest(host, root);
+    advance(5000);
     expect(log).toEqual(['btn']);
   });
 
