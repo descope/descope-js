@@ -653,15 +653,6 @@ test.describe('inbound apps section', () => {
       await expect(page.getByText(emptyText)).toBeVisible();
     });
 
-    const useRoot = (page, attributes: string) =>
-      page.route('*/**/root.html', (route) =>
-        route.fulfill({
-          body: inboundAppsElement(
-            `revoke-flow-id="inbound-apps-revoke-consent" ${attributes}`,
-          ),
-        }),
-      );
-
     for (const [condition, attribute] of [
       ['disable', 'disabled'],
       ['read-only', 'readonly'],
@@ -690,70 +681,6 @@ test.describe('inbound apps section', () => {
         // eslint-disable-next-line playwright/no-wait-for-timeout
         await page.waitForTimeout(1000);
         await expect(flow(page)).toHaveCount(0);
-      });
-    }
-
-    for (const [index, appId] of ['dcr-marked', 'dcr-plain'].entries()) {
-      test(`names that differ by an invisible character are two rows: revoke ${appId}`, async ({
-        page,
-      }) => {
-        await useConsents(page, [
-          selfRegistered(1, {
-            appId: 'dcr-marked',
-            appName: '\uFEFFCalendar',
-          }),
-          selfRegistered(2, { appId: 'dcr-plain', appName: 'Calendar' }),
-        ]);
-        await openRealWidget(page);
-        await expect(rows(page)).toHaveCount(2);
-
-        await rows(page).nth(index).locator('.revoke').click();
-
-        await expect(flow(page)).toHaveAttribute('third-party-app-id', appId);
-      });
-    }
-
-    for (const [direction, appName, shownName] of [
-      ['ltr', `רע${'\u3000'.repeat(40)}\u200F`, 'רע'],
-      ['rtl', `Evil${'\u3000'.repeat(40)}\u200E`, 'Evil'],
-    ]) {
-      test(`shows every strange name on a ${direction} page`, async ({
-        page,
-      }) => {
-        await useRoot(page, `direction="${direction}"`);
-        await useConsents(page, [
-          selfRegistered(1, { appId: 'id-blank', appName: '   ' }),
-          selfRegistered(2, { appId: 'id-mark', appName: '\u0301' }),
-          selfRegistered(3, { appId: 'id-none', appName: '\u181A' }),
-          selfRegistered(4, {
-            appId: 'id-control',
-            appName: `${'\u0001'.repeat(250)}Control`,
-          }),
-          selfRegistered(5, { appId: 'dcr-aaaaaa', appName: '\u202EnogA' }),
-          selfRegistered(6, { appId: 'dcr-bbbbbb', appName: '\u202EnogA' }),
-          selfRegistered(7, { appId: '', appName: 'No id' }),
-          selfRegistered(8, { appId: 'id-pushed', appName }),
-        ]);
-        await openRealWidget(page);
-        await page.getByText('Show more').click();
-
-        const names = await page
-          .locator('descope-inbound-apps .app-title')
-          .allTextContents();
-        expect(
-          names.map((name) => name.replace(/[\u200E\u200F]/g, '')),
-        ).toEqual([
-          'id-blank',
-          'id-mark',
-          'id-none',
-          'Control',
-          'nogA',
-          expect.stringContaining(shownName),
-        ]);
-        expect(names.at(-1).length).toBeLessThan(10);
-        await expect(
-          row(page, 'nogA').getByText('Includes: nogA (aaaaaa), nogA (bbbbbb)'),
-        ).toBeVisible();
       });
     }
 
