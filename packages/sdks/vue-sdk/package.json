@@ -42,6 +42,7 @@
   "dependencies": {
     "@descope/access-key-management-widget": "workspace:*",
     "@descope/audit-management-widget": "workspace:*",
+    "@descope/outbound-applications-widget": "workspace:*",
     "@descope/role-management-widget": "workspace:*",
     "@descope/user-management-widget": "workspace:*",
     "@descope/user-profile-widget": "workspace:*",

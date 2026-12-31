@@ -10,6 +10,7 @@ import { ManageAccessKeysComponent } from './manage-access-keys/manage-access-ke
 import { ManageAuditComponent } from './manage-audit/manage-audit.component';
 import { MyUserProfileComponent } from './my-user-profile/my-user-profile.component';
 import { MyApplicationsPortalComponent } from './my-applications-portal/my-applications-portal.component';
+import { MyOutboundApplicationsComponent } from './my-outbound-applications/my-outbound-applications.component';
 import { ByosDemoComponent } from './byos-demo/byos-demo.component';
 
 export const routes: Routes = [
@@ -27,6 +28,10 @@ export const routes: Routes = [
   { path: 'manage-audit', component: ManageAuditComponent },
   { path: 'my-user-profile', component: MyUserProfileComponent },
   { path: 'my-applications-portal', component: MyApplicationsPortalComponent },
+  {
+    path: 'my-outbound-applications',
+    component: MyOutboundApplicationsComponent
+  },
   { path: '**', component: HomeComponent }
 ];
 

@@ -99,4 +99,10 @@ export class HomeComponent implements OnInit {
       .navigate(['/my-applications-portal'])
       .catch((err) => console.error(err));
   }
+
+  myOutboundApplications() {
+    this.router
+      .navigate(['/my-outbound-applications'])
+      .catch((err) => console.error(err));
+  }
 }

@@ -8,6 +8,7 @@ import ManageRoles from './components/ManageRoles.vue';
 import ManageUsers from './components/ManageUsers.vue';
 import MyUserProfile from './components/MyUserProfile.vue';
 import MyApplicationsPortal from './components/MyApplicationsPortal.vue';
+import MyOutboundApplications from './components/MyOutboundApplications.vue';
 
 const router = createRouter({
   history: createWebHistory(),
@@ -68,6 +69,11 @@ const router = createRouter({
       path: '/applications-portal',
       name: 'applications-portal',
       component: MyApplicationsPortal,
+    },
+    {
+      path: '/outbound-applications',
+      name: 'outbound-applications',
+      component: MyOutboundApplications,
     },
   ],
 });

@@ -8,6 +8,9 @@
       <router-link to="/manage-audit">Manage Audit</router-link>
       <router-link to="/user-profile">User Profile</router-link>
       <router-link to="/applications-portal">Applications Portal</router-link>
+      <router-link to="/outbound-applications"
+        >Outbound Applications</router-link
+      >
       <router-link to="/login">Login</router-link>
     </div>
     <button v-if="isAuthenticated" @click="logout()">Logout</button>

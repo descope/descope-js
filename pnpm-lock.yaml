@@ -755,6 +755,9 @@ importers:
       '@descope/core-js-sdk':
         specifier: workspace:*
         version: link:../core-js-sdk
+      '@descope/outbound-applications-widget':
+        specifier: workspace:*
+        version: link:../../widgets/outbound-applications-widget
       '@descope/role-management-widget':
         specifier: workspace:*
         version: link:../../widgets/role-management-widget
@@ -1488,6 +1491,9 @@ importers:
       '@descope/core-js-sdk':
         specifier: workspace:*
         version: link:../core-js-sdk
+      '@descope/outbound-applications-widget':
+        specifier: workspace:*
+        version: link:../../widgets/outbound-applications-widget
       '@descope/role-management-widget':
         specifier: workspace:*
         version: link:../../widgets/role-management-widget
