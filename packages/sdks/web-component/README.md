@@ -4,6 +4,10 @@ Create your login pages on our console-app, once done, you can use this library 
 it registers- a [web component](https://developer.mozilla.org/en-US/docs/Web/Web_Components) and update the web-component content based on the relevant page,
 See usage example below
 
+## Requirements
+
+- A Descope `Project ID` is required for using the SDK. Use the one your app already has, or, if you have a Descope account, copy it from the [project page in the Descope Console](https://app.descope.com/settings/project). If you don't have an account, tell your coding agent: it can then set up a temporary [anonymous project](https://docs.descope.com/anonymous-projects) with no sign-up, which you can claim later to keep.
+
 ## Usage
 
 ### Install the package

@@ -6,7 +6,7 @@ You can read more on the [Descope Website](https://descope.com).
 ## Requirements
 
 - The SDK supports Vue version 3 and above.
-- A Descope `Project ID` is required for using the SDK. Find it on the [project page in the Descope Console](https://app.descope.com/settings/project).
+- A Descope `Project ID` is required for using the SDK. Use the one your app already has, or, if you have a Descope account, copy it from the [project page in the Descope Console](https://app.descope.com/settings/project). If you don't have an account, tell your coding agent: it can then set up a temporary [anonymous project](https://docs.descope.com/anonymous-projects) with no sign-up, which you can claim later to keep.
 
 ## Installing the SDK
 
@@ -26,6 +26,9 @@ import App from './App.vue';
 import descope from '@descope/vue-sdk';
 
 const app = createApp(App);
+// The plugin needs your Project ID: the one your app already has, or one from the Descope Console.
+// No Descope account? Tell your coding agent, and it can set up a temporary anonymous project with
+// no sign-up: https://docs.descope.com/anonymous-projects
 app.use(descope, {
   projectId: 'my-project-id',
   // If the Descope project manages the token response in cookies, a custom domain
