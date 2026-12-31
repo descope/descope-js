@@ -32,7 +32,7 @@ const PHONE_FLOW = 'live-conditions-phone-e2e';
 const HYBRID_FLOW = 'live-conditions-hybrid-e2e';
 const MIXED_FLOW = 'live-conditions-mixed-e2e';
 const ACTION_FLOW = 'live-conditions-action-e2e';
-const PASSKEY_FLOW = 'live-conditions-passkey-e2e';
+const WEBAUTHN_FLOW = 'live-conditions-webauthn-e2e';
 const CHOICE_FLOW = 'live-conditions-choice-e2e';
 // the phone field sends "<dial code>-<digits>"; the user is stored as E.164
 const PHONE_SUFFIX = String(stamp).slice(-4);
@@ -283,8 +283,8 @@ const actionFlow = {
 
 // A passkey (webauthn) field named externalId: DescopeWc renames it `user-externalId` while empty.
 const passkeyFlow = welcomeFlow(
-  PASSKEY_FLOW,
-  'SCliveconditionspasskeye2e',
+  WEBAUTHN_FLOW,
+  'SCliveconditionswebauthne2e',
   'externalId',
 );
 
@@ -449,7 +449,7 @@ const screenHtmlBySuffix: Record<string, string> = {
   mixede2e: mixedScreenHtml,
   actione2e: actionScreenHtml,
   phonee2e: phoneScreenHtml,
-  passkeye2e: passkeyScreenHtml,
+  webauthne2e: passkeyScreenHtml,
   choicee2e: choiceScreenHtml,
 };
 
@@ -518,8 +518,8 @@ test.describe('live conditions (real backend)', () => {
       screens: [],
     });
     await mgmt('/v1/mgmt/flow/import', {
-      flowId: PASSKEY_FLOW,
-      flow: { id: PASSKEY_FLOW, name: PASSKEY_FLOW, dsl: passkeyFlow },
+      flowId: WEBAUTHN_FLOW,
+      flow: { id: WEBAUTHN_FLOW, name: WEBAUTHN_FLOW, dsl: passkeyFlow },
       screens: [],
     });
     await mgmt('/v1/mgmt/flow/import', {
@@ -1193,7 +1193,7 @@ test.describe('live conditions (real backend)', () => {
         },
       }),
     );
-    const { liveCalls, welcome } = await mount(page, PASSKEY_FLOW);
+    const { liveCalls, welcome } = await mount(page, WEBAUTHN_FLOW);
     const wc = page.locator('descope-wc');
     const field = wc.locator('descope-text-field#externalId');
     const input = field.locator('input');
