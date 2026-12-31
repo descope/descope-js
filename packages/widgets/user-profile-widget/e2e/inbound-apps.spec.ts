@@ -347,6 +347,10 @@ test.describe('inbound apps section', () => {
     const row = (page, name: string) => rows(page).filter({ hasText: name });
     const revokeButton = (page, name: string) =>
       row(page, name).getByText('Revoke', { exact: true });
+    const revokeControl = (page, name: string) =>
+      row(page, name).getByRole('button', { name: `Revoke ${name}` });
+    const permissionsToggle = (item) =>
+      item.getByRole('button', { name: 'Show permissions' });
     const flow = (page) => page.locator(revokeModal).locator('descope-wc');
     const finishFlow = (page) =>
       page.locator(revokeModal).getByText('Finish Flow');
@@ -387,8 +391,10 @@ test.describe('inbound apps section', () => {
 
       const agent = row(page, 'App 1');
       await expect(rows(page)).toContainText(['App 1', 'App 2']);
-      await expect(agent.locator('.kind-badge')).toHaveText('Agent');
-      await expect(row(page, 'App 2').locator('.kind-badge')).toHaveText('App');
+      await expect(agent.getByText('Agent', { exact: true })).toBeVisible();
+      await expect(
+        row(page, 'App 2').getByText('App', { exact: true }),
+      ).toBeVisible();
       await expect(
         agent.getByText(
           `Granted: ${formatDate(activeConsent.createdTime - 60)}`,
@@ -402,7 +408,7 @@ test.describe('inbound apps section', () => {
       ).toBeVisible();
 
       await expect(agent.getByText('Read your calendar')).toBeHidden();
-      await agent.locator('.permissions-toggle').click();
+      await permissionsToggle(agent).click();
       await expect(agent.getByText('Read your calendar')).toBeVisible();
       await expect(agent.getByText('no-description-scope')).toBeVisible();
     });
@@ -424,7 +430,7 @@ test.describe('inbound apps section', () => {
       ).toBeVisible();
       await expect(revokeButton(page, 'Grouped')).toBeVisible();
       await expect(row(page, 'Admin app').getByText(adminText)).toBeVisible();
-      await expect(row(page, 'Admin app').locator('.revoke')).toHaveCount(0);
+      await expect(revokeButton(page, 'Admin app')).toHaveCount(0);
     });
 
     for (const input of ['mouse', 'keyboard']) {
@@ -441,7 +447,7 @@ test.describe('inbound apps section', () => {
         if (input === 'mouse') {
           await revokeButton(page, 'Grouped').click();
         } else {
-          await row(page, 'Grouped').locator('.revoke').focus();
+          await revokeControl(page, 'Grouped').focus();
           await page.keyboard.press('Enter');
         }
 
@@ -593,7 +599,7 @@ test.describe('inbound apps section', () => {
 
       await expect(mixed.getByText(adminText)).toBeVisible();
       await expect(mixed).toHaveCount(1);
-      await expect(mixed.locator('.revoke')).toHaveCount(0);
+      await expect(revokeButton(page, 'App 1')).toHaveCount(0);
       await expect(revokeButton(page, 'App 2')).toBeVisible();
     });
 
@@ -606,7 +612,9 @@ test.describe('inbound apps section', () => {
       await openRealWidget(page);
 
       await expect(row(page, activeConsent.appName)).toBeVisible();
-      await expect(rows(page).locator('.revoke')).toHaveCount(0);
+      await expect(rows(page).getByText('Revoke', { exact: true })).toHaveCount(
+        0,
+      );
     });
 
     test('shows the empty-state slot when there are no consents', async ({
@@ -672,7 +680,7 @@ test.describe('inbound apps section', () => {
           'true',
         );
 
-        const revoke = row(page, 'App 1').locator('.revoke');
+        const revoke = revokeControl(page, 'App 1');
         await revoke.click({ force: true });
         for (const key of ['Enter', 'Space']) {
           await revoke.press(key);
@@ -705,12 +713,15 @@ test.describe('inbound apps section', () => {
       await openRealWidget(page);
 
       const first = rows(page).first();
-      await expect(first.locator('.app-title')).toHaveText(markup);
+      // the name and the scope description, both shown as plain text
+      const markedTexts = first.getByText(markup, { exact: true });
+      await expect(markedTexts).toHaveCount(2);
+      await expect(markedTexts.first()).toBeVisible();
       await expect(
         first.getByText(`Includes: ${markup} (aaaaaa), ${markup} (bbbbbb)`),
       ).toBeVisible();
-      await first.locator('.permissions-toggle').click();
-      await expect(first.locator('.app-scope')).toHaveText(markup);
+      await permissionsToggle(first).click();
+      await expect(markedTexts.last()).toBeVisible();
       expect(
         await page.evaluate(() => (window as any).injected),
       ).toBeUndefined();
@@ -737,7 +748,8 @@ test.describe('inbound apps section', () => {
       ]);
       await openRealWidget(page);
 
-      const avatar = (name: string) => row(page, name).locator('.app-logo');
+      const avatar = (name: string) =>
+        row(page, name).locator('descope-avatar');
       await expect(avatar('App 1')).toHaveAttribute('img', logo);
       await expect(avatar('App 1').locator('img')).toHaveAttribute('src', logo);
       for (const name of ['App 2', 'App 3']) {
