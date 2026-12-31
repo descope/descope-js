@@ -71,6 +71,8 @@ export class OutboundApplicationsComponent extends BaseLazyWidgetComponent {
     this.webComponent.setAttribute('widget-id', this.widgetId);
     if (this.tenant) {
       this.webComponent.setAttribute('tenant', this.tenant);
+    } else {
+      this.webComponent.removeAttribute('tenant');
     }
     if (this.baseUrl) {
       this.webComponent.setAttribute('base-url', this.baseUrl);

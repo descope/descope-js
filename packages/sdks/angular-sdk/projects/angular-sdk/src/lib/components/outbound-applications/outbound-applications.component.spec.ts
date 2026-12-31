@@ -52,6 +52,15 @@ describe('OutboundApplicationsComponent', () => {
     expect(widget.getAttribute('tenant')).toBe('tenant-1');
   });
 
+  it('should remove the tenant attribute when tenant is cleared', async () => {
+    const widget = await renderWidget('tenant-1');
+
+    component.tenant = undefined;
+    component.ngOnChanges();
+
+    expect(widget.hasAttribute('tenant')).toBe(false);
+  });
+
   it('should emit ready event when web component dispatches ready', async () => {
     const readySpy = jest.fn();
     component.ready.subscribe(readySpy);
