@@ -798,7 +798,20 @@ export const componentConditionsMixin = createSingletonMixin(
         const { presses } = this.#clickMemory.get(clicks.screenKey);
         if (presses >= CLICK_CONDITION_MAX_PRESSES) return;
         // a field may have been changed by code, with no input event
+        // and a hide or disable rule may now apply to the button
         readFormValues(root, clicks.conditions, runtime.snapshot);
+        this.#refreshSnapshotFromDom();
+        this.#reEvaluateRealtime(false);
+        // a server rule may apply to it too, ask before pressing. A failed
+        // request leaves `lastSent` empty, so this does not repeat
+        const { live } = runtime;
+        if (
+          live?.lastSent &&
+          live.lastSent !== JSON.stringify(readLiveInputs(root, live.inputs))
+        ) {
+          this.#scheduleLiveConditions(true);
+          return;
+        }
 
         clicks.conditions.some((condition, i) => {
           if (!hasAnswer(runtime, condition)) return false;
@@ -1032,7 +1045,9 @@ export const componentConditionsMixin = createSingletonMixin(
         }, REALTIME_CONDITION_DEBOUNCE_MS);
       }
 
-      #reEvaluateRealtime(): void {
+      // `scheduleClicks` is false when the click evaluation itself repaints,
+      // so it does not queue itself again
+      #reEvaluateRealtime(scheduleClicks = true): void {
         const runtime = this.#rtRuntime;
         if (!runtime.root) return;
 
@@ -1052,7 +1067,7 @@ export const componentConditionsMixin = createSingletonMixin(
         }
 
         // before the return below: a click condition changes no state
-        this.#scheduleClicks(CLICK_CONDITION_DELAY_MS);
+        if (scheduleClicks) this.#scheduleClicks(CLICK_CONDITION_DELAY_MS);
 
         const prevApplied = runtime.applied;
         if (shallowEqualStringMap(prevApplied, next)) return;

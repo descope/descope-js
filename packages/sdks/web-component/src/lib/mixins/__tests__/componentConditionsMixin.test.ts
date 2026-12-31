@@ -2655,6 +2655,64 @@ describe('componentConditionsMixin click conditions', () => {
     expect(log).toEqual(['btn']);
   });
 
+  it.each([
+    ['set', 'x', '', 'x'],
+    ['cleared', '', 'a', ''],
+  ])(
+    'applies a disable rule before a press when code %s its field',
+    (_, disableOn, before, after) => {
+      const disable = { ...click('btn', disableOn, 'lock'), action: 'disable' };
+      const { root, code, els, log, init } = setup([click('btn')], {
+        extra: {
+          form: { lock: before },
+          realtimeComponentsConditions: [disable],
+        } as any,
+      });
+      const lock = mkInput(root, 'lock');
+      lock.value = before;
+      init();
+      advance(150);
+      lock.value = after;
+      code.value = 'go';
+      // any later click evaluation, here after typing elsewhere
+      dispatchInput(mkInput(root, 'other'), 'a');
+      advance(1100);
+      expect(els[0].hasAttribute('disabled')).toBe(true);
+      expect(log).toEqual([]);
+    },
+  );
+
+  it('asks the server before a press when code changed a live field', async () => {
+    const disable = {
+      ...click('btn', 'x', 'unused'),
+      action: 'disable',
+      rules: [rule('is-true', 'liveConditions.0')] as any,
+    };
+    const { code, els, log, init, host, root } = setup([click('btn')], {
+      extra: {
+        liveConditions: {
+          realtimeComponentsConditions: [disable],
+          serverOnlyComponentsState: {},
+          values: { 'liveConditions.0': false },
+          inputs: ['lock'],
+        },
+      } as any,
+    });
+    const sender = jest.fn().mockResolvedValue({ 'liveConditions.0': true });
+    host.setLiveConditionsSender(sender);
+    const lock = mkInput(root, 'lock');
+    init();
+    advance(150);
+    lock.value = 'x';
+    dispatchInput(code, 'go');
+    advance(1100);
+    await flush();
+    advance(1100);
+    expect(sender).toHaveBeenCalledWith({ lock: 'x' });
+    expect(els[0].hasAttribute('disabled')).toBe(true);
+    expect(log).toEqual([]);
+  });
+
   it('presses only after typing when the record cannot be stored', () => {
     const setItem = jest
       .spyOn(Storage.prototype, 'setItem')
