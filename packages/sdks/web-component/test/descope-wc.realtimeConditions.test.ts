@@ -22,6 +22,7 @@ import * as helpers from '../src/lib/helpers/helpers';
 
 import {
   LIVE_CONDITION_DEBOUNCE_MS,
+  LIVE_CONDITION_SUBMIT_WAIT_MS,
   REALTIME_CONDITION_DEBOUNCE_MS,
 } from '../src/lib/helpers/realtime-conditions/config';
 
@@ -798,7 +799,7 @@ describe('web-component real-time conditions integration', () => {
       },
     });
 
-    const open = async (liveHides: string) => {
+    const open = async (liveHides: string, extraHtml = '') => {
       let answer!: (v: object) => void;
       const evaluateMock = jest.fn().mockImplementation(
         () =>
@@ -811,6 +812,7 @@ describe('web-component real-time conditions integration', () => {
         <input name="email" value="a@b.com" />
         <span id="_note">NOTE</span>
         <descope-button id="next-btn">go</descope-button>
+        ${extraHtml}
       `;
       startMock.mockReturnValue(
         generateSdkResponse({
@@ -876,6 +878,96 @@ describe('web-component real-time conditions integration', () => {
       const { evaluateMock, answer } = await open('next-btn');
 
       fireEvent.click(screen.getByShadowText('go'));
+      await waitFor(() => expect(evaluateMock).toHaveBeenCalledTimes(1), {
+        timeout: WAIT_TIMEOUT,
+      });
+      answer({ 'liveConditions.0': true });
+      await waitFor(
+        () => expect(screen.getByShadowText('go')).toHaveClass('hidden'),
+        { timeout: WAIT_TIMEOUT },
+      );
+      jest.advanceTimersByTime(LIVE_CONDITION_DEBOUNCE_MS + 5);
+      expect(nextMock).not.toHaveBeenCalled();
+    });
+
+    const pressEnter = () => {
+      const rootEle = document
+        .getElementsByTagName('descope-wc')[0]
+        .shadowRoot.querySelector('#root');
+      fireEvent.keyDown(rootEle, { key: 'Enter', code: 13, charCode: 13 });
+    };
+
+    it('Enter submits only after the answer arrives', async () => {
+      const { evaluateMock, answer } = await open('_note');
+
+      pressEnter();
+      await waitFor(() => expect(evaluateMock).toHaveBeenCalledTimes(1), {
+        timeout: WAIT_TIMEOUT,
+      });
+      expect(nextMock).not.toHaveBeenCalled();
+
+      answer({ 'liveConditions.0': true });
+      await waitFor(() => expect(nextMock).toHaveBeenCalledTimes(1), {
+        timeout: WAIT_TIMEOUT,
+      });
+    });
+
+    it('Enter clicks the button the answer reveals', async () => {
+      const { evaluateMock, answer } = await open(
+        'next-btn',
+        '<descope-button id="sso-btn">sso</descope-button>',
+      );
+      const wc = document.querySelector('descope-wc') as any;
+      const sso = wc.shadowRoot.querySelector('#sso-btn') as HTMLElement;
+      const ssoClick = jest.spyOn(sso, 'click');
+
+      pressEnter();
+      await waitFor(() => expect(evaluateMock).toHaveBeenCalledTimes(1), {
+        timeout: WAIT_TIMEOUT,
+      });
+      expect(ssoClick).not.toHaveBeenCalled();
+
+      // the answer hides "go", so "sso" is the only button left
+      answer({ 'liveConditions.0': true });
+      await waitFor(() => expect(ssoClick).toHaveBeenCalledTimes(1), {
+        timeout: WAIT_TIMEOUT,
+      });
+    });
+
+    it('Enter does not click a button that left the page while waiting', async () => {
+      const { evaluateMock, answer } = await open('_note');
+      const wc = document.querySelector('descope-wc') as any;
+      const go = wc.shadowRoot.querySelector('#next-btn') as HTMLElement;
+      const goClick = jest.spyOn(go, 'click');
+
+      pressEnter();
+      await waitFor(() => expect(evaluateMock).toHaveBeenCalledTimes(1), {
+        timeout: WAIT_TIMEOUT,
+      });
+      // a new screen replaces this one before the answer lands
+      go.remove();
+      answer({ 'liveConditions.0': true });
+      await jest.advanceTimersByTimeAsync(LIVE_CONDITION_DEBOUNCE_MS + 5);
+      expect(goClick).not.toHaveBeenCalled();
+    });
+
+    it('Enter submits nothing when the answer does not arrive in time', async () => {
+      const { evaluateMock } = await open('_note');
+
+      pressEnter();
+      await waitFor(() => expect(evaluateMock).toHaveBeenCalledTimes(1), {
+        timeout: WAIT_TIMEOUT,
+      });
+      // past the wait cap, the request is still open
+      // long enough for a click to finish its own wait too
+      await jest.advanceTimersByTimeAsync(LIVE_CONDITION_SUBMIT_WAIT_MS * 3);
+      expect(nextMock).not.toHaveBeenCalled();
+    });
+
+    it('Enter does not submit a button the answer hides', async () => {
+      const { evaluateMock, answer } = await open('next-btn');
+
+      pressEnter();
       await waitFor(() => expect(evaluateMock).toHaveBeenCalledTimes(1), {
         timeout: WAIT_TIMEOUT,
       });

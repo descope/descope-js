@@ -31,7 +31,7 @@ interface HostWithMixin extends HTMLElement {
   };
   rtTestStepId: string;
   hasLiveConditions: () => boolean;
-  waitForPendingLiveConditions: (timeoutMs?: number) => Promise<void>;
+  waitForPendingLiveConditions: (timeoutMs?: number) => Promise<boolean>;
 }
 
 // A no-frills mixin that gives the host a fake nextRequestStatus shaped like
@@ -2093,8 +2093,10 @@ describe('componentConditionsMixin live conditions', () => {
       await typeAndWait(els.email, 'jane@acme.com');
 
       let done = false;
-      host.waitForPendingLiveConditions(1000).then(() => {
+      let answered: boolean | undefined;
+      host.waitForPendingLiveConditions(1000).then((r) => {
         done = true;
+        answered = r;
       });
       await flushMicrotasks();
       expect(done).toBe(false);
@@ -2102,6 +2104,8 @@ describe('componentConditionsMixin live conditions', () => {
       jest.advanceTimersByTime(1001);
       await flushMicrotasks();
       expect(done).toBe(true);
+      // gave up without an answer
+      expect(answered).toBe(false);
     });
   });
 });

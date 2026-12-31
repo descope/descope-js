@@ -528,17 +528,18 @@ export const componentConditionsMixin = createSingletonMixin(
       }
 
       /**
-       * Resolves once the pending live answer (typing pause or request in
-       * flight) is applied, or after `timeoutMs`. Resolves at once when the
-       * screen has no live conditions. Call before the submit starts: the
-       * submit pauses live requests.
+       * Resolves true once the pending live request (typing pause or request in
+       * flight) has settled (applied, or dropped because the user typed again),
+       * or false after `timeoutMs` without an answer.
+       * Resolves true at once when the screen has no live conditions. Call
+       * before the submit starts: the submit pauses live requests.
        */
       async waitForPendingLiveConditions(
         timeoutMs: number = LIVE_CONDITION_SUBMIT_WAIT_MS,
-      ): Promise<void> {
+      ): Promise<boolean> {
         const runtime = this.#rtRuntime;
         const { live } = runtime;
-        if (!live) return;
+        if (!live) return true;
         // send now instead of waiting for the typing pause
         if (live.timer) this.#scheduleLiveConditions(true);
         // let rules that depend on typed input see it
@@ -548,15 +549,16 @@ export const componentConditionsMixin = createSingletonMixin(
           this.#reEvaluateRealtime();
         }
         const pending = live.inFlight;
-        if (!pending) return;
+        if (!pending) return true;
         let timer: ReturnType<typeof setTimeout> | undefined;
-        await Promise.race([
-          pending,
-          new Promise<void>((resolve) => {
-            timer = setTimeout(resolve, timeoutMs);
+        const answered = await Promise.race([
+          pending.then(() => true),
+          new Promise<boolean>((resolve) => {
+            timer = setTimeout(() => resolve(false), timeoutMs);
           }),
         ]);
         clearTimeout(timer);
+        return answered;
       }
 
       #scheduleLiveConditions(immediate: boolean): void {
