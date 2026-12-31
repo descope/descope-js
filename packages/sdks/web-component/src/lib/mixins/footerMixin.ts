@@ -1,7 +1,12 @@
 /* eslint-disable import/prefer-default-export */
 import { compose, createSingletonMixin } from '@descope/sdk-helpers';
 import { injectStyleMixin } from '@descope/sdk-mixins/inject-style-mixin';
-import { FOOTER_ID, getFooterComponentNames } from '../helpers/footer';
+import {
+  CLAIM_BANNER_COMPONENT,
+  FOOTER_ID,
+  getClaimBannerDocsUrl,
+  getFooterComponentNames,
+} from '../helpers/footer';
 import type { DescopeUI, ProjectConfiguration } from '../types';
 
 // What the mixin needs from its host. Defined as an interface (not imported)
@@ -87,7 +92,16 @@ export const footerMixin = createSingletonMixin(
               (name) => typeof descopeUI?.[name] === 'function',
             );
             await this.#host.loadDescopeUiComponents(supported);
-            elements = supported.map((name) => document.createElement(name));
+            const docsUrl = getClaimBannerDocsUrl(projectConfig);
+            elements = supported.map((name) => {
+              const element = document.createElement(name);
+              // the only config value passed on; a Component UI version
+              // without the link ignores the attribute (text only banner)
+              if (name === CLAIM_BANNER_COMPONENT && docsUrl) {
+                element.setAttribute('docs-url', docsUrl);
+              }
+              return element;
+            });
           } catch (e) {
             this.#host.loggerWrapper.debug(
               'Could not render footer',
