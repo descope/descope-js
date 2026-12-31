@@ -25,6 +25,48 @@ import {
   getSelectedUsersUserIds,
 } from '../../../state/selectors';
 
+// Same blocklist as the web component's isUnsafeNavigationUrl and auth
+// hosting's getSafeRedirectUrl (not exported, so mirrored here)
+const UNSAFE_PROTOCOLS = [
+  // eslint-disable-next-line no-script-url
+  'javascript:',
+  'data:',
+  'vbscript:',
+  'file:',
+  'blob:',
+];
+
+// The flow's End can set `onSuccessRedirectUrl` (same output auth hosting
+// honors). The backend approves it first; here only the schemes
+// location.assign must never run are blocked, so approved custom app
+// schemes (myapp://cb) are followed
+export const getSuccessRedirectUrl = (e: CustomEvent): string | null => {
+  const url = e?.detail?.flowOutput?.onSuccessRedirectUrl;
+  if (typeof url !== 'string' || !url) return null;
+  try {
+    // browsers drop leading control chars and inner tab/newline
+    const cleaned = url
+      // eslint-disable-next-line no-control-regex
+      .replace(/^[\u0000-\u0020]+/, '')
+      .replace(/[\t\n\r]/g, '');
+    const { protocol } = new URL(cleaned, window.location.href);
+    return UNSAFE_PROTOCOLS.includes(protocol.toLowerCase()) ? null : url;
+  } catch {
+    return null;
+  }
+};
+
+// An http(s) redirect replaces the page; a custom app scheme hands off to the
+// app (or does nothing without a handler) and the widget stays on screen
+export const leavesPage = (url: string): boolean => {
+  try {
+    const { protocol } = new URL(url, window.location.href);
+    return protocol === 'https:' || protocol === 'http:';
+  } catch {
+    return false;
+  }
+};
+
 export const initGenericFlowButtonMixin = createSingletonMixin(
   <T extends CustomElementConstructor>(superclass: T) =>
     class InitGenericFlowButtonMixinClass extends compose(
@@ -105,6 +147,10 @@ export const initGenericFlowButtonMixin = createSingletonMixin(
           this.createFlowTemplate({
             flowId,
             lazyStart: false,
+            // a button flow acts on the selected users, not on the admin, so
+            // a session it returns (e.g. impersonation) must not replace theirs
+            persistTokens: false,
+            storeLastAuthenticatedUser: false,
             client: {
               userIds: getSelectedUsersUserIds(this.state),
               loginIds: getSelectedUsersAllIds(this.state),
@@ -114,8 +160,13 @@ export const initGenericFlowButtonMixin = createSingletonMixin(
           }),
         );
         this.#openModalIfNeeded(this.#modal, this.#modalCallback);
-        this.#flow.onSuccess(() => {
+        this.#flow.onSuccess((e: CustomEvent) => {
           this.#modal.close();
+          const redirectUrl = getSuccessRedirectUrl(e);
+          if (redirectUrl) {
+            window.location.assign(redirectUrl);
+            if (leavesPage(redirectUrl)) return;
+          }
           this.actions.searchUsers();
         });
       }
