@@ -29,6 +29,76 @@ describe('web-component', () => {
   });
 
   describe('password managers', () => {
+    it('keeps the external inputs of kept components, and moves or drops those of components a same-screen render replaced or removed', async () => {
+      const page = (passwordId?: string) =>
+        `<div external-input="true" id="email"><input slot="email" data-hidden-input="true"/></div>${
+          passwordId
+            ? `<div external-input="true" id="${passwordId}"><input slot="password" data-hidden-input="true"/></div>`
+            : ''
+        }<descope-button>click</descope-button>`;
+      startMock.mockReturnValueOnce(generateSdkResponse());
+      fixtures.pageContent = page('password');
+      document.body.innerHTML = `<descope-wc flow-id="otpSignInEmail" project-id="1"></descope-wc>`;
+
+      const wc = document.querySelector('descope-wc') as any;
+      const hostInputSlots = () =>
+        Array.from(
+          wc.querySelectorAll(':scope > [data-hidden-input="true"]'),
+          (input: Element) => input.getAttribute('slot'),
+        );
+      await waitFor(
+        () =>
+          expect(hostInputSlots()).toEqual([
+            'input-email-email',
+            'input-password-password',
+          ]),
+        { timeout: WAIT_TIMEOUT },
+      );
+      const emailInput = wc.querySelector('[slot="input-email-email"]');
+      const emailSlot = () =>
+        wc.shadowRoot.querySelector('slot[name="input-email-email"]');
+      emailInput.value = 'typed';
+
+      // the same screen comes back with the password component replaced (another id)
+      fixtures.pageContent = page('password2');
+      nextMock.mockReturnValueOnce(
+        generateSdkResponse({
+          screenState: { errorText: 'Wrong', form: { email: 'a@example.com' } },
+        }),
+      );
+      fireEvent.click(screen.getByShadowText('click'));
+
+      await waitFor(
+        () =>
+          expect(hostInputSlots()).toEqual([
+            'input-email-email',
+            'input-password2-password',
+          ]),
+        { timeout: WAIT_TIMEOUT },
+      );
+      // the kept component keeps its input, still shown in its slot, with what was typed
+      expect(wc.querySelector('[slot="input-email-email"]')).toBe(emailInput);
+      expect(emailSlot().assignedNodes()).toEqual([emailInput]);
+      expect(emailInput).toHaveValue('typed');
+
+      // the same screen comes back without the password component
+      fixtures.pageContent = page();
+      nextMock.mockReturnValueOnce(
+        generateSdkResponse({
+          screenState: { errorText: 'Wrong', form: { email: 'b@example.com' } },
+        }),
+      );
+      fireEvent.click(screen.getByShadowText('click'));
+
+      await waitFor(
+        () => expect(hostInputSlots()).toEqual(['input-email-email']),
+        { timeout: WAIT_TIMEOUT },
+      );
+      expect(wc.querySelector('[slot="input-email-email"]')).toBe(emailInput);
+      expect(emailSlot().assignedNodes()).toEqual([emailInput]);
+      expect(emailInput).toHaveValue('typed');
+    });
+
     it('should store password in password manager', async () => {
       startMock.mockReturnValueOnce(generateSdkResponse());
       nextMock.mockReturnValueOnce(generateSdkResponse({ screenId: '1' }));

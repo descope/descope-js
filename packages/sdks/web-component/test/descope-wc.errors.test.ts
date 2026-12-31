@@ -6,6 +6,7 @@ import {
   setupWebComponentTestEnv,
   teardownWebComponentTestEnv,
   startMock,
+  nextMock,
   fixtures,
   fetchMock,
   generateSdkResponse,
@@ -13,7 +14,7 @@ import {
 } from './descope-wc.test-harness';
 
 import '@testing-library/jest-dom';
-import { waitFor } from '@testing-library/dom';
+import { fireEvent, waitFor } from '@testing-library/dom';
 import { screen } from 'shadow-dom-testing-library';
 
 import DescopeWc from '../src/lib/descope-wc';
@@ -25,6 +26,89 @@ describe('web-component errors', () => {
 
   afterEach(() => {
     teardownWebComponentTestEnv();
+  });
+
+  // types an email and a password, submits, and returns the same screen with the
+  // given state, whose echoed email differs from the previous response's, so the
+  // screen renders again
+  const submitAndReturnSameScreen = async (screenState: object) => {
+    fixtures.pageContent = `
+      <input id="email" name="email" />
+      <input id="password" name="password" />
+      <descope-button id="next-btn">go</descope-button>
+    `;
+
+    startMock.mockReturnValue(
+      generateSdkResponse({ screenId: '0', screenState: { form: {} } }),
+    );
+
+    document.body.innerHTML = `<descope-wc project-id="1" flow-id="otpSignInEmail"></descope-wc>`;
+
+    await waitFor(() => screen.getByShadowText('go'), {
+      timeout: WAIT_TIMEOUT,
+    });
+    jest.advanceTimersByTime(0);
+
+    const wc = document.querySelector('descope-wc') as any;
+    const email = wc.shadowRoot.querySelector('[name="email"]');
+    const password = wc.shadowRoot.querySelector('[name="password"]');
+    email.value = 'a@example.com';
+    password.value = 'wrong';
+
+    nextMock.mockReturnValueOnce(
+      generateSdkResponse({
+        screenId: '0',
+        screenState: { form: { email: 'a@example.com' }, ...screenState },
+      }),
+    );
+
+    // runs at the end of every render, after the screen is mounted
+    const rendered = jest.spyOn(wc, 'initRealtimeConditions');
+    fireEvent.click(screen.getByShadowText('go'));
+
+    await waitFor(
+      () => {
+        jest.advanceTimersByTime(0);
+        expect(rendered).toHaveBeenCalled();
+      },
+      { timeout: WAIT_TIMEOUT },
+    );
+
+    return {
+      password,
+      passwordAfter: wc.shadowRoot.querySelector('[name="password"]'),
+      emailAfter: wc.shadowRoot.querySelector('[name="email"]'),
+    };
+  };
+
+  it('keeps typed values the server does not echo when an error returns the same screen with a changed form', async () => {
+    // the server never echoes the password
+    const { password, passwordAfter, emailAfter } =
+      await submitAndReturnSameScreen({ errorText: 'Wrong password' });
+
+    expect(passwordAfter.value).toBe('wrong');
+    expect(passwordAfter).toBe(password);
+    expect(emailAfter.value).toBe('a@example.com');
+  });
+
+  it('replaces the screen when the same screen returns without an error', async () => {
+    const { password, passwordAfter, emailAfter } =
+      await submitAndReturnSameScreen({});
+
+    expect(passwordAfter).not.toBe(password);
+    expect(passwordAfter.value).toBe('');
+    expect(emailAfter.value).toBe('a@example.com');
+  });
+
+  it('replaces the screen on an error when the flow config turns the same-screen update off', async () => {
+    fixtures.configContent.flows.otpSignInEmail.sameScreenUpdateDisabled = true;
+
+    const { password, passwordAfter } = await submitAndReturnSameScreen({
+      errorText: 'Wrong password',
+    });
+
+    expect(passwordAfter).not.toBe(password);
+    expect(passwordAfter.value).toBe('');
   });
 
   it('should call the error cb when API call returns error', async () => {

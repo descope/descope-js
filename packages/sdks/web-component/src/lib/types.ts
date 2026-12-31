@@ -518,6 +518,9 @@ export type FlowConfig = {
   fingerprintKey?: string;
   // Per-flow switch for client-side validation error tracking. Absent means off.
   clientValidationTrackingEnabled?: boolean;
+  // Per-flow switch off for updating the same screen in place after a failed
+  // attempt (so what the user typed stays). Absent means on.
+  sameScreenUpdateDisabled?: boolean;
   sdkScripts?: [
     {
       id: string;

@@ -61,6 +61,7 @@ import {
   withMemCache,
 } from '../helpers';
 import { getABTestingKey } from '../helpers/abTestingKey';
+import { trackRenderedNodes, reconcileScreen } from '../helpers/reconcile';
 import { calculateCondition, calculateConditions } from '../helpers/conditions';
 import {
   clearInFlightLastAuth,
@@ -87,6 +88,7 @@ import {
   FlowState,
   NextFn,
   NextFnReturnPromiseValue,
+  ScreenState,
   ScriptElement,
   ScriptModule,
   Sdk,
@@ -109,6 +111,10 @@ type WebauthnCeremonyOutcome = {
   failureReason?: string;
   failureMessage?: string;
 };
+
+// conditional UI does not open on every input name, so the input gets this prefix
+// until the user types in it
+const CONDITIONAL_UI_NAME_PREFIX = 'user-';
 
 // this class is responsible for WC flow execution
 class DescopeWc extends BaseDescopeWc {
@@ -963,6 +969,7 @@ class DescopeWc extends BaseDescopeWc {
     }
     const flowConfig = await this.getFlowConfig();
     this.#syncValidationTracking(flowConfig, executionId, isChanged);
+    this.#isSameScreenUpdateDisabled = !!flowConfig.sameScreenUpdateDisabled;
     const projectConfig = await this.getProjectConfig();
     // resolve the locales preference list, otherwise the provided locale or the browser locale, against the flow target locales
     const resolvedLocale = resolveUserLocale(
@@ -2072,13 +2079,39 @@ class DescopeWc extends BaseDescopeWc {
    * but we want to remove it once the user starts typing because we want this field to be sent to the server with the correct name
    */
 
-  // eslint-disable-next-line class-methods-use-this
+  // the names #handleConditionalUiInput gave the conditional UI input
+  #conditionalUiName?: { orig: string; prefixed: string };
+
+  // A reconciled screen keeps the live conditional UI input, so what this render
+  // did on its clone (#handleConditionalUiInput) is done on the live input too: it
+  // got the prefixed name from the clone, so give back the real name when it already
+  // has a value, and listen for typing (conditional UI may have started only on this
+  // render, so the live input may have no listener yet). Only the name we set is
+  // touched: a field whose own name starts with the prefix stays
+  #syncConditionalUiInput() {
+    const { orig, prefixed } = this.#conditionalUiName || {};
+    if (!prefixed) return;
+    this.contentRootElement
+      .querySelectorAll('[autocomplete="webauthn"]')
+      .forEach((ele: HTMLInputElement) => {
+        if (ele.getAttribute('name') !== prefixed) return;
+        if (ele.value) ele.setAttribute('name', orig);
+        this.#addRenderListener(ele, 'input', () =>
+          ele.setAttribute('name', ele.value ? orig : prefixed),
+        );
+      });
+  }
+
   #handleConditionalUiInput(inputEle: HTMLInputElement) {
     const ignoreList = ['email'];
     const origName = inputEle.getAttribute('name');
 
     if (!ignoreList.includes(origName)) {
-      const conditionalUiSupportName = `user-${origName}`;
+      const conditionalUiSupportName = `${CONDITIONAL_UI_NAME_PREFIX}${origName}`;
+      this.#conditionalUiName = {
+        orig: origName,
+        prefixed: conditionalUiSupportName,
+      };
 
       // eslint-disable-next-line no-param-reassign
       inputEle.setAttribute('name', conditionalUiSupportName);
@@ -2155,8 +2188,12 @@ class DescopeWc extends BaseDescopeWc {
   async onStepChange(currentState: StepState, prevState: StepState) {
     const { htmlFilename, htmlLocaleFilename, next, screenState, screenId } =
       currentState;
-    // left out of the subscription selector, so read it from the full state
-    const { direction } = this.stepState.current;
+    // left out of the subscription selector, so read them from the full state.
+    // Read the error now: the user can dismiss it while the page loads below
+    const {
+      direction,
+      screenState: { errorText, errorType } = {} as ScreenState,
+    } = this.stepState.current;
 
     this.loggerWrapper.debug('Rendering a flow screen');
 
@@ -2224,19 +2261,49 @@ class DescopeWc extends BaseDescopeWc {
       // set dynamic css variables that should be set at runtime
       setCssVars(rootElement, clone, screenState.cssVars, this.loggerWrapper);
 
-      rootElement.replaceChildren(clone);
+      // remove the listeners the previous render added, so a screen that is
+      // reconciled below does not get them twice (or with an outdated next)
+      this.#renderAbortController?.abort();
+      this.#renderAbortController = new AbortController();
+      // read now: the timeout below can run after the next render has started
+      const { signal } = this.#renderAbortController;
+
+      // a failed attempt that returns the same screen updates the mounted screen in
+      // place, so components keep what the user typed. Any other render, and a flow
+      // whose config turns this off, replaces the screen
+      const isSameScreenUpdate =
+        prevState.htmlFilename === htmlFilename &&
+        prevState.htmlLocaleFilename === htmlLocaleFilename &&
+        !!(errorText || errorType) &&
+        !this.#isSameScreenUpdateDisabled;
+      trackRenderedNodes(clone);
+      if (isSameScreenUpdate) {
+        this.#restoreLastAuthBadge();
+        this.clearRealtimeActions();
+        reconcileScreen(rootElement, clone);
+        // clearRealtimeActions may have undone what the server's state also asks
+        // for, and reconcile writes only what changed since the previous render
+        this.applyComponentsState(rootElement, screenState?.componentsState);
+        this.#syncConditionalUiInput();
+      } else {
+        this.#lastAuthBadgeMove = undefined;
+        rootElement.replaceChildren(clone);
+      }
 
       // If before html url was empty, we deduce its the first time a screen is shown
       const isFirstScreen = !prevState.htmlFilename;
 
       // we need to wait for all components to render before we can set its value
       setTimeout(() => {
-        this.#updateExternalInputs();
+        this.#updateExternalInputs(isSameScreenUpdate);
         this.updateUsernameAnchor();
 
         if (this.validateOnBlur) {
-          handleReportValidityOnBlur(rootElement, (input) =>
-            this.trackValidationErrors([input], this.#currentFlowContext),
+          handleReportValidityOnBlur(
+            rootElement,
+            (input) =>
+              this.trackValidationErrors([input], this.#currentFlowContext),
+            signal,
           );
         }
 
@@ -2285,6 +2352,19 @@ class DescopeWc extends BaseDescopeWc {
   // have picked the screen, because #currentFlowContext is sync and cannot
   // resolve them itself.
   #startScreenId?: string;
+
+  #renderAbortController?: AbortController;
+
+  // from the flow config (sameScreenUpdateDisabled)
+  #isSameScreenUpdateDisabled = false;
+
+  // listen until the next render: a reconciled screen keeps its elements, so a
+  // listener of an earlier render would run again, with that render's next
+  #addRenderListener(ele: Element, type: string, listener: EventListener) {
+    ele.addEventListener(type, listener, {
+      signal: this.#renderAbortController?.signal,
+    });
+  }
 
   #startScreenName?: string;
 
@@ -2575,10 +2655,23 @@ class DescopeWc extends BaseDescopeWc {
     return resetComponentsState;
   }
 
-  #updateExternalInputs() {
+  #updateExternalInputs(isSameScreenUpdate: boolean) {
     // we need to clear external inputs that were created previously, so each screen has only
-    // the slotted inputs it needs
-    clearPreviousExternalInputs();
+    // the slotted inputs it needs. A reconciled screen keeps the inputs of the components it
+    // kept (they have no inputs left to move), and drops those of the components it removed
+    // or replaced, whose slots went with them
+    if (isSameScreenUpdate) {
+      const slots = new Set(
+        Array.from(this.contentRootElement.querySelectorAll('slot'), (slot) =>
+          slot.getAttribute('name'),
+        ),
+      );
+      this.querySelectorAll(':scope > [data-hidden-input="true"]').forEach(
+        (input) => {
+          if (!slots.has(input.getAttribute('slot'))) input.remove();
+        },
+      );
+    } else clearPreviousExternalInputs();
 
     const eles = this.contentRootElement.querySelectorAll(
       '[external-input="true"]',
@@ -2760,7 +2853,7 @@ class DescopeWc extends BaseDescopeWc {
     this.contentRootElement
       .querySelectorAll(`descope-passcode[data-auto-submit="true"]`)
       .forEach((passcode: HTMLInputElement) => {
-        passcode.addEventListener('input', () => {
+        this.#addRenderListener(passcode, 'input', () => {
           const isValid = passcode.checkValidity?.();
           if (isValid) {
             this.#handleSubmit(passcode, next, screenId);
@@ -2803,8 +2896,28 @@ class DescopeWc extends BaseDescopeWc {
     );
     if (!badgeEl || !targetEl) return;
 
+    // mark where the badge was, so a reconciled screen can undo the move first
+    const marker = document.createComment('last-auth-badge');
+    badgeEl.before(marker);
     targetEl.replaceWith(badgeEl);
     badgeEl.appendChild(targetEl);
+    this.#lastAuthBadgeMove = { badgeEl, targetEl, marker };
+  }
+
+  // what #applyLastAuthBadge moved on the mounted screen
+  #lastAuthBadgeMove?: { badgeEl: Element; targetEl: Element; marker: Comment };
+
+  // A reconciled screen is compared with the render, so put the badge and the
+  // component it wraps back where the render placed them (the badge is applied
+  // again after mount). Otherwise a container the badge left empty would look like
+  // a component that replaced its children, and the badge would be lost
+  #restoreLastAuthBadge() {
+    const move = this.#lastAuthBadgeMove;
+    this.#lastAuthBadgeMove = undefined;
+    if (!move?.marker.isConnected || move.targetEl.parentNode !== move.badgeEl)
+      return;
+    move.badgeEl.replaceWith(move.targetEl);
+    move.marker.replaceWith(move.badgeEl);
   }
 
   #hydrate(next: NextFn, screenId: string) {
@@ -2828,7 +2941,7 @@ class DescopeWc extends BaseDescopeWc {
       this.contentRootElement
         .querySelectorAll(`*[name]:not([${DESCOPE_ATTRIBUTE_EXCLUDE_FIELD}])`)
         .forEach((ele) => {
-          ele.addEventListener('input', () => {
+          this.#addRenderListener(ele, 'input', () => {
             this.stepState.update((state) => ({
               ...state,
               screenState: {
