@@ -9,9 +9,9 @@ import {
   withRequestStatus,
 } from './helpers';
 
-const action = createAsyncThunk<any, void, ThunkConfigExtraApi>(
+const action = createAsyncThunk<any, string, ThunkConfigExtraApi>(
   'consents/search',
-  (arg, { extra: { api } }) => api.consents.searchConsents(),
+  (locale, { extra: { api } }) => api.consents.searchConsents(locale),
 );
 
 const reducer = buildAsyncReducer(action)(

@@ -121,7 +121,8 @@ export const getConsentsList = createSelector(
   (consents) =>
     groupConsents(
       consents.filter(
-        (consent) => !consent.blocked && !isConsentExpired(consent),
+        (consent) =>
+          !!consent.appId && !consent.blocked && !isConsentExpired(consent),
       ),
     )
       .map(buildRow)

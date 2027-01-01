@@ -6,10 +6,20 @@ const toEpochMillis = (epochSeconds?: number) =>
 export const isConsentExpired = ({ ExpireTime }: InboundAppConsent) =>
   !!ExpireTime && ExpireTime * 1000 < Date.now();
 
-const describeScopes = (consent: InboundAppConsent) =>
-  (consent.scopes || []).map(
-    (scope) => consent.scopeDescriptions?.[scope] || scope,
+const describeScopes = ({ scopes, scopeDescriptions }: InboundAppConsent) =>
+  (scopes || []).map(
+    (scope) =>
+      (Object.prototype.hasOwnProperty.call(scopeDescriptions || {}, scope) &&
+        scopeDescriptions?.[scope]) ||
+      scope,
   );
+
+// for grouping: ignores case, but keeps U+0130 as it is
+const lowerName = (name: string) =>
+  name.replace(/[^\u0130]+/g, (part) => part.toLowerCase());
+
+const getDisplayName = ({ appName, appId }: InboundAppConsent) =>
+  (appName || '').trim() || appId;
 
 const minDefined = (values: (number | undefined)[]) => {
   const defined = values.filter((value): value is number => !!value);
@@ -21,10 +31,16 @@ const maxDefined = (values: (number | undefined)[]) => {
   return defined.length ? Math.max(...defined) : undefined;
 };
 
-const getGroupKey = (consent: InboundAppConsent) =>
-  consent.dynamicallyRegistered
-    ? `dcr:${(consent.appName || consent.appId).trim().toLowerCase()}`
-    : `app:${consent.appId}`;
+const getGroupKey = ({
+  dynamicallyRegistered,
+  appName,
+  appId,
+}: InboundAppConsent) => {
+  const name = (appName || '').trim();
+  return dynamicallyRegistered && name
+    ? `dcr:${lowerName(name)}`
+    : `app:${appId}`;
+};
 
 export const groupConsents = (consents: InboundAppConsent[]) => {
   const groups = new Map<string, InboundAppConsent[]>();
@@ -37,14 +53,14 @@ export const groupConsents = (consents: InboundAppConsent[]) => {
 
 const appIdSuffixLength = 6;
 
-const describeMember = ({ appName, appId }: InboundAppConsent) =>
-  `${(appName || appId).trim()} (${appId.slice(-appIdSuffixLength)})`;
+const describeMember = (consent: InboundAppConsent) =>
+  `${getDisplayName(consent)} (${consent.appId.slice(-appIdSuffixLength)})`;
 
 export const buildRow = (members: InboundAppConsent[]) => {
   const [first] = members;
   return {
     appId: first.appId,
-    appName: (first.appName || first.appId).trim(),
+    appName: getDisplayName(first),
     appLogo: members.find(({ appLogo }) => appLogo)?.appLogo,
     scopes: [...new Set(members.flatMap(describeScopes))],
     grantedDate: toEpochMillis(
