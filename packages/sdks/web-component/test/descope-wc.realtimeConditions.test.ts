@@ -1535,6 +1535,28 @@ describe('web-component click conditions integration', () => {
     expect(nextMock).toHaveBeenCalledTimes(3);
   });
 
+  it('does not press on the start screen after a restart', async () => {
+    fixtures.configContent = {
+      flows: {
+        otpSignInEmail: { version: 1, startScreenId: 'screen-0' },
+      },
+    };
+    nextMock.mockReturnValue(
+      generateSdkResponse({ requestErrorCode: 'E102004', ok: false }),
+    );
+    await mount(tag('otpSignInEmail', 'restart-on-error="true"'));
+    await run();
+    expect(startMock).not.toHaveBeenCalled();
+    // the one click by hand: it starts the flow, whose screen is pressed once
+    fireEvent.click(getEl('go'));
+    for (let i = 0; i < 3; i += 1) {
+      // eslint-disable-next-line no-await-in-loop
+      await run();
+    }
+    expect(nextMock).toHaveBeenCalledTimes(1);
+    expect(startMock).toHaveBeenCalledTimes(1);
+  });
+
   it('sends one request when a passcode auto submits on the same screen', async () => {
     fixtures.pageContent = `${PAGE}<descope-passcode id="pc" name="pc" data-auto-submit="true"></descope-passcode>`;
     startMock.mockReturnValue(

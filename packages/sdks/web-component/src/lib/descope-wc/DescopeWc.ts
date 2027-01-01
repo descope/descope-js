@@ -747,9 +747,14 @@ class DescopeWc extends BaseDescopeWc {
       this.loggerWrapper.debug(
         'Components version was not changed, restarting flow',
       );
+      const { screenState } = this.flowState.current;
       this.flowState.update({
         stepId: null,
         executionId: null,
+        // a start screen renders with no server call, it must not press by the old run's rules
+        ...(screenState?.clickConditions && {
+          screenState: { ...screenState, clickConditions: undefined },
+        }),
         // a page continuing a run from a magic link has no OIDC params in flow
         // state, so a restart would lose the context. Use the adopted one
         // (only ever set on such a page, null everywhere else).
@@ -2123,6 +2128,8 @@ class DescopeWc extends BaseDescopeWc {
         this.sdk.webauthn.helpers
           .conditional(options, this.#conditionalUiAbortController)
           .then(async (response) => {
+            // a submit by hand, so a pending press does not send a second request
+            this.noteSubmitStart(false);
             next(conditionalUiInput.id, {
               transactionId,
               response,

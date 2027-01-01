@@ -276,7 +276,71 @@ const screens: Record<string, string> = {
   ),
   SCclickbacke2e: container(button('back', 'Back')),
   [DONE]: container('<descope-text id="done">Done</descope-text>'),
+  SCclickpasswde2e: container(
+    `<descope-email-field id="email" name="email" label="Email"></descope-email-field>${textField(
+      'password',
+    )}${button('go', 'Go')}${button('extra', 'Extra')}`,
+  ),
+  // the input that offers passkeys in the browser autofill
+  SCclickautofille2e: container(
+    `<input id="login" name="login" autocomplete="webauthn" />${textField(
+      'code',
+    )}${button('go', 'Go')}`,
+  ),
 };
+// a password rule next to a live rule, on a screen with no click condition
+const LIVE_PASSWORD_FLOW = 'click-live-password-rule-e2e';
+flows[LIVE_PASSWORD_FLOW] = simpleFlow(
+  LIVE_PASSWORD_FLOW,
+  'SCclickpasswde2e',
+  ['email', 'password'],
+  [
+    condition('p', emailHas('hide', 'password'), 'hide', 'extra'),
+    condition('d', ssoEnabled, 'disable', 'go'),
+  ],
+  { liveConditionsEnabled: true },
+);
+
+// the same screen with a click condition
+const LIVE_PASSWORD_CLICK_FLOW = 'click-live-password-click-e2e';
+flows[LIVE_PASSWORD_CLICK_FLOW] = simpleFlow(
+  LIVE_PASSWORD_CLICK_FLOW,
+  'SCclickpasswde2e',
+  ['email', 'password'],
+  [
+    condition('p', emailHas('hide', 'password'), 'hide', 'extra'),
+    condition('d', ssoEnabled, 'disable', 'go'),
+    condition('c', emailHas('pressme'), 'click', 'go'),
+  ],
+  { liveConditionsEnabled: true },
+);
+
+// presses when no user has the email the flow starts with
+const NO_USER_FLOW = 'click-no-user-e2e';
+flows[NO_USER_FLOW] = simpleFlow(
+  NO_USER_FLOW,
+  'SCclickpasswde2e',
+  ['email', 'password'],
+  [
+    condition(
+      'c',
+      {
+        operator: 'empty',
+        target: { type: 'context', value: 'unauthUser.userId' },
+      },
+      'click',
+      'go',
+    ),
+  ],
+);
+
+const AUTOFILL_FLOW = 'click-passkey-autofill-e2e';
+flows[AUTOFILL_FLOW] = simpleFlow(
+  AUTOFILL_FLOW,
+  'SCclickautofille2e',
+  ['login', 'code'],
+  [condition('c', emailHas('go', 'code'), 'click', 'go')],
+);
 // an empty required field on the screen that is met at load
 const REQUIRED_EMPTY_FLOW = 'click-required-empty-e2e';
 flows[REQUIRED_EMPTY_FLOW] = simpleFlow(
@@ -765,6 +829,88 @@ test.describe('click conditions (real backend)', () => {
     });
   });
 
+  test('a password rule next to a click condition follows the typed value', async ({
+    page,
+  }) => {
+    const { wc, input } = await mount(page, LIVE_PASSWORD_CLICK_FLOW);
+    await input('password').fill('hide');
+    await expect(wc.locator('descope-button#extra')).toHaveClass(/\bhidden\b/);
+  });
+
+  test('a password rule with no click condition stays at its render answer', async ({
+    page,
+  }) => {
+    const { wc, input } = await mount(page, LIVE_PASSWORD_FLOW);
+    await input('password').fill('hide');
+    await settle(page);
+    await expect(wc.locator('descope-button#extra')).toBeVisible();
+  });
+
+  test('a user that is not found is an answer, and the button is pressed', async ({
+    page,
+  }) => {
+    const { submits } = await mount(page, NO_USER_FLOW, {
+      form: { email: `nobody-${Date.now()}@go.test` },
+    });
+    await expect.poll(() => submits).toEqual(['go']);
+  });
+
+  test('a passkey picked from autofill while a press is pending sends once', async ({
+    page,
+  }) => {
+    // the autofill list cannot be driven, so the browser call is answered by hand
+    await page.addInitScript(() => {
+      const bytes = () => new Uint8Array([1, 2, 3, 4]).buffer;
+      window.PublicKeyCredential.isConditionalMediationAvailable = async () =>
+        true;
+      window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable =
+        async () => true;
+      navigator.credentials.get = ((options: any) =>
+        new Promise((resolve) => {
+          if (options.mediation !== 'conditional') return;
+          (window as any).pickPasskey = () =>
+            resolve({
+              id: 'AQIDBA',
+              type: 'public-key',
+              rawId: bytes(),
+              response: {
+                authenticatorData: bytes(),
+                clientDataJSON: bytes(),
+                signature: bytes(),
+                userHandle: bytes(),
+              },
+              getClientExtensionResults: () => ({}),
+            });
+        })) as any;
+    });
+    // keep the passkey request running while the typing pause ends
+    await page.route(`${BASE_URL}/v1/flow/next**`, async (route) => {
+      await new Promise((done) => {
+        setTimeout(done, 4000);
+      });
+      await route.continue();
+    });
+    const { submits, input } = await mount(page, AUTOFILL_FLOW);
+    await page.waitForFunction(() => !!(window as any).pickPasskey);
+    await input('code').fill('go');
+    await page.evaluate(() => (window as any).pickPasskey());
+    await expect.poll(() => submits.length).toBeGreaterThan(0);
+    // past the delayed answer, so a press after it is counted too
+    await settle(page);
+    await settle(page);
+    expect(submits).toEqual(['login']);
+  });
+
+  // the control for the test above: with no passkey picked the press does happen
+  test('a screen that offers passkey autofill presses once', async ({
+    page,
+  }) => {
+    const { submits, input } = await mount(page, AUTOFILL_FLOW);
+    await input('code').fill('go');
+    await settle(page);
+    expect(submits).toEqual(['go']);
+  });
+
   test('the hosted login page presses once', async ({ page }) => {
     test.skip(!HOSTED_DIR, 'DESCOPE_E2E_HOSTED_DIR is not set');
     const { submits, email, done } = await mount(page, CLIENT_FLOW, {
@@ -1094,6 +1240,15 @@ test.describe('click conditions (real backend)', () => {
 });
 
 test.describe('click conditions switched off in the backend', () => {
+  test('a password rule on a live screen stays at its render answer', async ({
+    page,
+  }) => {
+    const { wc, input } = await mount(page, LIVE_PASSWORD_FLOW);
+    await input('password').fill('hide');
+    await settle(page);
+    await expect(wc.locator('descope-button#extra')).toBeVisible();
+  });
+
   test.skip(!CLICK_OFF, 'needs DESCOPE_E2E_CLICK_OFF');
 
   test('nothing is pressed, and hide and a manual press still work', async ({
