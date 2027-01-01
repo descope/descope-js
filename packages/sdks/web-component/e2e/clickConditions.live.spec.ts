@@ -289,9 +289,9 @@ const screens: Record<string, string> = {
   ),
 };
 // a password rule next to a live rule, on a screen with no click condition
-const LIVE_PASSWORD_FLOW = 'click-live-password-rule-e2e';
-flows[LIVE_PASSWORD_FLOW] = simpleFlow(
-  LIVE_PASSWORD_FLOW,
+const LIVE_PWD_FLOW = 'click-live-password-rule-e2e';
+flows[LIVE_PWD_FLOW] = simpleFlow(
+  LIVE_PWD_FLOW,
   'SCclickpasswde2e',
   ['email', 'password'],
   [
@@ -302,9 +302,9 @@ flows[LIVE_PASSWORD_FLOW] = simpleFlow(
 );
 
 // the same screen with a click condition
-const LIVE_PASSWORD_CLICK_FLOW = 'click-live-password-click-e2e';
-flows[LIVE_PASSWORD_CLICK_FLOW] = simpleFlow(
-  LIVE_PASSWORD_CLICK_FLOW,
+const LIVE_PWD_CLICK_FLOW = 'click-live-password-click-e2e';
+flows[LIVE_PWD_CLICK_FLOW] = simpleFlow(
+  LIVE_PWD_CLICK_FLOW,
   'SCclickpasswde2e',
   ['email', 'password'],
   [
@@ -832,7 +832,7 @@ test.describe('click conditions (real backend)', () => {
   test('a password rule next to a click condition follows the typed value', async ({
     page,
   }) => {
-    const { wc, input } = await mount(page, LIVE_PASSWORD_CLICK_FLOW);
+    const { wc, input } = await mount(page, LIVE_PWD_CLICK_FLOW);
     await input('password').fill('hide');
     await expect(wc.locator('descope-button#extra')).toHaveClass(/\bhidden\b/);
   });
@@ -840,7 +840,7 @@ test.describe('click conditions (real backend)', () => {
   test('a password rule with no click condition stays at its render answer', async ({
     page,
   }) => {
-    const { wc, input } = await mount(page, LIVE_PASSWORD_FLOW);
+    const { wc, input } = await mount(page, LIVE_PWD_FLOW);
     await input('password').fill('hide');
     await settle(page);
     await expect(wc.locator('descope-button#extra')).toBeVisible();
@@ -1243,7 +1243,7 @@ test.describe('click conditions switched off in the backend', () => {
   test('a password rule on a live screen stays at its render answer', async ({
     page,
   }) => {
-    const { wc, input } = await mount(page, LIVE_PASSWORD_FLOW);
+    const { wc, input } = await mount(page, LIVE_PWD_FLOW);
     await input('password').fill('hide');
     await settle(page);
     await expect(wc.locator('descope-button#extra')).toBeVisible();
