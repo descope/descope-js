@@ -69,8 +69,15 @@ const nextRequestStatusStubMixin = createSingletonMixin(
 
       rtTestStepId = 'S1';
 
+      rtTestExecutionId = '';
+
       get flowState() {
-        return { current: { stepId: this.rtTestStepId } };
+        return {
+          current: {
+            stepId: this.rtTestStepId,
+            executionId: this.rtTestExecutionId,
+          },
+        };
       }
     },
 );
@@ -2107,5 +2114,623 @@ describe('componentConditionsMixin live conditions', () => {
       // gave up without an answer
       expect(answered).toBe(false);
     });
+  });
+});
+
+describe('componentConditionsMixin click conditions', () => {
+  type ClickHost = HostWithMixin & {
+    noteSubmitStart: () => void;
+    areInputsValid?: () => boolean;
+  };
+
+  const rule = (operator: string, form: string, value?: string) => ({
+    atomicConditions: [
+      {
+        operator,
+        target: { kind: 'form', form },
+        ...(value !== undefined && {
+          predicate: { kind: 'value', value },
+        }),
+      },
+    ],
+  });
+
+  // click `id` while form.<field> equals `value`
+  const click = (
+    id: string,
+    value = 'go',
+    field = 'code',
+  ): RealtimeComponentsCondition => ({
+    componentIds: [id],
+    action: 'click',
+    rules: [rule('equal', `form.${field}`, value)] as any,
+  });
+
+  const liveClick: RealtimeComponentsCondition = {
+    componentIds: ['btn'],
+    action: 'click',
+    rules: [rule('is-true', 'liveConditions.0')] as any,
+  };
+
+  const advance = (ms: number) => jest.advanceTimersByTime(ms);
+  const flush = async () => {
+    for (let i = 0; i < 5; i += 1) {
+      // eslint-disable-next-line no-await-in-loop
+      await Promise.resolve();
+    }
+  };
+
+  // a button whose click submits the way DescopeWc does
+  function mkButton(
+    host: ClickHost,
+    root: HTMLElement,
+    id: string,
+    log: string[],
+  ) {
+    const el = document.createElement('descope-button');
+    el.id = id;
+    el.onclick = () => {
+      if (el.getAttribute('loading') === 'true') return;
+      host.noteSubmitStart();
+      el.setAttribute('loading', 'true');
+      log.push(id);
+    };
+    root.appendChild(el);
+    return el;
+  }
+
+  function setup(
+    conditions: RealtimeComponentsCondition[],
+    { buttons = ['btn'], extra = {} as Partial<ScreenState> } = {},
+  ) {
+    const { host, root } = mountHost() as unknown as {
+      host: ClickHost;
+      root: HTMLElement;
+    };
+    const log: string[] = [];
+    const code = mkInput(root, 'code');
+    const els = buttons.map((id) => mkButton(host, root, id, log));
+    const state = { clickConditions: conditions, ...extra } as ScreenState;
+    const init = (screenId = 'A') =>
+      (host.initRealtimeConditions as any)(root, state, screenId);
+    return { host, root, code, log, els, init };
+  }
+
+  // the response arrived and the screen stayed
+  const finishRequest = (host: ClickHost, root: HTMLElement) => {
+    host.nextRequestStatus.emit({ isLoading: true });
+    root
+      .querySelectorAll('[loading]')
+      .forEach((el) => el.removeAttribute('loading'));
+    host.nextRequestStatus.emit({ isLoading: false });
+  };
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    window.sessionStorage.clear();
+    document.body.innerHTML = '';
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('presses once per change from not met to met', () => {
+    const { code, log, init, host, root } = setup([click('btn')]);
+    init();
+    advance(2000);
+    expect(log).toEqual([]);
+
+    dispatchInput(code, 'go');
+    advance(999);
+    expect(log).toEqual([]);
+    advance(1);
+    expect(log).toEqual(['btn']);
+
+    finishRequest(host, root);
+    dispatchInput(code, 'go');
+    advance(5000);
+    expect(log).toEqual(['btn']);
+
+    dispatchInput(code, 'no');
+    advance(1100);
+    dispatchInput(code, 'go');
+    advance(1100);
+    expect(log).toEqual(['btn', 'btn']);
+  });
+
+  it('presses again for a value retyped with no pause', () => {
+    const { code, log, init, host, root } = setup([click('btn')]);
+    init();
+    dispatchInput(code, 'go');
+    advance(1100);
+    finishRequest(host, root);
+
+    dispatchInput(code, '');
+    advance(150);
+    dispatchInput(code, 'go');
+    advance(1100);
+    expect(log).toEqual(['btn', 'btn']);
+  });
+
+  it('presses when the condition is met at load', () => {
+    const { code, log, init } = setup([click('btn')]);
+    code.value = 'go';
+    init();
+    advance(150);
+    expect(log).toEqual(['btn']);
+  });
+
+  it('presses nothing while a request is in flight', () => {
+    const { code, log, init, host } = setup([click('btn')]);
+    init();
+    dispatchInput(code, 'go');
+    host.nextRequestStatus.emit({ isLoading: true });
+    advance(5000);
+    expect(log).toEqual([]);
+  });
+
+  it('reads input typed during a failed request', () => {
+    const { code, log, init, host } = setup([click('btn')]);
+    init();
+    host.nextRequestStatus.emit({ isLoading: true });
+    dispatchInput(code, 'go');
+    host.nextRequestStatus.emit({ isLoading: false });
+    advance(999);
+    expect(log).toEqual([]);
+    advance(1);
+    expect(log).toEqual(['btn']);
+  });
+
+  it.each([
+    ['disabled', (el: HTMLElement) => el.setAttribute('disabled', 'true')],
+    ['loading', (el: HTMLElement) => el.setAttribute('loading', 'true')],
+  ])('never presses a button that is %s', (_, block) => {
+    const { code, log, init, els } = setup([click('btn')]);
+    block(els[0]);
+    init();
+    dispatchInput(code, 'go');
+    advance(5000);
+    expect(log).toEqual([]);
+  });
+
+  it.each([
+    ['hidden', (el: HTMLElement) => el],
+    ['inside a hidden container', (el: HTMLElement) => el.parentElement!],
+  ])('presses a button that is %s, and leaves it hidden', (_, target) => {
+    const { code, log, init, root, els } = setup([click('btn')]);
+    const box = document.createElement('div');
+    box.appendChild(els[0]);
+    root.appendChild(box);
+    target(els[0]).classList.add('hidden');
+    init();
+    dispatchInput(code, 'go');
+    advance(5000);
+    expect(log).toEqual(['btn']);
+    expect(target(els[0])).toHaveClass('hidden');
+  });
+
+  it('presses a hidden button again only when the condition is met again after a failed press', () => {
+    const { code, log, init, host, root, els } = setup([click('btn')]);
+    els[0].classList.add('hidden');
+    init();
+    dispatchInput(code, 'go');
+    advance(2000);
+    finishRequest(host, root);
+    dispatchInput(code, 'go');
+    advance(5000);
+    expect(log).toEqual(['btn']);
+    dispatchInput(code, 'no');
+    advance(2000);
+    dispatchInput(code, 'go');
+    advance(2000);
+    expect(log).toEqual(['btn', 'btn']);
+  });
+
+  it('presses once when the input change that meets the condition also frees the button', () => {
+    const disable = {
+      componentIds: ['btn'],
+      action: 'disable',
+      rules: [rule('equal', 'form.code', '')],
+    } as any;
+    const { code, log, init, els } = setup([click('btn')], {
+      extra: { realtimeComponentsConditions: [disable] },
+    });
+    init();
+    advance(2000);
+    expect(els[0]).toHaveAttribute('disabled', 'true');
+    dispatchInput(code, 'go');
+    advance(5000);
+    expect(log).toEqual(['btn']);
+  });
+
+  it('presses a button freed later, once', () => {
+    const { root, log, init, els, code } = setup([click('btn')]);
+    els[0].setAttribute('disabled', 'true');
+    init();
+    dispatchInput(code, 'go');
+    advance(2000);
+    els[0].removeAttribute('disabled');
+    dispatchInput(mkInput(root, 'other'), 'x');
+    advance(2000);
+    expect(log).toEqual(['btn']);
+  });
+
+  it('does not press a target that was disabled during the typing pause', () => {
+    const { code, log, init, els } = setup([click('btn')]);
+    init();
+    dispatchInput(code, 'go');
+    advance(500);
+    els[0].setAttribute('disabled', 'true');
+    advance(1000);
+    expect(log).toEqual([]);
+  });
+
+  it('presses a button that the same rule hides', () => {
+    const condition = click('btn');
+    const { code, log, init, els } = setup([condition], {
+      extra: {
+        realtimeComponentsConditions: [{ ...condition, action: 'hide' }],
+      },
+    });
+    init();
+    dispatchInput(code, 'go');
+    advance(5000);
+    expect(els[0]).toHaveClass('hidden');
+    expect(log).toEqual(['btn']);
+  });
+
+  it('lets the second condition press when the first button is blocked', () => {
+    const { code, log, init, els } = setup([click('a'), click('b')], {
+      buttons: ['a', 'b'],
+    });
+    els[0].setAttribute('disabled', 'true');
+    init();
+    dispatchInput(code, 'go');
+    advance(1100);
+    expect(log).toEqual(['b']);
+  });
+
+  it('sends the full address when the user types slowly', () => {
+    const condition: RealtimeComponentsCondition = {
+      componentIds: ['btn'],
+      action: 'click',
+      rules: [rule('contains', 'form.code', '@')] as any,
+    };
+    const { code, log, init, els } = setup([condition]);
+    const sent: string[] = [];
+    const submit = els[0].onclick as () => void;
+    els[0].onclick = () => {
+      sent.push(code.value);
+      submit();
+    };
+    init();
+    const address = 'joe@example.com';
+    for (let i = 1; i <= address.length; i += 1) {
+      dispatchInput(code, address.slice(0, i));
+      advance(200);
+    }
+    advance(2000);
+    expect(sent).toEqual([address]);
+    expect(log).toEqual(['btn']);
+  });
+
+  it('waits for valid fields while typing, without moving the focus', () => {
+    const { code, log, init, host, root } = setup([click('btn')]);
+    const other = mkInput(root, 'other');
+    let valid = false;
+    host.areInputsValid = () => valid;
+    init();
+    code.focus();
+    dispatchInput(code, 'go');
+    advance(2000);
+    expect(log).toEqual([]);
+    expect(code).toHaveFocus();
+
+    valid = true;
+    dispatchInput(other, 'x');
+    advance(2000);
+    expect(log).toEqual(['btn']);
+  });
+
+  it('skips the field check for a formnovalidate button', () => {
+    const { code, log, init, host, els } = setup([click('btn')]);
+    host.areInputsValid = () => false;
+    els[0].setAttribute('formnovalidate', 'true');
+    init();
+    dispatchInput(code, 'go');
+    advance(2000);
+    expect(log).toEqual(['btn']);
+  });
+
+  it('never presses a timer button', () => {
+    const { code, log, init, root, host } = setup([click('t')], {
+      buttons: [],
+    });
+    const timer = document.createElement('descope-timer-button');
+    timer.id = 't';
+    timer.setAttribute('data-type', 'button');
+    timer.onclick = () => log.push('t');
+    root.appendChild(timer);
+    host.areInputsValid = () => true;
+    init();
+    dispatchInput(code, 'go');
+    advance(5000);
+    expect(log).toEqual([]);
+  });
+
+  const liveExtra = (value: boolean) => ({
+    liveConditions: {
+      realtimeComponentsConditions: [],
+      serverOnlyComponentsState: {},
+      values: { 'liveConditions.0': value },
+      inputs: ['code'],
+    },
+    form: { code: '' },
+  });
+
+  it('never presses on a live answer for an older value', async () => {
+    const { code, log, init, host } = setup([liveClick], {
+      extra: liveExtra(false),
+    });
+    const answers: ((v: Record<string, unknown>) => void)[] = [];
+    host.setLiveConditionsSender(
+      () =>
+        new Promise((resolve) => {
+          answers.push(resolve);
+        }),
+    );
+    init();
+    dispatchInput(code, 'old');
+    advance(LIVE_CONDITION_DEBOUNCE_MS);
+    dispatchInput(code, 'new');
+    answers[0]({ 'liveConditions.0': true });
+    await flush();
+    advance(LIVE_CONDITION_DEBOUNCE_MS);
+    advance(5000);
+    expect(log).toEqual([]);
+
+    answers[1]({ 'liveConditions.0': true });
+    await flush();
+    advance(150);
+    expect(log).toEqual(['btn']);
+  });
+
+  it('does not shorten the typing pause for a live answer', async () => {
+    const { code, log, init, host } = setup([liveClick], {
+      extra: liveExtra(false),
+    });
+    host.setLiveConditionsSender(async () => ({ 'liveConditions.0': true }));
+    init();
+    dispatchInput(code, 'x');
+    advance(LIVE_CONDITION_DEBOUNCE_MS);
+    await flush();
+    advance(999 - LIVE_CONDITION_DEBOUNCE_MS);
+    expect(log).toEqual([]);
+    advance(1);
+    expect(log).toEqual(['btn']);
+  });
+
+  it('is not blocked by a late live answer of the previous screen', async () => {
+    const { code, log, init, host } = setup([liveClick], {
+      extra: liveExtra(false),
+    });
+    let answer: (v: Record<string, unknown>) => void;
+    host.setLiveConditionsSender(
+      () =>
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+    );
+    init();
+    dispatchInput(code, 'x');
+    advance(LIVE_CONDITION_DEBOUNCE_MS);
+
+    const next = setup([click('next')], { buttons: ['next'] });
+    (host.initRealtimeConditions as any)(
+      next.root,
+      { clickConditions: [click('next', '')] },
+      'B',
+    );
+    answer!({ 'liveConditions.0': true });
+    await flush();
+    advance(2000);
+    expect(log).toEqual([]);
+    expect(next.log).toEqual(['next']);
+  });
+
+  it('does not press again when the screen returns after a submit by us', () => {
+    const { code, log, init, host } = setup([click('btn')]);
+    code.value = 'go';
+    init('A');
+    advance(150);
+    init('B');
+    host.nextRequestStatus.emit({ isLoading: false });
+    log.length = 0;
+    // back on A, with fresh buttons
+    host.querySelector('[loading]')?.removeAttribute('loading');
+    init('A');
+    advance(5000);
+    expect(log).toEqual([]);
+  });
+
+  it('presses once on return when the condition was not met at the submit', () => {
+    const { code, log, init, host, root } = setup([click('btn')]);
+    init();
+    host.noteSubmitStart();
+    finishRequest(host, root);
+    code.value = 'go';
+    init();
+    advance(5000);
+    expect(log).toEqual(['btn']);
+  });
+
+  it('keeps the mark of a pressed button that is blocked at a later submit', () => {
+    const { code, log, init, host, root, els } = setup(
+      [click('a'), click('b')],
+      { buttons: ['a', 'b'] },
+    );
+    code.value = 'go';
+    els[1].setAttribute('disabled', 'true');
+    init();
+    advance(150);
+    expect(log).toEqual(['a']);
+    finishRequest(host, root);
+
+    // each failed submit swaps which button is blocked
+    [0, 1, 0, 1, 0].forEach((blocked) => {
+      els.forEach((el) => el.removeAttribute('disabled'));
+      els[blocked].setAttribute('disabled', 'true');
+      advance(2000);
+      // a press that just left, or else a submit by hand
+      if (!root.querySelector('[loading]')) host.noteSubmitStart();
+      finishRequest(host, root);
+    });
+    els.forEach((el) => el.removeAttribute('disabled'));
+    init();
+    advance(5000);
+    expect(log).toEqual(['a', 'b']);
+  });
+
+  it('stops after 3 presses with no user action, and a user action resets it', () => {
+    const { code, log, init, host, root } = setup([click('btn')]);
+    init();
+    const fill = () => {
+      dispatchInput(code, '');
+      dispatchInput(code, 'go');
+      advance(1100);
+      finishRequest(host, root);
+    };
+    for (let i = 0; i < 5; i += 1) fill();
+    expect(log).toHaveLength(3);
+
+    code.dispatchEvent(new Event('keydown', { bubbles: true }));
+    fill();
+    expect(log).toHaveLength(4);
+  });
+
+  it.each([
+    [
+      'keeps the good steps next to a null one',
+      '{"S1_A":{"used":[0],"presses":1},"B":null}',
+      [],
+    ],
+    ['drops a step whose used is not a list', '{"S1_A":{"used":{}}}', ['btn']],
+  ])('reads a bad stored record: %s', (_, steps, pressed) => {
+    const { code, log, init, host } = setup([click('btn')]);
+    (host as any).rtTestExecutionId = '1';
+    window.sessionStorage.setItem(
+      'dls_click_conditions_undefined_undefined',
+      `{"executionId":"1","steps":${steps}}`,
+    );
+    code.value = 'go';
+    expect(() => init()).not.toThrow();
+    advance(150);
+    expect(log).toEqual(pressed);
+  });
+
+  it('keeps the press memory of two steps that render one screen apart', () => {
+    const { code, log, init, host } = setup([click('btn')]);
+    (host as any).rtTestExecutionId = '1';
+    code.value = 'go';
+    init();
+    advance(150);
+    finishRequest(host as any, code.parentElement);
+
+    (host as any).rtTestStepId = 'S2';
+    init();
+    advance(150);
+    expect(log).toEqual(['btn', 'btn']);
+  });
+
+  it('does not press again after a submit by hand of a value code set', () => {
+    const { code, log, init, host, root } = setup([click('btn')]);
+    (host as any).rtTestExecutionId = '1';
+    init();
+    advance(150);
+    code.value = 'go';
+    (root.querySelector('[id="btn"]') as HTMLElement).click();
+    finishRequest(host, root);
+    advance(5000);
+    expect(log).toEqual(['btn']);
+  });
+
+  it.each([
+    ['set', 'x', '', 'x'],
+    ['cleared', '', 'a', ''],
+  ])(
+    'applies a disable rule before a press when code %s its field',
+    (_, disableOn, before, after) => {
+      const disable = { ...click('btn', disableOn, 'lock'), action: 'disable' };
+      const { root, code, els, log, init } = setup([click('btn')], {
+        extra: {
+          form: { lock: before },
+          realtimeComponentsConditions: [disable],
+        } as any,
+      });
+      const lock = mkInput(root, 'lock');
+      lock.value = before;
+      init();
+      advance(150);
+      lock.value = after;
+      code.value = 'go';
+      // any later click evaluation, here after typing elsewhere
+      dispatchInput(mkInput(root, 'other'), 'a');
+      advance(1100);
+      expect(els[0].hasAttribute('disabled')).toBe(true);
+      expect(log).toEqual([]);
+    },
+  );
+
+  it('asks the server before a press when code changed a live field', async () => {
+    const disable = {
+      ...click('btn', 'x', 'unused'),
+      action: 'disable',
+      rules: [rule('is-true', 'liveConditions.0')] as any,
+    };
+    const { code, els, log, init, host, root } = setup([click('btn')], {
+      extra: {
+        liveConditions: {
+          realtimeComponentsConditions: [disable],
+          serverOnlyComponentsState: {},
+          values: { 'liveConditions.0': false },
+          inputs: ['lock'],
+        },
+      } as any,
+    });
+    const sender = jest.fn().mockResolvedValue({ 'liveConditions.0': true });
+    host.setLiveConditionsSender(sender);
+    const lock = mkInput(root, 'lock');
+    init();
+    advance(150);
+    lock.value = 'x';
+    dispatchInput(code, 'go');
+    advance(1100);
+    await flush();
+    advance(1100);
+    expect(sender).toHaveBeenCalledWith({ lock: 'x' });
+    expect(els[0].hasAttribute('disabled')).toBe(true);
+    expect(log).toEqual([]);
+  });
+
+  it('presses only after typing when the record cannot be stored', () => {
+    const setItem = jest
+      .spyOn(Storage.prototype, 'setItem')
+      .mockImplementation(() => {
+        throw new Error('full');
+      });
+    const { code, log, init, host, root } = setup([click('btn')]);
+    code.value = 'go';
+    init();
+    advance(5000);
+    expect(log).toEqual([]);
+
+    dispatchInput(code, 'go');
+    advance(1100);
+    finishRequest(host, root);
+    init();
+    advance(5000);
+    expect(log).toEqual(['btn']);
+    setItem.mockRestore();
   });
 });

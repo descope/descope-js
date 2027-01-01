@@ -16,3 +16,19 @@ export const LIVE_CONDITION_DEBOUNCE_MS = 300;
 
 /** Longest a submit waits for a pending live conditions answer. */
 export const LIVE_CONDITION_SUBMIT_WAIT_MS = 1000;
+
+/**
+ * Pause before a click condition presses its button, after typing in a text
+ * field. Long, since a press cannot be taken back and a half typed value can
+ * already meet the condition.
+ */
+export const CLICK_CONDITION_TYPING_DELAY_MS = 1000;
+
+/**
+ * Same, after anything else. Longer than the 100ms in which a second submit is
+ * ignored.
+ */
+export const CLICK_CONDITION_DELAY_MS = 150;
+
+/** Presses with no user action between them, per screen. */
+export const CLICK_CONDITION_MAX_PRESSES = 3;

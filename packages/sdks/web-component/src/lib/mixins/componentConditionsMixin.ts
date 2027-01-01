@@ -1,7 +1,11 @@
 /* eslint-disable import/prefer-default-export, no-param-reassign */
 import { compose, createSingletonMixin } from '@descope/sdk-helpers';
 import { loggerMixin } from '@descope/sdk-mixins';
+import { ClickMemory } from '../helpers/realtime-conditions/clickMemory';
 import {
+  CLICK_CONDITION_DELAY_MS,
+  CLICK_CONDITION_MAX_PRESSES,
+  CLICK_CONDITION_TYPING_DELAY_MS,
   LIVE_CONDITION_DEBOUNCE_MS,
   LIVE_CONDITION_SUBMIT_WAIT_MS,
   REALTIME_CONDITION_DEBOUNCE_MS,
@@ -11,6 +15,7 @@ import {
   collectReferencedFormKeys,
   collectTouchedComponentIds,
   evaluateAll,
+  evaluateCondition,
   FormSnapshot,
 } from '../helpers/realtime-conditions/evaluator';
 import {
@@ -18,7 +23,11 @@ import {
   COMPONENT_ACTIONS,
   escapeSelector,
 } from '../helpers/realtime-conditions/applier';
-import { DESCOPE_ATTRIBUTE_EXCLUDE_FIELD } from '../constants';
+import {
+  DESCOPE_ATTRIBUTE_EXCLUDE_FIELD,
+  DESCOPE_CLICK_CONDITIONS_SESSION_STORAGE_KEY_PREFIX,
+  NEXT_BUTTON_SELECTOR,
+} from '../constants';
 import type { RealtimeComponentsCondition, ScreenState } from '../types';
 
 const LOG_PREFIX = 'component-conditions:';
@@ -33,8 +42,17 @@ export interface PausableHost {
     unsubscribe?: (token: string) => void;
   };
   // the step on screen; a submit that moves on changes it before loading ends
-  flowState?: { current?: { stepId?: string | null } };
+  flowState?: {
+    current?: { stepId?: string | null; executionId?: string | null };
+  };
+  projectId?: string;
+  flowId?: string;
+  // validity of the screen's fields, without showing errors
+  areInputsValid?: () => boolean;
 }
+
+// The user did something, so a next press by us is not part of a loop
+const USER_ACTION_EVENTS = ['keydown', 'paste', 'pointerdown'] as const;
 
 // Sends the live inputs to the server and resolves with its answers
 // (`liveConditions.<n>` -> boolean), or undefined when the call failed.
@@ -55,6 +73,8 @@ interface LiveRuntime {
   timer: ReturnType<typeof setTimeout> | null;
   // JSON of the last values sent, to skip sending the same set twice
   lastSent: string | null;
+  // JSON of the values the answers in the snapshot belong to
+  answeredFor: string | null;
   // bumped on every send and on teardown; only the latest answer is used
   seq: number;
   // the live answers the server sent with the render; we go back to these
@@ -62,6 +82,26 @@ interface LiveRuntime {
   renderValues: Record<string, unknown>;
   // the request being sent and handled right now, if any
   inFlight: Promise<void> | null;
+}
+
+interface ClickRuntime {
+  conditions: RealtimeComponentsCondition[];
+  // by index: met and already handled, so it does not press
+  used: boolean[];
+  // the key of this screen in the click memory
+  screenKey: string;
+  stepId: string | null | undefined;
+  timer: ReturnType<typeof setTimeout> | null;
+  // when the running timer fires
+  due: number;
+  // the condition our own click() is running for
+  pressing: RealtimeComponentsCondition | null;
+  // the user typed on this screen
+  typed: boolean;
+  // how many inputs the user changed
+  edits: number;
+  canStore: boolean;
+  userActionHandler: () => void;
 }
 
 export interface RealtimeRuntime {
@@ -88,6 +128,8 @@ export interface RealtimeRuntime {
   root: HTMLElement | null;
   // server re-evaluated conditions; null when the screen has none
   live: LiveRuntime | null;
+  // conditions that press a button; null when the screen has none
+  clicks: ClickRuntime | null;
 }
 
 // Some inputs already have `name="form.x"`, others use `name="x"`. Always
@@ -145,6 +187,26 @@ function isSecretField(el: Element): boolean {
     SECRET_FIELD_NAMES.has(el.localName) ||
     (el instanceof HTMLInputElement && el.type === 'password')
   );
+}
+
+// Read the current DOM value of every key the rules reference into the
+// snapshot. True when one of them changed.
+function readFormValues(
+  root: ParentNode,
+  conditions: RealtimeComponentsCondition[],
+  snapshot: FormSnapshot,
+): boolean {
+  let changed = false;
+  collectReferencedFormKeys(conditions).forEach((formKey) => {
+    if (formKey.startsWith(LIVE_KEY_PREFIX)) return;
+    const el = findInputForFormKey(root, formKey);
+    if (!el) return;
+    const v = readInputValue(el);
+    if (v === undefined) return;
+    if (snapshot[formKey] !== v) changed = true;
+    snapshot[formKey] = v;
+  });
+  return changed;
 }
 
 // Descope components that change value in one step (a pick, not typing).
@@ -240,7 +302,46 @@ function emptyRuntime(): RealtimeRuntime {
     inputHandler: () => {},
     root: null,
     live: null,
+    clicks: null,
   };
+}
+
+function isLiveCondition(condition: RealtimeComponentsCondition): boolean {
+  return Array.from(collectReferencedFormKeys([condition])).some((key) =>
+    key.startsWith(LIVE_KEY_PREFIX),
+  );
+}
+
+// False while the server's answer for the values on screen is not here yet
+function hasAnswer(
+  runtime: RealtimeRuntime,
+  condition: RealtimeComponentsCondition,
+): boolean {
+  const { live, root } = runtime;
+  if (!live || !root || !isLiveCondition(condition)) return true;
+  return live.answeredFor === JSON.stringify(readLiveInputs(root, live.inputs));
+}
+
+// The timer button is left out: its host click() runs nothing
+function findClickTarget(
+  root: ParentNode,
+  condition: RealtimeComponentsCondition,
+): HTMLElement | undefined {
+  const id = condition.componentIds?.[0];
+  if (!id) return undefined;
+  return Array.from(
+    root.querySelectorAll<HTMLElement>(`[id="${escapeSelector(id)}"]`),
+  ).find(
+    (el) =>
+      el.matches(NEXT_BUTTON_SELECTOR) &&
+      el.localName !== 'descope-timer-button',
+  );
+}
+
+// A hidden button is pressed like any other; only a disabled one is not
+function isDisabled(el: Element): boolean {
+  const disabled = el.getAttribute('disabled');
+  return disabled !== null && disabled !== 'false';
 }
 
 // For each touched component, pick the real-time action if a rule is firing
@@ -274,6 +375,80 @@ export const componentConditionsMixin = createSingletonMixin(
       #rtRuntime: RealtimeRuntime = emptyRuntime();
 
       #liveSender: LiveConditionsSender | null = null;
+
+      #clickMemory = new ClickMemory();
+
+      // Set only inside the synchronous part of a submit we started (null
+      // otherwise). After a wait, it tells if that press still holds
+      getClickPressCheck(): ((button: HTMLElement) => boolean) | null {
+        const runtime = this.#rtRuntime;
+        const { clicks, root } = runtime;
+        const condition = clicks?.pressing;
+        if (!clicks || !root || !condition) return null;
+
+        const { edits } = clicks;
+        return (button) => {
+          // the user is still typing, so the press waits for the next pause
+          if (clicks.edits !== edits) return false;
+          // the last keystrokes may still be on their way to the snapshot
+          if (readFormValues(root, [condition], runtime.snapshot)) {
+            clicks.typed = true;
+          }
+          return (
+            hasAnswer(runtime, condition) &&
+            evaluateCondition(condition, runtime.snapshot) &&
+            this.#passesSilentCheck(button, clicks.typed)
+          );
+        };
+      }
+
+      // checked silently while typing, so the focus does not move. A press
+      // at load shows the field errors, like a press by hand
+      #passesSilentCheck(button: HTMLElement, typed: boolean): boolean {
+        return (
+          !typed ||
+          button.getAttribute('formnovalidate') === 'true' ||
+          (this as unknown as PausableHost).areInputsValid?.() !== false
+        );
+      }
+
+      // Call when a submit of the current screen starts, by hand or by us,
+      // before the other components get disabled for it.
+      noteSubmitStart(
+        byClickCondition = !!this.#rtRuntime.clicks?.pressing,
+      ): void {
+        const runtime = this.#rtRuntime;
+        const { clicks, root } = runtime;
+        if (!clicks || !root) return;
+        readFormValues(root, clicks.conditions, runtime.snapshot);
+
+        clicks.used = clicks.conditions.map((condition, i) => {
+          if (
+            hasAnswer(runtime, condition) &&
+            !evaluateCondition(condition, runtime.snapshot)
+          ) {
+            return false;
+          }
+          // a button that could not be pressed keeps its mark
+          const button = findClickTarget(root, condition);
+          if (!button || isDisabled(button)) {
+            return !!clicks.used[i];
+          }
+          return true;
+        });
+
+        const { presses } = this.#clickMemory.get(clicks.screenKey);
+        this.#clickMemory.set(clicks.screenKey, {
+          used: clicks.used.flatMap((used, i) => (used ? [i] : [])),
+          presses: presses + (byClickCondition ? 1 : 0),
+        });
+      }
+
+      // Call when the flow restarts
+      restartClickMemory(): void {
+        const host = this as unknown as PausableHost;
+        this.#clickMemory.restart(host.flowState?.current?.executionId ?? '');
+      }
 
       setLiveConditionsSender(sender: LiveConditionsSender): void {
         this.#liveSender = sender;
@@ -313,6 +488,7 @@ export const componentConditionsMixin = createSingletonMixin(
       initRealtimeConditions(
         rootElement: HTMLElement,
         screenState: ScreenState | undefined,
+        screenId?: string,
       ): void {
         this.#teardownRealtimeRuntime();
 
@@ -324,7 +500,8 @@ export const componentConditionsMixin = createSingletonMixin(
           (liveState
             ? liveState.realtimeComponentsConditions
             : screenState?.realtimeComponentsConditions) ?? [];
-        if (!conditions.length) {
+        const clickConditions = screenState?.clickConditions ?? [];
+        if (!conditions.length && !clickConditions.length) {
           this.logger.debug(
             `${LOG_PREFIX} no real-time rules to apply on this screen`,
           );
@@ -349,13 +526,11 @@ export const componentConditionsMixin = createSingletonMixin(
         // Component defaults (e.g. `checked="true"` on a descope-checkbox)
         // live only in the HTML and don't make it into screenState.form, so
         // without this read the first evaluation would miss them.
-        collectReferencedFormKeys(conditions).forEach((formKey) => {
-          if (formKey.startsWith(LIVE_KEY_PREFIX)) return;
-          const el = findInputForFormKey(rootElement, formKey);
-          if (!el) return;
-          const v = readInputValue(el);
-          if (v !== undefined) initialSnapshot[formKey] = v;
-        });
+        readFormValues(
+          rootElement,
+          [...conditions, ...clickConditions],
+          initialSnapshot,
+        );
 
         const touchedIds = collectTouchedComponentIds(conditions);
 
@@ -401,11 +576,13 @@ export const componentConditionsMixin = createSingletonMixin(
                 formKeys: new Set((liveState.inputs ?? []).map(toFormKey)),
                 timer: null,
                 lastSent: null,
+                answeredFor: null,
                 seq: 0,
                 renderValues: { ...(liveState.values ?? {}) },
                 inFlight: null,
               }
             : null,
+          clicks: null,
         };
 
         // Re-run the rules now that we've read the real DOM values. The
@@ -464,6 +641,13 @@ export const componentConditionsMixin = createSingletonMixin(
               this.#reEvaluateRealtime();
               this.#scheduleLiveConditions(true);
             }
+            if (isLoading && runtime.clicks?.timer) {
+              clearTimeout(runtime.clicks.timer);
+              runtime.clicks.timer = null;
+            }
+            if (!isLoading && wasPaused && this.#rtRuntime === runtime) {
+              this.#resumeClicks(pausedStepId);
+            }
             if (isLoading && runtime.debounceTimer) {
               clearTimeout(runtime.debounceTimer);
               runtime.debounceTimer = null;
@@ -486,6 +670,10 @@ export const componentConditionsMixin = createSingletonMixin(
 
         this.#rtRuntime = runtime;
 
+        if (clickConditions.length) {
+          this.#initClicks(clickConditions, screenId);
+        }
+
         if (runtime.live) {
           // The render did not see HTML defaults or autofill. If the live
           // inputs on screen differ from what it used, ask once now;
@@ -504,8 +692,153 @@ export const componentConditionsMixin = createSingletonMixin(
             this.#sendLiveConditions();
           } else {
             runtime.live.lastSent = JSON.stringify(values);
+            runtime.live.answeredFor = runtime.live.lastSent;
           }
         }
+
+        this.#scheduleClicks(CLICK_CONDITION_DELAY_MS);
+      }
+
+      #initClicks(
+        conditions: RealtimeComponentsCondition[],
+        screenId: string | undefined,
+      ): void {
+        const runtime = this.#rtRuntime;
+        const host = this as unknown as PausableHost;
+        const { stepId, executionId } = host.flowState?.current ?? {};
+        const canStore = this.#clickMemory.load(
+          `${DESCOPE_CLICK_CONDITIONS_SESSION_STORAGE_KEY_PREFIX}_${host.projectId}_${host.flowId}`,
+          executionId ?? '',
+        );
+        // two steps can render the same screen
+        const screenKey = `${stepId ?? ''}_${screenId ?? ''}`;
+        const { used } = this.#clickMemory.get(screenKey);
+        const clicks: ClickRuntime = {
+          conditions,
+          used: conditions.map((_, i) => used.includes(i)),
+          screenKey,
+          stepId,
+          timer: null,
+          due: 0,
+          pressing: null,
+          typed: false,
+          edits: 0,
+          canStore,
+          userActionHandler: () => {
+            const saved = this.#clickMemory.get(screenKey);
+            if (saved.presses) {
+              this.#clickMemory.set(screenKey, { ...saved, presses: 0 });
+            }
+          },
+        };
+        runtime.clicks = clicks;
+        USER_ACTION_EVENTS.forEach((ev) => {
+          runtime.root.addEventListener(ev, clicks.userActionHandler, true);
+        });
+      }
+
+      // A request ended and this screen is still up
+      #resumeClicks(pausedStepId: string | null | undefined): void {
+        const runtime = this.#rtRuntime;
+        const { clicks, root } = runtime;
+        if (!clicks || !root) return;
+
+        const host = this as unknown as PausableHost;
+        const { stepId, executionId } = host.flowState?.current ?? {};
+        this.#clickMemory.adopt(executionId ?? '');
+        if (stepId !== pausedStepId) return;
+
+        // input typed during the request was dropped
+        if (readFormValues(root, clicks.conditions, runtime.snapshot)) {
+          clicks.typed = true;
+          this.#scheduleClicks(CLICK_CONDITION_TYPING_DELAY_MS);
+          this.#clearUnmetClicks(false);
+          this.#reEvaluateRealtime();
+        } else {
+          this.#scheduleClicks(CLICK_CONDITION_DELAY_MS);
+        }
+      }
+
+      // A condition that is not met now may press again
+      #clearUnmetClicks(includeLive: boolean): void {
+        const { clicks, snapshot } = this.#rtRuntime;
+        clicks?.conditions.forEach((condition, i) => {
+          if (!includeLive && isLiveCondition(condition)) return;
+          if (!evaluateCondition(condition, snapshot)) clicks.used[i] = false;
+        });
+      }
+
+      // A new call never shortens a running wait
+      #scheduleClicks(delay: number): void {
+        const { clicks } = this.#rtRuntime;
+        if (!clicks) return;
+        const due = Date.now() + delay;
+        if (clicks.timer) {
+          if (clicks.due >= due) return;
+          clearTimeout(clicks.timer);
+        }
+        clicks.due = due;
+        clicks.timer = setTimeout(() => {
+          clicks.timer = null;
+          this.#evaluateClicks();
+        }, delay);
+      }
+
+      // Press the button of the first met condition that may press
+      #evaluateClicks(): void {
+        const runtime = this.#rtRuntime;
+        const { clicks, root } = runtime;
+        if (!clicks || !root || runtime.paused) return;
+
+        const host = this as unknown as PausableHost;
+        // the next screen is on its way
+        if (host.flowState?.current?.stepId !== clicks.stepId) return;
+        // without a stored record a press at load could loop through a redirect
+        if (!clicks.canStore && !clicks.typed) return;
+        const { presses } = this.#clickMemory.get(clicks.screenKey);
+        if (presses >= CLICK_CONDITION_MAX_PRESSES) return;
+        // a field may have been changed by code, with no input event
+        // and a hide or disable rule may now apply to the button
+        readFormValues(root, clicks.conditions, runtime.snapshot);
+        this.#refreshSnapshotFromDom();
+        this.#reEvaluateRealtime(false);
+        // a server rule may apply to it too, ask before pressing. A failed
+        // request leaves `lastSent` empty, so this does not repeat
+        const { live } = runtime;
+        if (
+          live?.lastSent &&
+          live.lastSent !== JSON.stringify(readLiveInputs(root, live.inputs))
+        ) {
+          this.#scheduleLiveConditions(true);
+          return;
+        }
+
+        clicks.conditions.some((condition, i) => {
+          if (!hasAnswer(runtime, condition)) return false;
+          if (!evaluateCondition(condition, runtime.snapshot)) {
+            clicks.used[i] = false;
+            return false;
+          }
+          if (clicks.used[i]) return false;
+
+          const button = findClickTarget(root, condition);
+          if (
+            !button ||
+            isDisabled(button) ||
+            button.getAttribute('loading') === 'true' ||
+            !this.#passesSilentCheck(button, clicks.typed)
+          ) {
+            return false;
+          }
+
+          clicks.pressing = condition;
+          try {
+            button.click();
+          } finally {
+            clicks.pressing = null;
+          }
+          return true;
+        });
       }
 
       // Re-read the form values the rules reference. Used after a submit that
@@ -630,6 +963,8 @@ export const componentConditionsMixin = createSingletonMixin(
           });
           Object.assign(runtime.snapshot, live.renderValues);
           live.lastSent = null;
+          // they answer the values of the render, not the ones on screen
+          live.answeredFor = null;
           this.#reEvaluateRealtime();
           return;
         }
@@ -649,6 +984,8 @@ export const componentConditionsMixin = createSingletonMixin(
             runtime.snapshot[k] = v;
           }
         });
+        live.answeredFor = sent;
+        this.#clearUnmetClicks(true);
         this.#reEvaluateRealtime();
       }
 
@@ -679,6 +1016,17 @@ export const componentConditionsMixin = createSingletonMixin(
           }
         }
 
+        if (runtime.clicks) {
+          runtime.clicks.typed = true;
+          runtime.clicks.edits += 1;
+          this.#clearUnmetClicks(false);
+          this.#scheduleClicks(
+            isChoiceField(target, value)
+              ? CLICK_CONDITION_DELAY_MS
+              : CLICK_CONDITION_TYPING_DELAY_MS,
+          );
+        }
+
         if (
           runtime.live?.formKeys.has(key) ||
           runtime.live?.formKeys.has(toFormKey(liveInputName(target, name)))
@@ -697,7 +1045,9 @@ export const componentConditionsMixin = createSingletonMixin(
         }, REALTIME_CONDITION_DEBOUNCE_MS);
       }
 
-      #reEvaluateRealtime(): void {
+      // `scheduleClicks` is false when the click evaluation itself repaints,
+      // so it does not queue itself again
+      #reEvaluateRealtime(scheduleClicks = true): void {
         const runtime = this.#rtRuntime;
         if (!runtime.root) return;
 
@@ -715,6 +1065,9 @@ export const componentConditionsMixin = createSingletonMixin(
           );
           return;
         }
+
+        // before the return below: a click condition changes no state
+        if (scheduleClicks) this.#scheduleClicks(CLICK_CONDITION_DELAY_MS);
 
         const prevApplied = runtime.applied;
         if (shallowEqualStringMap(prevApplied, next)) return;
@@ -749,6 +1102,12 @@ export const componentConditionsMixin = createSingletonMixin(
           if (r.live.timer) clearTimeout(r.live.timer);
           // an answer still in flight belongs to the old screen
           r.live.seq += 1;
+        }
+        if (r.clicks) {
+          if (r.clicks.timer) clearTimeout(r.clicks.timer);
+          USER_ACTION_EVENTS.forEach((ev) => {
+            r.root!.removeEventListener(ev, r.clicks!.userActionHandler, true);
+          });
         }
         if (r.root) {
           // Deliberately NOT undoing what we applied. `r.root` is the host's

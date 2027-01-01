@@ -1201,6 +1201,9 @@ export const openCenteredPopup = (
     `width=${w},height=${h},top=${top},left=${left},scrollbars=yes,resizable=yes`,
   );
 
+  // blocked by the browser
+  if (!popup) return null;
+
   popup.location.href = url;
   popup.focus();
 
