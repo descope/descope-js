@@ -111,18 +111,18 @@ describe('user profile inbound apps', () => {
     it('keeps the widget locale after a revoke', async () => {
       mountWidget({ locale: 'de' });
       const root = () => document.body.firstElementChild!.shadowRoot!;
-      // the click listener is added after the first search resolves
-      await new Promise((resolve) => {
-        setTimeout(resolve, 100);
-      });
-
-      root()
-        .querySelector('descope-inbound-apps')!
-        .dispatchEvent(
-          new CustomEvent('revoke-clicked', { detail: { id: 'app1' } }),
-        );
-      await waitFor(() =>
-        expect(root().querySelector('descope-wc')).not.toBeNull(),
+      // the click listener is added after the first search resolves, so click
+      // until the flow opens
+      await waitFor(
+        () => {
+          root()
+            .querySelector('descope-inbound-apps')
+            ?.dispatchEvent(
+              new CustomEvent('revoke-clicked', { detail: { id: 'app1' } }),
+            );
+          expect(root().querySelector('descope-wc')).not.toBeNull();
+        },
+        { timeout: 3000 },
       );
       root()
         .querySelector('descope-wc')!
